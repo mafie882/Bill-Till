@@ -63,19 +63,24 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
                 .height(height)
                 .testTag("receipt-canvas")
                 .pointerInput(unit) {
-                    val reach = 22.dp.toPx() / unit
-                    val snap = 8.dp.toPx() / unit
+                    val dp = 1.dp.toPx() / unit // one screen dp in template units
+                    val reach = 22 * dp
+                    val snap = 8 * dp
                     val slop = viewConfiguration.touchSlop / unit
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val point = down.position / unit - Offset(MARGIN, MARGIN)
                         val start = vm.selected
-                        val grab = when {
-                            start == null -> null
-                            (point - Offset(start.x + start.width, start.y)).getDistance() < reach -> Grab.DELETE
-                            (point - Offset(start.x + start.width, start.y + start.height)).getDistance() < reach -> Grab.RESIZE
-                            start.contains(point, 0f) -> Grab.MOVE
-                            else -> null
+                        val grab = start?.let {
+                            val (close, corner) = handles(it, dp)
+                            val toClose = (point - close).getDistance()
+                            val toCorner = (point - corner).getDistance()
+                            when {
+                                toClose < reach && toClose <= toCorner -> Grab.DELETE
+                                toCorner < reach -> Grab.RESIZE
+                                it.contains(point, 0f) -> Grab.MOVE
+                                else -> null
+                            }
                         }
                         if (start == null || grab == null) {
                             // A tap selects; a swipe is left to the scroller.
@@ -131,14 +136,19 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
     }
 }
 
+/** Centres of ✕ (top right) and the resize dot (bottom right), spread apart on thin blocks. */
+private fun handles(e: BillElement, dp: Float): Pair<Offset, Offset> {
+    val spread = ((32 * dp - e.height) / 2).coerceAtLeast(0f)
+    return Offset(e.x + e.width, e.y - spread) to Offset(e.x + e.width, e.y + e.height + spread)
+}
+
 private fun DrawScope.drawSelection(e: BillElement, px: Float, accent: Color, danger: Color) {
     drawRect(accent, Offset(e.x, e.y), Size(e.width, e.height), style = Stroke(2 * px))
 
-    val corner = Offset(e.x + e.width, e.y + e.height)
+    val (close, corner) = handles(e, px)
     drawCircle(Color.White, 10 * px, corner)
     drawCircle(accent, 8 * px, corner)
 
-    val close = Offset(e.x + e.width, e.y)
     val arm = 4 * px
     drawCircle(danger, 11 * px, close)
     drawLine(Color.White, close - Offset(arm, arm), close + Offset(arm, arm), strokeWidth = 2 * px)

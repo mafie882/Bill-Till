@@ -129,7 +129,7 @@ class BillData(
         }
 
         /** A made-up sale for the designer preview, with this shop's real details and settings. */
-        fun sample(context: Context): BillData = of(
+        fun sample(context: Context, logo: Bitmap? = loadLogo(context)): BillData = of(
             context,
             Sale(
                 invoiceNo = "INV-000123-482", createdAt = System.currentTimeMillis(),
@@ -140,7 +140,8 @@ class BillData(
                 SaleItem(saleId = 0, productId = null, productName = "Sample item", quantity = 2.0, unitPrice = 500.0, note = "Item note"),
                 SaleItem(saleId = 0, productId = null, productName = "Another item", quantity = 1.0, unitPrice = 250.0)
             ),
-            emptyList()
+            emptyList(),
+            logo
         )
 
         private fun qrPayload(shopName: String, sale: Sale): String {

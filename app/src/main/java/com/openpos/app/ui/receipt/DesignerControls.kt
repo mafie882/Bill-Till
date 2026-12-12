@@ -39,9 +39,10 @@ fun PropertyBar(
     val sized = e != null && e.type in listOf(ElementType.TEXT, ElementType.DYNAMIC_FIELD, ElementType.ITEMS_TABLE)
 
     Surface(tonalElevation = 4.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
-            if (e != null && sized) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        // Two rows of fixed height, so the preview doesn't jump when the selection changes.
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+            Row(Modifier.height(52.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (e != null && sized) {
                     Text("Size ${e.fontSize.toInt()}", style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.width(8.dp))
                     Slider(
@@ -51,67 +52,69 @@ fun PropertyBar(
                         valueRange = 12f..64f,
                         modifier = Modifier.weight(1f)
                     )
-                }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (e == null) {
-                        Text("Tap a block to select it, then drag.", style = MaterialTheme.typography.bodySmall)
-                    } else {
-                        @Composable
-                        fun chip(label: String, onClick: () -> Unit) =
-                            AssistChip(onClick = onClick, label = { Text(label) })
-
-                        val isText = e.type == ElementType.TEXT || e.type == ElementType.DYNAMIC_FIELD
-                        if (isText || e.type == ElementType.QR_CODE) chip("Edit text", onEditText)
-                        if (isText || e.type == ElementType.ITEMS_TABLE) {
-                            chip("Font: ${e.fontStyle.label()}") { vm.update(e.copy(fontStyle = e.fontStyle.next<BillFontStyle>())) }
-                        }
-                        if (isText) {
-                            chip("Align: ${e.textAlign.label()}") { vm.update(e.copy(textAlign = e.textAlign.next<BillAlign>())) }
-                        }
-                        if (e.type == ElementType.LOGO) {
-                            chip("Choose image", onPickLogo)
-                            chip("Remove image", onRemoveLogo)
-                        }
-                        if (e.type == ElementType.DIVIDER) {
-                            val dashed = e.shape == ElementShape.DASHED_BOX
-                            chip(if (dashed) "Line: Dashed" else "Line: Solid") {
-                                vm.update(e.copy(shape = if (dashed) ElementShape.NONE else ElementShape.DASHED_BOX))
-                            }
-                        } else {
-                            chip("Shape: ${e.shape.label()}") { vm.update(e.copy(shape = e.shape.next<ElementShape>())) }
-                        }
-                        if (e.type == ElementType.DIVIDER || e.shape != ElementShape.NONE) {
-                            chip("Line ${e.borderWidth.toInt()}") { vm.update(e.copy(borderWidth = e.borderWidth.toInt() % 4 + 1f)) }
-                        }
-                        if (e.type != ElementType.DIVIDER && e.type != ElementType.LOGO) {
-                            FilterChip(
-                                selected = e.invertedColors,
-                                onClick = { vm.update(e.copy(invertedColors = !e.invertedColors)) },
-                                label = { Text("Inverted") }
-                            )
-                        }
-                        if (e.type == ElementType.ITEMS_TABLE) {
-                            var notes by remember(vm.renderer) { mutableStateOf(SettingsPrefs.showItemNotesOnBill(context)) }
-                            FilterChip(
-                                selected = notes,
-                                onClick = {
-                                    notes = !notes
-                                    SettingsPrefs.setShowItemNotesOnBill(context, notes)
-                                    vm.refresh(context)
-                                },
-                                label = { Text("Item notes") }
-                            )
-                        }
-                    }
+                } else {
+                    Text(
+                        e?.type?.label() ?: "${vm.template?.paperWidthMm ?: 58}mm paper. Tap a block, then drag it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = onAddBlock) { Text("Add block") }
+            }
+            Row(
+                Modifier.fillMaxWidth().height(48.dp).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (e != null) {
+                    @Composable
+                    fun chip(label: String, onClick: () -> Unit) =
+                        AssistChip(onClick = onClick, label = { Text(label) })
+
+                    val isText = e.type == ElementType.TEXT || e.type == ElementType.DYNAMIC_FIELD
+                    if (isText || e.type == ElementType.QR_CODE) chip("Edit text", onEditText)
+                    if (isText || e.type == ElementType.ITEMS_TABLE) {
+                        chip("Font: ${e.fontStyle.label()}") { vm.update(e.copy(fontStyle = e.fontStyle.next<BillFontStyle>())) }
+                    }
+                    if (isText) {
+                        chip("Align: ${e.textAlign.label()}") { vm.update(e.copy(textAlign = e.textAlign.next<BillAlign>())) }
+                    }
+                    if (e.type == ElementType.LOGO) {
+                        chip("Choose image", onPickLogo)
+                        chip("Remove image", onRemoveLogo)
+                    }
+                    if (e.type == ElementType.DIVIDER) {
+                        val dashed = e.shape == ElementShape.DASHED_BOX
+                        chip(if (dashed) "Line: Dashed" else "Line: Solid") {
+                            vm.update(e.copy(shape = if (dashed) ElementShape.NONE else ElementShape.DASHED_BOX))
+                        }
+                    } else {
+                        chip("Shape: ${e.shape.label()}") { vm.update(e.copy(shape = e.shape.next<ElementShape>())) }
+                    }
+                    if (e.type == ElementType.DIVIDER || e.shape != ElementShape.NONE) {
+                        chip("Line ${e.borderWidth.toInt()}") { vm.update(e.copy(borderWidth = e.borderWidth.toInt() % 4 + 1f)) }
+                    }
+                    if (e.type != ElementType.DIVIDER && e.type != ElementType.LOGO) {
+                        FilterChip(
+                            selected = e.invertedColors,
+                            onClick = { vm.update(e.copy(invertedColors = !e.invertedColors)) },
+                            label = { Text("Inverted") }
+                        )
+                    }
+                    if (e.type == ElementType.ITEMS_TABLE) {
+                        var notes by remember(vm.renderer) { mutableStateOf(SettingsPrefs.showItemNotesOnBill(context)) }
+                        FilterChip(
+                            selected = notes,
+                            onClick = {
+                                notes = !notes
+                                SettingsPrefs.setShowItemNotesOnBill(context, notes)
+                                vm.refresh(context)
+                            },
+                            label = { Text("Item notes") }
+                        )
+                    }
+                }
             }
         }
     }

@@ -1,10 +1,12 @@
 package com.openpos.app.ui.receipt
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.receipt.BillData
 import com.openpos.app.receipt.BillElement
 import com.openpos.app.receipt.BillLayout
@@ -30,6 +32,9 @@ class BillDesignerViewModel : ViewModel() {
     /** A just-added block the canvas should scroll to. */
     var reveal by mutableStateOf<String?>(null)
 
+    private var logoPath: String? = null
+    private var logo: Bitmap? = null
+
     val selected: BillElement? get() = template?.elements?.firstOrNull { it.id == selectedId }
 
     fun load(context: Context) {
@@ -40,7 +45,12 @@ class BillDesignerViewModel : ViewModel() {
 
     /** Re-reads business details, logo and field switches. */
     fun refresh(context: Context) {
-        renderer = ReceiptRenderer(BillData.sample(context))
+        val path = SettingsPrefs.businessLogoPath(context)
+        if (path != logoPath) { // decoding is too slow to repeat on every keystroke
+            logoPath = path
+            logo = BillData.loadLogo(context)
+        }
+        renderer = ReceiptRenderer(BillData.sample(context, logo))
         template = template?.normalized()
     }
 

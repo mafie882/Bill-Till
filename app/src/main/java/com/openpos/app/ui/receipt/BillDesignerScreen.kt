@@ -50,7 +50,7 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Bill design (${vm.template?.paperWidthMm ?: 58}mm)") },
+                title = { Text("Bill design") },
                 navigationIcon = {
                     IconButton(onClick = { leave() }) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
                 },
