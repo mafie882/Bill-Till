@@ -31,14 +31,14 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_6_7`; the version is currently 7). A new
+  `Migration` (see `MIGRATION_7_8`; the version is currently 8). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   `fallbackToDestructiveMigration()` is a last resort only — it wipes every
   sale and product.
-- The unmerged `void-sale` branch ALSO claims version 7 (with void columns
-  on `sales`). Before merging it, move its migration to `MIGRATION_7_8` and
-  version 8. Two different schemas must never ship under one version: a
+- The unmerged `void-sale` branch claims version 7 (with void columns on
+  `sales`). Before merging it, move its migration to `MIGRATION_8_9` and
+  version 9. Two different schemas must never ship under one version: a
   phone on one would fail Room's schema check on the other.
 - New columns must be nullable or have a default, and stay nullable in the
   entity: `BackupManager` serialises entities straight through Gson, which
@@ -109,10 +109,25 @@ on it.
   which updates the sale AND writes a `DuePayment` row (receipt number,
   method, staff). Don't change `Sale.amountPaid` / `dueAmount` any other way,
   or the payment won't show on the bill or in reports. Payments recorded
-  before v7 have no row, so they only show inside "Paid".
+  before v7 have no row, so they only show inside "Paid". The one other thing
+  that lowers `dueAmount` is a return (`PosRepository.recordReturn`), which
+  writes `Refund.dueCancelled`; it isn't a payment, so `amountPaid` stays.
+- Returns, refunds and exchanges: the sums are in `data/ReturnMath.kt` (plain
+  Kotlin, no Android types). A refund's credit clears the bill's unpaid due
+  first, then pays for the exchange's new items, and the rest is handed back.
+  It is based on what was paid (discount, tax, round-off); extra charges only
+  when ticked. An exchange is a `PendingExchange` in `CartViewModel` until
+  checkout, where `completeExchange` saves the return and the new bill in one
+  transaction. The new bill's `exchangeCredit` is part of its `amountPaid`
+  but is NOT money at the till: take it off wherever takings are counted.
+  Reports and Outlets still don't deduct returns from Sales or profit, so an
+  exchange counts both the old and the new items. Refunds made before v8 have
+  no `cashBack` and show as "Method not recorded".
 - Reports → Transaction details: the per-method lines are money taken at the
   till for sales in the period (cash net of change, minus later due
-  payments); due payments are their own line, counted on the day received.
+  payments and exchange credit); due payments are one total line, counted on
+  the day received. The owner does not want the due bills listed in Reports:
+  that list is on the Money screen.
 - Money receipts (advance orders, due payments) are built from `MoneyReceipt`
   (`util/MoneyReceipt.kt`) and printed with the bill layout settings; the
   thermal version is `EscPos.buildMoneyReceipt` (text mode).
