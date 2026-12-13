@@ -379,6 +379,10 @@ fun ReceiptScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
+                if (!s.note.isNullOrBlank()) {
+                    Spacer(Modifier.height(12.dp))
+                    Text("Note: ${s.note}", style = MaterialTheme.typography.bodyMedium)
+                }
                 Spacer(Modifier.height(24.dp))
                 Text(
                     footerMessage,
@@ -540,6 +544,7 @@ private fun buildReceiptText(
     } else {
         sb.appendLine(sale.settledLabel())
     }
+    if (!sale.note.isNullOrBlank()) sb.appendLine("Note: ${sale.note}")
     sb.appendLine(SettingsPrefs.footerMessage(context))
     return sb.toString()
 }
@@ -630,6 +635,10 @@ private fun buildReceiptHtml(
         "<div class=\"status due\">DUE: ${Money.format(sale.dueAmount)}</div>"
     }
 
+    val billNote = if (!sale.note.isNullOrBlank()) {
+        "<div class=\"bill-note\"><strong>Note:</strong> ${escapeHtml(sale.note)}</div>"
+    } else ""
+
     return """
         <!DOCTYPE html>
         <html>
@@ -654,6 +663,7 @@ private fun buildReceiptHtml(
           .status { text-align: right; font-weight: bold; margin-top: 8px; }
           .status.paid { color: #2e7d32; }
           .status.due { color: #c62828; }
+          .bill-note { margin-top: 16px; font-size: 13px; white-space: pre-wrap; }
           .footer { text-align: center; margin-top: 32px; color: #555; font-size: 13px; }
           .logo { display: block; max-width: 120px; max-height: 120px; margin: 0 auto 8px auto; }
         </style>
@@ -695,6 +705,7 @@ private fun buildReceiptHtml(
           </table>
           ${if (showAmountInWords) "<div class=\"words\">In words: ${escapeHtml(NumberToWords.amountInWords(sale.total))}</div>" else ""}
           $statusBanner
+          $billNote
           <div class="footer">${escapeHtml(footerMessage)}</div>
         </body>
         </html>

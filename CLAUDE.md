@@ -31,14 +31,14 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_7_8`; the version is currently 8). A new
+  `Migration` (see `MIGRATION_8_9`; the version is currently 9). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   `fallbackToDestructiveMigration()` is a last resort only — it wipes every
   sale and product.
 - The unmerged `void-sale` branch claims version 7 (with void columns on
-  `sales`). Before merging it, move its migration to `MIGRATION_8_9` and
-  version 9. Two different schemas must never ship under one version: a
+  `sales`). Before merging it, move its migration to `MIGRATION_9_10` and
+  version 10. Two different schemas must never ship under one version: a
   phone on one would fail Room's schema check on the other.
 - New columns must be nullable or have a default, and stay nullable in the
   entity: `BackupManager` serialises entities straight through Gson, which
@@ -128,7 +128,21 @@ on it.
   payments and exchange credit); due payments are one total line, counted on
   the day received. The owner does not want the due bills listed in Reports:
   that list is on the Money screen.
-- Money receipts (advance orders, due payments) are built from `MoneyReceipt`
+- The bottom bar's Money tab (`ui/money/MoneyScreen.kt`) holds Due, Borrow
+  (Money / Items from outside), Advance, Expenses and Money in. The owner asked
+  for this layout; Settings no longer has a Money section.
+- Money in (`MoneyIn`) is money received without a bill or sale. Reports show
+  it on its own line and leave sales and profit alone (Claude's choice, not yet
+  confirmed by the owner). Outlet day files don't carry it.
+- A sold line with a "sourced from" shop makes a `BorrowedItem`, linked by
+  invoice number only. The `MONEY_IN` and `BORROWED_ITEMS` backup parts stay
+  out of `OLD_FORMAT_PARTS`; restoring sales from a file without borrowed items
+  re-lists them with `AppDatabase.BORROWED_FROM_BILLS_SQL`. Such a sale still
+  deducts our own stock, as it did before the list existed.
+- `Sale.note` / `Quotation.note` is the cart's "additional information". It is
+  printed and shared (unlike "sourced from"), and drawn inside the items table
+  so bill designs saved before it existed show it.
+- Money receipts (advance orders, due payments, money in) are built from `MoneyReceipt`
   (`util/MoneyReceipt.kt`) and printed with the bill layout settings; the
   thermal version is `EscPos.buildMoneyReceipt` (text mode).
 - Sale bills: thermal and PDF output come from the bill designer (`receipt/`),

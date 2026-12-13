@@ -388,3 +388,58 @@ data class Quotation(
      */
     val customerId: Long? = null
 )
+
+/**
+ * Money that came in without any bill or sale behind it — a service charge,
+ * commission, an old debt that was never on the app, and so on. It is not a
+ * sale, so Reports list it on its own and leave sales and profit alone. Its
+ * receipt number is made from [id].
+ */
+@Entity(tableName = "money_in")
+data class MoneyIn(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val amount: Double,
+    /** Who the money came from. */
+    val receivedFrom: String? = null,
+    val phone: String? = null,
+    /** What the money is for. */
+    val reason: String? = null,
+    val paymentMethod: String? = null,
+    /** Which bank, when [paymentMethod] is a bank transfer. */
+    val bankName: String? = null,
+    val note: String? = null,
+    val staffName: String? = null,
+    val createdAt: Long
+)
+
+/**
+ * An item taken from another shop (or person) and owed back to them, either
+ * as money or as the same item. A cart line marked "sourced from another
+ * shop" makes one of these when it is sold; it can also be added by hand.
+ * It is linked to its bill by invoice number only (no foreign key), so
+ * restoring or changing sales never deletes what is owed.
+ */
+@Entity(tableName = "borrowed_items")
+data class BorrowedItem(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val shopName: String,
+    val itemName: String,
+    val quantity: Double,
+    val unit: String = "pcs",
+    /** What we owe them in money for all of it; 0 while no price is agreed. */
+    val amountOwed: Double = 0.0,
+    val paidAmount: Double = 0.0,
+    /** The bill it was sold on, when it came from the cart. */
+    val invoiceNo: String? = null,
+    val note: String? = null,
+    val createdAt: Long,
+    /** Null while still open. */
+    val settledAt: Long? = null,
+    /** [SETTLED_PAID] or [SETTLED_RETURNED]; null while still open. */
+    val settledBy: String? = null
+) {
+    companion object {
+        const val SETTLED_PAID = "PAID"
+        const val SETTLED_RETURNED = "RETURNED"
+    }
+}

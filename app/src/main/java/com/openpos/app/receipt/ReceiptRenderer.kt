@@ -197,6 +197,11 @@ class ReceiptRenderer(private val data: BillData) {
             text("  ${item.detail}||${item.total}", body)
             item.note?.let { text("  $it", note) }
         }
+        // Part of the table, so a bill design saved before notes existed prints it too.
+        data.note?.let {
+            separator()
+            text("Note: $it", body)
+        }
         separator()
         data.summary.forEach { (label, value) -> text("$label||$value", body) }
         return y

@@ -33,7 +33,9 @@ class BillData(
     val items: List<Item>,
     /** Subtotal, discount, tax, charges and round-off, under the items. */
     val summary: List<Pair<String, String>>,
-    val logo: Bitmap?
+    val logo: Bitmap?,
+    /** The bill's additional information, typed in the cart; null for none. */
+    val note: String? = null
 ) {
     data class Item(val name: String, val detail: String, val total: String, val note: String?)
 
@@ -136,7 +138,8 @@ class BillData(
                     note = shown(showNotes, it.note).ifBlank { null }
                 )
             }
-            return BillData(values, lines, summary, logo)
+            val note = clean(sale.note).trim().ifBlank { null }
+            return BillData(values, lines, summary, logo, note)
         }
 
         /** A made-up sale for the designer preview, with this shop's real details and settings. */
@@ -145,7 +148,8 @@ class BillData(
             Sale(
                 invoiceNo = "INV-000123-482", createdAt = System.currentTimeMillis(),
                 subTotal = 1250.0, discountAmount = 50.0, total = 1200.0, amountPaid = 1000.0,
-                dueAmount = 200.0, isPaid = false, customerName = "Sample Customer", staffName = "Staff"
+                dueAmount = 200.0, isPaid = false, customerName = "Sample Customer", staffName = "Staff",
+                note = "Additional information"
             ),
             listOf(
                 SaleItem(saleId = 0, productId = null, productName = "Sample item", quantity = 2.0, unitPrice = 500.0, note = "Item note"),

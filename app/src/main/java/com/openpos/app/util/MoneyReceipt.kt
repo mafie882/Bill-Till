@@ -6,8 +6,10 @@ import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.data.dueClearedByReturns
 import com.openpos.app.data.entity.AdvanceOrder
 import com.openpos.app.data.entity.DuePayment
+import com.openpos.app.data.entity.MoneyIn
 import com.openpos.app.data.entity.Sale
 import java.io.File
+import java.util.Locale
 
 /**
  * A one-off money receipt — the deposit on an advance order, or a payment
@@ -73,6 +75,26 @@ object MoneyReceipts {
             note = order.note
         )
     }
+
+    /** A receipt for money received without a bill or sale. */
+    fun moneyIn(entry: MoneyIn): MoneyReceipt = MoneyReceipt(
+        title = "MONEY RECEIPT",
+        number = String.format(Locale.US, "IN-%06d", entry.id),
+        createdAt = entry.createdAt,
+        // Listed under details instead, so it prints even with customer names switched off.
+        customerName = null,
+        staffName = entry.staffName,
+        details = listOfNotNull(
+            entry.receivedFrom?.let { "Received from" to it },
+            entry.phone?.let { "Phone" to it },
+            entry.reason?.let { "For" to it },
+            "Paid by" to paymentLabel(entry.paymentMethod, entry.bankName)
+        ),
+        lines = listOf(MoneyReceipt.Line("Amount received", entry.amount, bold = true)),
+        amountReceived = entry.amount,
+        status = "RECEIVED",
+        note = entry.note
+    )
 
     /** A receipt for [payment], one of the payments received later against [sale]. */
     fun duePayment(sale: Sale, payment: DuePayment): MoneyReceipt {

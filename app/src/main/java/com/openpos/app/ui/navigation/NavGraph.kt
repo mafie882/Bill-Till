@@ -5,9 +5,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ListAlt
-import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.*
@@ -36,15 +36,14 @@ import com.openpos.app.ui.common.rememberRequireStaffPin
 import com.openpos.app.ui.customers.CustomerDetailScreen
 import com.openpos.app.ui.customers.CustomerListScreen
 import com.openpos.app.ui.expenses.ExpenseEditScreen
-import com.openpos.app.ui.expenses.ExpenseListScreen
 import com.openpos.app.ui.inventory.InventoryScreen
+import com.openpos.app.ui.money.MoneyScreen
 import com.openpos.app.ui.products.ProductEditScreen
 import com.openpos.app.ui.products.ProductListScreen
 import com.openpos.app.ui.outlets.OutletsScreen
 import com.openpos.app.ui.quotations.QuotationsListScreen
 import com.openpos.app.ui.receipt.BillDesignerScreen
 import com.openpos.app.ui.reports.ReportsScreen
-import com.openpos.app.ui.sales.CreditSalesScreen
 import com.openpos.app.ui.sales.ReceiptScreen
 import com.openpos.app.ui.sales.ReturnScreen
 import com.openpos.app.ui.sales.SalesHistoryScreen
@@ -58,7 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 private val bottomDestinations = listOf(
     BottomDestination(Screen.Products, "Sell", Icons.Default.Storefront),
     BottomDestination(Screen.Inventory, "Inventory", Icons.Default.Inventory2),
-    BottomDestination(Screen.Expenses, "Expenses", Icons.Default.Receipt),
+    BottomDestination(Screen.Money, "Money", Icons.Default.AccountBalanceWallet),
     BottomDestination(Screen.Reports, "Reports", Icons.Default.ListAlt),
     BottomDestination(Screen.Settings, "Settings", Icons.Default.Settings),
 )
@@ -219,13 +218,14 @@ fun OpenPosNavGraph() {
                     canCorrectStock = cartViewModel.can(Permission.ADJUST_STOCK)
                 )
             }
-            composable(Screen.Expenses.route) {
-                RequiresPermission(cartViewModel, Permission.MANAGE_EXPENSES) {
-                    ExpenseListScreen(
-                        onAdd = { navController.navigate(Screen.ExpenseEdit.create(0)) },
-                        onEdit = { id -> navController.navigate(Screen.ExpenseEdit.create(id)) }
-                    )
-                }
+            composable(Screen.Money.route) {
+                // Checks permissions itself, tab by tab.
+                MoneyScreen(
+                    cartViewModel = cartViewModel,
+                    onOpenReceipt = { id -> navController.navigate(Screen.Receipt.create(id)) },
+                    onAddExpense = { navController.navigate(Screen.ExpenseEdit.create(0)) },
+                    onEditExpense = { id -> navController.navigate(Screen.ExpenseEdit.create(id)) }
+                )
             }
             composable(Screen.ExpenseEdit.route) { backStackEntry ->
                 val id = backStackEntry.arguments?.getString("expenseId")?.toLongOrNull() ?: 0L
@@ -243,7 +243,6 @@ fun OpenPosNavGraph() {
                     cartViewModel = cartViewModel,
                     onOpenCustomers = { navController.navigate(Screen.Customers.route) },
                     onOpenStaff = { navController.navigate(Screen.Staff.route) },
-                    onOpenCreditSales = { navController.navigate(Screen.CreditSales.route) },
                     onOpenOutlets = { navController.navigate(Screen.Outlets.route) },
                     onOpenBillDesigner = { navController.navigate(Screen.BillDesigner.route) },
                     onLockNow = {
@@ -268,16 +267,6 @@ fun OpenPosNavGraph() {
                     onBack = { navController.popBackStack() },
                     onConvertToSale = { navController.navigate(Screen.Cart.route) }
                 )
-            }
-            composable(Screen.CreditSales.route) {
-                RequiresPermission(cartViewModel, Permission.MANAGE_CREDIT_DUE) {
-                    CreditSalesScreen(
-                        onBack = { navController.popBackStack() },
-                        onOpenReceipt = { id -> navController.navigate(Screen.Receipt.create(id)) },
-                        staffId = cartViewModel.loggedInStaffId,
-                        staffName = cartViewModel.loggedInStaffName
-                    )
-                }
             }
             composable(Screen.Staff.route) {
                 StaffListScreen(

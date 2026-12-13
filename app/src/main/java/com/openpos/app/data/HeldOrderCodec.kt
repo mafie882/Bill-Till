@@ -18,7 +18,10 @@ data class HeldLineDto(
     val taxPercent: Double,
     val lineDiscount: Double,
     val unit: String = "pcs",
-    val note: String? = null
+    val note: String? = null,
+    /** The shop this line was taken from, and what is owed for it. Never printed. */
+    val sourcedFromShop: String? = null,
+    val sourcedCost: Double? = null
 )
 
 object HeldOrderCodec {

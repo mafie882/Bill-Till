@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material3.*
@@ -28,50 +27,9 @@ import com.openpos.app.util.MoneyReceipts
 import com.openpos.app.util.paymentLabel
 import kotlinx.coroutines.launch
 
-/**
- * Everything about money owed in either direction, plus pre-orders paid
- * for up front: who owes this shop (credit sales), who this shop owes
- * (payables — a supplier, a landlord, another shop), and advance orders
- * taken before stock was in.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** "Due" on the Money screen: who owes this shop, and the payments received against due bills. */
 @Composable
-fun CreditSalesScreen(
-    onBack: () -> Unit,
-    onOpenReceipt: (Long) -> Unit,
-    staffId: Long? = null,
-    staffName: String? = null
-) {
-    var tab by remember { mutableStateOf(0) }
-    val tabs = listOf("They owe us", "We owe others", "Advance orders")
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Money") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
-                }
-            )
-        }
-    ) { padding ->
-        Column(Modifier.padding(padding)) {
-            TabRow(selectedTabIndex = tab) {
-                tabs.forEachIndexed { index, label ->
-                    Tab(selected = tab == index, onClick = { tab = index }, text = { Text(label) })
-                }
-            }
-            when (tab) {
-                0 -> CreditSalesTab(onOpenReceipt, staffId, staffName)
-                1 -> PayablesTab()
-                else -> AdvanceOrdersTab()
-            }
-        }
-    }
-}
-
-@Composable
-private fun CreditSalesTab(onOpenReceipt: (Long) -> Unit, staffId: Long?, staffName: String?) {
+internal fun DueTab(onOpenReceipt: (Long) -> Unit, staffId: Long?, staffName: String?) {
     val app = openPosApp()
     val repository = app.repository
     val dueSales by repository.observeCreditSales().collectAsState(initial = emptyList())
@@ -241,8 +199,9 @@ private fun DuePaymentsReceivedList(
     }
 }
 
+/** "Borrow → Money" on the Money screen: money this shop has borrowed or owes. */
 @Composable
-private fun PayablesTab() {
+internal fun PayablesTab() {
     val app = openPosApp()
     val repository = app.repository
     val scope = rememberCoroutineScope()
@@ -259,12 +218,12 @@ private fun PayablesTab() {
         var note by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            title = { Text("New payable") },
+            title = { Text("Borrowed / owed money") },
             text = {
                 Column {
                     Text(
-                        "Record money this shop owes someone — a supplier, a landlord, " +
-                            "another shop — even without a sale involved.",
+                        "Record money this shop has borrowed or owes — a person, a supplier, " +
+                            "a landlord, another shop — even without a sale involved.",
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(10.dp))
@@ -277,7 +236,7 @@ private fun PayablesTab() {
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(note, { note = it }, label = { Text("Note") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(note, { note = it }, label = { Text("Details / note") }, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
@@ -397,8 +356,9 @@ private fun PayablesTab() {
     }
 }
 
+/** "Advance" on the Money screen: deposits for orders taken before stock was in. */
 @Composable
-private fun AdvanceOrdersTab() {
+internal fun AdvanceOrdersTab() {
     val app = openPosApp()
     val repository = app.repository
     val scope = rememberCoroutineScope()

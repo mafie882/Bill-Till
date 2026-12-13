@@ -1,0 +1,73 @@
+package com.openpos.app.ui.money
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.openpos.app.data.Permission
+import com.openpos.app.ui.cart.CartViewModel
+import com.openpos.app.ui.common.RequiresPermission
+import com.openpos.app.ui.expenses.ExpensesTab
+import com.openpos.app.ui.sales.AdvanceOrdersTab
+import com.openpos.app.ui.sales.DueTab
+
+private enum class MoneyTab(val label: String, val permission: String) {
+    DUE("Due", Permission.MANAGE_CREDIT_DUE),
+    BORROW("Borrow", Permission.MANAGE_CREDIT_DUE),
+    ADVANCE("Advance", Permission.MANAGE_CREDIT_DUE),
+    EXPENSES("Expenses", Permission.MANAGE_EXPENSES),
+    MONEY_IN("Money in", Permission.MANAGE_CREDIT_DUE)
+}
+
+/**
+ * Everything about money apart from selling: who owes this shop (due), what
+ * this shop owes (borrowed money and items), deposits for orders (advance),
+ * expenses, and money received without a bill. A cashier sees only the tabs
+ * their permissions cover.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MoneyScreen(
+    cartViewModel: CartViewModel,
+    onOpenReceipt: (Long) -> Unit,
+    onAddExpense: () -> Unit,
+    onEditExpense: (Long) -> Unit
+) {
+    val tabs = MoneyTab.entries.filter { cartViewModel.can(it.permission) }
+    if (tabs.isEmpty()) {
+        // Neither permission: show the usual "ask an admin" message.
+        RequiresPermission(cartViewModel, Permission.MANAGE_CREDIT_DUE) {}
+        return
+    }
+    // Saved by name, so coming back from a bill or an expense lands on the same tab.
+    var selectedName by rememberSaveable { mutableStateOf(MoneyTab.DUE.name) }
+    val selected = tabs.firstOrNull { it.name == selectedName } ?: tabs.first()
+
+    Scaffold(topBar = { TopAppBar(title = { Text("Money") }) }) { padding ->
+        Column(Modifier.padding(padding)) {
+            TabRow(selectedTabIndex = tabs.indexOf(selected)) {
+                tabs.forEach { tab ->
+                    // No side padding, so five labels fit on a narrow phone.
+                    Tab(selected = tab == selected, onClick = { selectedName = tab.name }) {
+                        Text(
+                            tab.label,
+                            maxLines = 1,
+                            softWrap = false,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(vertical = 14.dp)
+                        )
+                    }
+                }
+            }
+            when (selected) {
+                MoneyTab.DUE -> DueTab(onOpenReceipt, cartViewModel.loggedInStaffId, cartViewModel.loggedInStaffName)
+                MoneyTab.BORROW -> BorrowTab(onOpenReceipt)
+                MoneyTab.ADVANCE -> AdvanceOrdersTab()
+                MoneyTab.EXPENSES -> ExpensesTab(onAdd = onAddExpense, onEdit = onEditExpense)
+                MoneyTab.MONEY_IN -> MoneyInTab(cartViewModel.loggedInStaffName)
+            }
+        }
+    }
+}

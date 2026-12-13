@@ -168,7 +168,9 @@ class PosRepository(private val db: AppDatabase) {
         val lineDiscount: Double,
         val unit: String = "pcs",
         val note: String? = null,
-        val sourcedFromShop: String? = null
+        val sourcedFromShop: String? = null,
+        /** What we owe that shop for it; only used with [sourcedFromShop]. */
+        val sourcedCost: Double? = null
     ) {
         val lineSubtotal get() = quantity * unitPrice
         val lineTax get() = (lineSubtotal - lineDiscount) * (taxPercent / 100.0)
@@ -254,6 +256,21 @@ class PosRepository(private val db: AppDatabase) {
                     sourcedFromShop = line.sourcedFromShop
                 )
             )
+            // Taken from another shop: it goes on the list of what we owe them.
+            val shop = line.sourcedFromShop?.trim()
+            if (!shop.isNullOrBlank()) {
+                db.borrowedItemDao().insert(
+                    BorrowedItem(
+                        shopName = shop,
+                        itemName = line.name,
+                        quantity = line.quantity,
+                        unit = line.unit,
+                        amountOwed = line.sourcedCost?.coerceAtLeast(0.0) ?: 0.0,
+                        invoiceNo = invoiceNo,
+                        createdAt = sale.createdAt
+                    )
+                )
+            }
             val product = line.product
             if (product != null && product.trackStock) {
                 db.productDao().adjustStock(product.id, -line.quantity)
@@ -339,6 +356,62 @@ class PosRepository(private val db: AppDatabase) {
             createdAt = System.currentTimeMillis()
         )
         payment.copy(id = db.duePaymentDao().insert(payment))
+    }
+
+    // ---- Money received without a bill or sale ----
+    fun observeMoneyIn(): Flow<List<MoneyIn>> = db.moneyInDao().observeAll()
+    suspend fun moneyInBetween(from: Long, to: Long) = db.moneyInDao().getBetween(from, to)
+    suspend fun saveMoneyIn(entry: MoneyIn): Long =
+        if (entry.id == 0L) db.moneyInDao().insert(entry) else {
+            db.moneyInDao().update(entry); entry.id
+        }
+    suspend fun deleteMoneyIn(entry: MoneyIn) = db.moneyInDao().delete(entry)
+
+    // ---- Items borrowed from outside (owed back as money or in kind) ----
+    fun observeBorrowedItems(): Flow<List<BorrowedItem>> = db.borrowedItemDao().observeAll()
+    suspend fun addBorrowedItem(item: BorrowedItem): Long = db.borrowedItemDao().insert(item)
+    suspend fun deleteBorrowedItem(item: BorrowedItem) = db.borrowedItemDao().delete(item)
+    suspend fun saleIdForInvoice(invoiceNo: String): Long? = db.saleDao().getByInvoiceNo(invoiceNo)?.id
+
+    /** Sets what is owed for an open item. It can't go below what has been paid. */
+    suspend fun setBorrowedAmount(id: Long, amount: Double) = db.withTransaction {
+        val item = db.borrowedItemDao().getById(id) ?: return@withTransaction
+        if (item.settledAt != null) return@withTransaction
+        val owed = amount.coerceAtLeast(item.paidAmount)
+        val done = item.paidAmount > 0.0 && item.paidAmount >= owed - 0.009
+        db.borrowedItemDao().update(
+            item.copy(
+                amountOwed = owed,
+                settledAt = if (done) System.currentTimeMillis() else null,
+                settledBy = if (done) BorrowedItem.SETTLED_PAID else null
+            )
+        )
+    }
+
+    /** Records money paid for an open item, settling it once fully paid. */
+    suspend fun payBorrowedItem(id: Long, amount: Double) = db.withTransaction {
+        val item = db.borrowedItemDao().getById(id) ?: return@withTransaction
+        if (item.settledAt != null) return@withTransaction
+        val applied = amount.coerceIn(0.0, (item.amountOwed - item.paidAmount).coerceAtLeast(0.0))
+        if (applied <= 0.0) return@withTransaction
+        val paid = item.paidAmount + applied
+        val done = paid >= item.amountOwed - 0.009
+        db.borrowedItemDao().update(
+            item.copy(
+                paidAmount = paid,
+                settledAt = if (done) System.currentTimeMillis() else null,
+                settledBy = if (done) BorrowedItem.SETTLED_PAID else null
+            )
+        )
+    }
+
+    /** Settles an open item by giving the shop the same item back. */
+    suspend fun markBorrowedReturned(id: Long) = db.withTransaction {
+        val item = db.borrowedItemDao().getById(id) ?: return@withTransaction
+        if (item.settledAt != null) return@withTransaction
+        db.borrowedItemDao().update(
+            item.copy(settledAt = System.currentTimeMillis(), settledBy = BorrowedItem.SETTLED_RETURNED)
+        )
     }
 
     // ---- Expenses ----
@@ -627,7 +700,9 @@ class PosRepository(private val db: AppDatabase) {
         quotations: List<Quotation>? = null,
         payables: List<Payable>? = null,
         advanceOrders: List<AdvanceOrder>? = null,
-        staff: List<StaffUser>? = null
+        staff: List<StaffUser>? = null,
+        moneyIn: List<MoneyIn>? = null,
+        borrowedItems: List<BorrowedItem>? = null
     ) = db.withTransaction {
         val sql = db.openHelper.writableDatabase
         // Foreign keys are checked once at commit instead of row by row,
@@ -651,6 +726,8 @@ class PosRepository(private val db: AppDatabase) {
         if (payables != null) sql.execSQL("DELETE FROM payables")
         if (advanceOrders != null) sql.execSQL("DELETE FROM advance_orders")
         if (staff != null) sql.execSQL("DELETE FROM staff_users")
+        if (moneyIn != null) sql.execSQL("DELETE FROM money_in")
+        if (borrowedItems != null) sql.execSQL("DELETE FROM borrowed_items")
 
         // Inserted with their original (nonzero) ids preserved, so that
         // products.categoryId / saleItems.saleId foreign keys still line up.
@@ -670,6 +747,13 @@ class PosRepository(private val db: AppDatabase) {
         payables?.let { db.payableDao().insertAll(it) }
         advanceOrders?.let { db.advanceOrderDao().insertAll(it) }
         staff?.let { db.staffUserDao().insertAll(it) }
+        moneyIn?.let { db.moneyInDao().insertAll(it) }
+        borrowedItems?.let { db.borrowedItemDao().insertAll(it) }
+        // Sales from a file without the borrowed-items list (an older backup):
+        // list their outside items, as upgrading did for the ones already here.
+        if (sales != null && saleItems != null && borrowedItems == null) {
+            sql.execSQL(AppDatabase.BORROWED_FROM_BILLS_SQL)
+        }
         Unit
     }
 

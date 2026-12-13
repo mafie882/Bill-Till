@@ -23,7 +23,7 @@ object Permission {
         VIEW_REPORTS to "View sales reports",
         GIVE_DISCOUNTS to "Give discounts and change the amount due at checkout",
         PROCESS_REFUNDS to "Process refunds",
-        MANAGE_CREDIT_DUE to "Manage credit, due, payables & advance orders",
+        MANAGE_CREDIT_DUE to "Manage money: due, borrow, advance orders and money in",
         MANAGE_PRODUCTS to "Add, edit and duplicate products, and manage categories",
         RESTOCK to "Restock inventory",
         ADJUST_STOCK to "Correct stock counts (after a count, or for damaged or lost stock)",

@@ -26,9 +26,11 @@ import com.openpos.app.data.entity.*
         Quotation::class,
         Payable::class,
         AdvanceOrder::class,
-        DuePayment::class
+        DuePayment::class,
+        MoneyIn::class,
+        BorrowedItem::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -48,9 +50,26 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun payableDao(): PayableDao
     abstract fun advanceOrderDao(): AdvanceOrderDao
     abstract fun duePaymentDao(): DuePaymentDao
+    abstract fun moneyInDao(): MoneyInDao
+    abstract fun borrowedItemDao(): BorrowedItemDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
+
+        /**
+         * Lists every sold item marked "sourced from another shop" as a
+         * borrowed item, unless that bill's item is listed already. Used when
+         * upgrading to v9, and after restoring a backup whose sales came
+         * without a borrowed-items list.
+         */
+        const val BORROWED_FROM_BILLS_SQL =
+            "INSERT INTO borrowed_items " +
+                "(shopName, itemName, quantity, unit, amountOwed, paidAmount, invoiceNo, createdAt) " +
+                "SELECT TRIM(i.sourcedFromShop), i.productName, i.quantity, i.unit, 0, 0, s.invoiceNo, s.createdAt " +
+                "FROM sale_items i JOIN sales s ON s.id = i.saleId " +
+                "WHERE i.sourcedFromShop IS NOT NULL AND TRIM(i.sourcedFromShop) != '' " +
+                "AND NOT EXISTS (SELECT 1 FROM borrowed_items b " +
+                "WHERE b.invoiceNo = s.invoiceNo AND b.itemName = i.productName)"
 
         /**
          * v5 -> v6: quotations remember which saved customer they were made
@@ -113,6 +132,47 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v8 -> v9: money received without a bill, and items borrowed from
+         * outside, each get a table. Nothing existing is changed; items
+         * already sold with a "sourced from" note are copied into the new
+         * borrowed-items list. The SQL matches what Room generates for
+         * [MoneyIn] and [BorrowedItem].
+         */
+        private val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `money_in` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`amount` REAL NOT NULL, " +
+                        "`receivedFrom` TEXT, " +
+                        "`phone` TEXT, " +
+                        "`reason` TEXT, " +
+                        "`paymentMethod` TEXT, " +
+                        "`bankName` TEXT, " +
+                        "`note` TEXT, " +
+                        "`staffName` TEXT, " +
+                        "`createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `borrowed_items` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`shopName` TEXT NOT NULL, " +
+                        "`itemName` TEXT NOT NULL, " +
+                        "`quantity` REAL NOT NULL, " +
+                        "`unit` TEXT NOT NULL, " +
+                        "`amountOwed` REAL NOT NULL, " +
+                        "`paidAmount` REAL NOT NULL, " +
+                        "`invoiceNo` TEXT, " +
+                        "`note` TEXT, " +
+                        "`createdAt` INTEGER NOT NULL, " +
+                        "`settledAt` INTEGER, " +
+                        "`settledBy` TEXT)"
+                )
+                db.execSQL(BORROWED_FROM_BILLS_SQL)
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -123,7 +183,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // Real migrations first, so a normal update keeps the
                     // shop's data. Only a database older than any migration
                     // listed here falls back to being recreated.
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .fallbackToDestructiveMigration()
                     .build().also { INSTANCE = it }
             }

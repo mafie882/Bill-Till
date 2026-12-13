@@ -177,6 +177,7 @@ private fun buildQuotationText(
     sb.appendLine("Tax: ${Money.format(tax)}")
     extra.forEach { sb.appendLine("${it.label}: ${Money.format(it.resolve(subTotal))}") }
     sb.appendLine("Estimated total: ${Money.format(total)}")
+    if (!q.note.isNullOrBlank()) sb.appendLine("Note: ${q.note}")
     sb.appendLine()
     sb.appendLine("This is a price estimate, not an invoice. Prices may change.")
     return sb.toString()
