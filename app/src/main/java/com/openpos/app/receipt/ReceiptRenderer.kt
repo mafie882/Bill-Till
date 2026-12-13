@@ -35,7 +35,7 @@ class ReceiptRenderer(private val data: BillData) {
 
     /** The height this block needs for the current data. */
     fun heightFor(e: BillElement): Float = when (e.type) {
-        ElementType.ITEMS_TABLE -> ceil(table(null, e) + 2 * PAD)
+        ElementType.ITEMS_TABLE -> ceil(table(null, e) + 2 * padY(e))
         ElementType.TEXT, ElementType.DYNAMIC_FIELD ->
             max(e.height, ceil(textBlock(null, e, data.resolve(e.content)) + 2 * padY(e)))
         else -> e.height
@@ -73,7 +73,7 @@ class ReceiptRenderer(private val data: BillData) {
             ElementType.TEXT, ElementType.DYNAMIC_FIELD -> drawText(canvas, e, content)
             ElementType.ITEMS_TABLE -> {
                 canvas.save()
-                canvas.translate(e.x + PAD, e.y + PAD)
+                canvas.translate(e.x + padX(e), e.y + padY(e))
                 table(canvas, e)
                 canvas.restore()
             }
@@ -183,7 +183,7 @@ class ReceiptRenderer(private val data: BillData) {
         val body = paint(e)
         val heading = paint(e, bold = true)
         val note = paint(e, size = e.fontSize * 0.85f)
-        val width = e.width - 2 * PAD
+        val width = e.width - 2 * padX(e)
         var y = 0f
         fun text(value: String, p: TextPaint) { y += line(canvas, value, p, BillAlign.LEFT, width, y) }
         fun separator() {
@@ -286,7 +286,11 @@ class ReceiptRenderer(private val data: BillData) {
         // Text too long for a QR code draws nothing rather than failing the bill.
         val matrix = runCatching { QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, hints) }
             .getOrNull() ?: return
-        val inset = if (e.shape == ElementShape.NONE && !e.invertedColors) 0f else 8f
+        val inset = when {
+            e.shape == ElementShape.CIRCLE -> min(e.width, e.height) * 0.15f // square inside the circle
+            e.shape == ElementShape.NONE && !e.invertedColors -> 0f
+            else -> 8f
+        }
         val side = min(e.width, e.height) - 2 * inset
         // Whole dots per module keep the code sharp on paper.
         val module = (side / matrix.width).toInt().coerceAtLeast(1).toFloat()

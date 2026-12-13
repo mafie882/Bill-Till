@@ -90,7 +90,14 @@ fun PropertyBar(
                             vm.update(e.copy(shape = if (dashed) ElementShape.NONE else ElementShape.DASHED_BOX))
                         }
                     } else {
-                        chip("Shape: ${e.shape.label()}") { vm.update(e.copy(shape = e.shape.next<ElementShape>())) }
+                        chip("Shape: ${e.shape.label()}") {
+                            var next = e.shape.next<ElementShape>()
+                            // Round outlines would cut through a tall list of items.
+                            while (e.type == ElementType.ITEMS_TABLE && (next == ElementShape.PILL || next == ElementShape.CIRCLE)) {
+                                next = next.next<ElementShape>()
+                            }
+                            vm.update(e.copy(shape = next))
+                        }
                     }
                     if (e.type == ElementType.DIVIDER || e.shape != ElementShape.NONE) {
                         chip("Line ${e.borderWidth.toInt()}") { vm.update(e.copy(borderWidth = e.borderWidth.toInt() % 4 + 1f)) }
