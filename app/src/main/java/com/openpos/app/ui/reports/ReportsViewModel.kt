@@ -51,7 +51,13 @@ data class ReportSummary(
     /** Total still owed by customers on sales made during this period (due/credit). */
     val outstandingDue: Double = 0.0,
     /** Advance payments received on new advance orders placed during this period. */
-    val totalAdvanceReceived: Double = 0.0
+    val totalAdvanceReceived: Double = 0.0,
+    /**
+     * Money received in the period without a bill or sale (Money → Money in),
+     * by method. Not part of sales or profit.
+     */
+    val moneyInCount: Int = 0,
+    val moneyInBreakdown: List<Pair<String, Double>> = emptyList()
 )
 
 class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
@@ -218,6 +224,13 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 .filter { it.createdAt in from until to + 1 }
             val totalAdvanceReceived = advanceOrders.sumOf { it.advanceAmount }
 
+            val moneyIn = repository.moneyInBetween(from, to)
+            val moneyInBreakdown = moneyIn
+                .groupBy { paymentLabel(it.paymentMethod, it.bankName) }
+                .mapValues { (_, list) -> list.sumOf { it.amount } }
+                .toList()
+                .sortedByDescending { it.second }
+
             summary = ReportSummary(
                 totalSales = totalSales,
                 totalCostOfGoods = totalCostOfGoods,
@@ -234,7 +247,9 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 refundBreakdown = refundBreakdown,
                 extraCharges = extraCharges,
                 outstandingDue = outstandingDue,
-                totalAdvanceReceived = totalAdvanceReceived
+                totalAdvanceReceived = totalAdvanceReceived,
+                moneyInCount = moneyIn.size,
+                moneyInBreakdown = moneyInBreakdown
             )
         }
     }

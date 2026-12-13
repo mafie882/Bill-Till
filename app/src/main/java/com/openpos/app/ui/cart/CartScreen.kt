@@ -4,7 +4,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -102,16 +104,51 @@ fun CartScreen(
         }
     }
 
+    var showBillNote by remember { mutableStateOf(false) }
+    if (showBillNote) {
+        var draft by remember { mutableStateOf(cartViewModel.note) }
+        AlertDialog(
+            onDismissRequest = { showBillNote = false },
+            title = { Text("Additional information") },
+            text = {
+                Column {
+                    Text(
+                        if (cartViewModel.isQuotationMode) "Printed on the quotation."
+                        else "Printed on the bill.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        placeholder = { Text("Warranty, delivery address, serial number, …") },
+                        minLines = 3,
+                        maxLines = 6,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    cartViewModel.note = draft.trim()
+                    showBillNote = false
+                }) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showBillNote = false }) { Text("Cancel") } }
+        )
+    }
+
     editingNoteIndex?.let { index ->
         val line = lines.getOrNull(index)
         if (line != null) {
             var text by remember(index) { mutableStateOf(line.note ?: "") }
             var sourcedFrom by remember(index) { mutableStateOf(line.sourcedFromShop ?: "") }
+            var costText by remember(index) { mutableStateOf(line.sourcedCost?.trimZeros() ?: "") }
             AlertDialog(
                 onDismissRequest = { editingNoteIndex = null },
                 title = { Text("Description for ${line.name}") },
                 text = {
-                    Column {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
                         OutlinedTextField(
                             value = text,
                             onValueChange = { text = it },
@@ -125,9 +162,21 @@ fun CartScreen(
                             label = { Text("Sourced from another shop? (optional)") },
                             modifier = Modifier.fillMaxWidth()
                         )
+                        if (sourcedFrom.isNotBlank()) {
+                            Spacer(Modifier.height(10.dp))
+                            OutlinedTextField(
+                                value = costText,
+                                onValueChange = { costText = it },
+                                label = { Text("Amount we owe them for it (optional)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                         Text(
                             "Fill this in if our stock ran out and this item came from a " +
-                                "nearby shop instead — kept for your own records only.",
+                                "nearby shop instead. It is never printed. After the sale it is listed " +
+                                "under Money → Borrow → Items from outside.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -135,7 +184,7 @@ fun CartScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         cartViewModel.setLineNote(index, text)
-                        cartViewModel.setLineSourcedFrom(index, sourcedFrom)
+                        cartViewModel.setLineSourcedFrom(index, sourcedFrom, costText.toDoubleOrNull())
                         editingNoteIndex = null
                     }) { Text("Save") }
                 },
@@ -272,6 +321,14 @@ fun CartScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+                                line.sourcedFromShop?.let { shop ->
+                                    val owe = line.sourcedCost?.let { " · we owe ${Money.format(it)}" } ?: ""
+                                    Text(
+                                        "From outside: $shop$owe (not printed)",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.tertiary
+                                    )
+                                }
                             }
                         },
                         trailingContent = {
@@ -311,6 +368,21 @@ fun CartScreen(
                         }
                         TextButton(onClick = { showAddCharge = true }) {
                             Text("+ Add charge (labour, delivery, VAT, …)")
+                        }
+                        if (cartViewModel.note.isBlank()) {
+                            TextButton(onClick = { showBillNote = true }) {
+                                Text("+ Add additional information")
+                            }
+                        } else {
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showBillNote = true }
+                                    .padding(vertical = 8.dp)
+                            ) {
+                                Text("Additional information (tap to edit)", style = MaterialTheme.typography.titleSmall)
+                                Text(cartViewModel.note, style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                     }
                 }

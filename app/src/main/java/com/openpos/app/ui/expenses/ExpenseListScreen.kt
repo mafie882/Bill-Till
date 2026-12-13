@@ -11,28 +11,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.openpos.app.ui.common.appViewModel
 import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** "Expenses" on the Money screen. */
 @Composable
-fun ExpenseListScreen(onAdd: () -> Unit, onEdit: (Long) -> Unit) {
+fun ExpensesTab(onAdd: () -> Unit, onEdit: (Long) -> Unit) {
     val vm = appViewModel { app -> ExpenseViewModel(app.repository) }
     val expenses by vm.expenses.collectAsState()
 
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("Expenses") }) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAdd) { Icon(Icons.Default.Add, contentDescription = "Add expense") }
-        }
-    ) { padding ->
+    Box(Modifier.fillMaxSize()) {
         if (expenses.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("No expenses recorded yet.")
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("No expenses recorded yet. Tap + to add one.")
             }
         } else {
-            LazyColumn(Modifier.padding(padding)) {
+            LazyColumn {
                 items(expenses, key = { it.id }) { expense ->
                     ListItem(
                         headlineContent = { Text(expense.categoryName, fontWeight = FontWeight.Medium) },
@@ -45,6 +41,12 @@ fun ExpenseListScreen(onAdd: () -> Unit, onEdit: (Long) -> Unit) {
                     HorizontalDivider()
                 }
             }
+        }
+        FloatingActionButton(
+            onClick = onAdd,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Add expense")
         }
     }
 }

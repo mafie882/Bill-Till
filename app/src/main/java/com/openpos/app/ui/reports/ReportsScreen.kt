@@ -191,7 +191,8 @@ fun ReportsScreen() {
 
             if (summary.paymentBreakdown.isNotEmpty() || summary.outstandingDue > 0 ||
                 summary.totalAdvanceReceived > 0 || summary.dueCollectedCount > 0 ||
-                summary.refundBreakdown.isNotEmpty() || summary.extraCharges.isNotEmpty()
+                summary.refundBreakdown.isNotEmpty() || summary.extraCharges.isNotEmpty() ||
+                summary.moneyInCount > 0
             ) {
                 Spacer(Modifier.height(24.dp))
                 Text("Transaction Details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -204,9 +205,31 @@ fun ReportsScreen() {
                         if (summary.totalAdvanceReceived > 0) {
                             StatRow("Advance payments received", summary.totalAdvanceReceived)
                         }
-                        // Which bills they were is under Settings → Credit, payables & advance orders.
+                        // Which bills they were is under Money → Due.
                         if (summary.dueCollectedCount > 0) {
                             StatRow("Due payments received (${summary.dueCollectedCount})", summary.totalDueCollected)
+                        }
+                        if (summary.moneyInCount > 0) {
+                            HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                            StatRow(
+                                "Money in without a bill (${summary.moneyInCount})",
+                                summary.moneyInBreakdown.sumOf { it.second },
+                                bold = true
+                            )
+                            summary.moneyInBreakdown.forEach { (label, amount) ->
+                                Row(
+                                    Modifier.fillMaxWidth().padding(start = 12.dp, top = 2.dp, bottom = 2.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(label, style = MaterialTheme.typography.bodySmall)
+                                    Text(Money.format(amount), style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            Text(
+                                "Not counted in sales or profit.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         if (summary.refundBreakdown.isNotEmpty()) {
                             HorizontalDivider(Modifier.padding(vertical = 6.dp))

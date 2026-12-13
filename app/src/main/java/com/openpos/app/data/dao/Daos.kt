@@ -82,6 +82,9 @@ interface SaleDao {
     @Query("SELECT COUNT(*) FROM sales")
     suspend fun count(): Int
 
+    @Query("SELECT * FROM sales WHERE invoiceNo = :invoiceNo LIMIT 1")
+    suspend fun getByInvoiceNo(invoiceNo: String): Sale?
+
     @Insert
     suspend fun insert(sale: Sale): Long
 
@@ -360,4 +363,52 @@ interface StaffUserDao {
 
     @Delete
     suspend fun delete(staff: StaffUser)
+}
+
+@Dao
+interface MoneyInDao {
+    @Query("SELECT * FROM money_in ORDER BY createdAt DESC, id DESC")
+    fun observeAll(): Flow<List<MoneyIn>>
+
+    @Query("SELECT * FROM money_in WHERE createdAt BETWEEN :from AND :to")
+    suspend fun getBetween(from: Long, to: Long): List<MoneyIn>
+
+    @Query("SELECT * FROM money_in")
+    suspend fun getAll(): List<MoneyIn>
+
+    @Insert
+    suspend fun insert(entry: MoneyIn): Long
+
+    @Insert
+    suspend fun insertAll(entries: List<MoneyIn>)
+
+    @Update
+    suspend fun update(entry: MoneyIn)
+
+    @Delete
+    suspend fun delete(entry: MoneyIn)
+}
+
+@Dao
+interface BorrowedItemDao {
+    @Query("SELECT * FROM borrowed_items ORDER BY createdAt DESC, id DESC")
+    fun observeAll(): Flow<List<BorrowedItem>>
+
+    @Query("SELECT * FROM borrowed_items")
+    suspend fun getAll(): List<BorrowedItem>
+
+    @Query("SELECT * FROM borrowed_items WHERE id = :id")
+    suspend fun getById(id: Long): BorrowedItem?
+
+    @Insert
+    suspend fun insert(item: BorrowedItem): Long
+
+    @Insert
+    suspend fun insertAll(items: List<BorrowedItem>)
+
+    @Update
+    suspend fun update(item: BorrowedItem)
+
+    @Delete
+    suspend fun delete(item: BorrowedItem)
 }

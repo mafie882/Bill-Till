@@ -33,7 +33,9 @@ data class CartLineUi(
     val unit: String = "pcs",
     var note: String? = null,
     /** Set when this line was sourced from another shop nearby instead of this shop's own stock. */
-    var sourcedFromShop: String? = null
+    var sourcedFromShop: String? = null,
+    /** What we owe that shop for this line, if a price is agreed. */
+    var sourcedCost: Double? = null
 ) {
     val subtotal get() = quantity * unitPrice
     val tax get() = (subtotal - lineDiscount) * (taxPercent / 100.0)
@@ -269,10 +271,14 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     }
 
     /** Records that this line's stock came from another shop nearby rather than our own, when ours ran out. */
-    fun setLineSourcedFrom(index: Int, shopName: String) {
+    fun setLineSourcedFrom(index: Int, shopName: String, cost: Double?) {
         val existing = lines.value.toMutableList()
         if (index in existing.indices) {
-            existing[index] = existing[index].copy(sourcedFromShop = shopName.ifBlank { null })
+            val shop = shopName.trim().ifBlank { null }
+            existing[index] = existing[index].copy(
+                sourcedFromShop = shop,
+                sourcedCost = cost?.takeIf { shop != null && it > 0.0 }
+            )
             lines.value = existing
         }
     }
@@ -317,7 +323,9 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 taxPercent = it.taxPercent,
                 lineDiscount = it.lineDiscount,
                 unit = it.unit,
-                note = it.note
+                note = it.note,
+                sourcedFromShop = it.sourcedFromShop,
+                sourcedCost = it.sourcedCost
             )
         }
         viewModelScope.launch {
@@ -328,7 +336,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     linesJson = HeldOrderCodec.encode(dtoLines),
                     orderDiscount = orderDiscount,
                     customerName = customerName.ifBlank { null },
-                    note = note.ifBlank { null },
+                    note = note.trim().ifBlank { null },
                     createdAt = System.currentTimeMillis(),
                     extraChargesJson = if (extraCharges.isEmpty()) null else ChargeCodec.encodeLines(extraCharges),
                     customerId = customerId
@@ -354,7 +362,9 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     taxPercent = dto.taxPercent,
                     lineDiscount = dto.lineDiscount,
                     unit = dto.unit,
-                    note = dto.note
+                    note = dto.note,
+                    sourcedFromShop = dto.sourcedFromShop,
+                    sourcedCost = dto.sourcedCost
                 )
             }
             lines.value = restored
@@ -382,7 +392,9 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 taxPercent = it.taxPercent,
                 lineDiscount = it.lineDiscount,
                 unit = it.unit,
-                note = it.note
+                note = it.note,
+                sourcedFromShop = it.sourcedFromShop,
+                sourcedCost = it.sourcedCost
             )
         }
         val order = HeldOrder(
@@ -390,7 +402,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
             linesJson = HeldOrderCodec.encode(dtoLines),
             orderDiscount = orderDiscount,
             customerName = customerName.ifBlank { null },
-            note = note.ifBlank { null },
+            note = note.trim().ifBlank { null },
             createdAt = System.currentTimeMillis(),
             extraChargesJson = if (extraCharges.isEmpty()) null else ChargeCodec.encodeLines(extraCharges),
             customerId = customerId
@@ -421,7 +433,9 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     taxPercent = dto.taxPercent,
                     lineDiscount = dto.lineDiscount,
                     unit = dto.unit,
-                    note = dto.note
+                    note = dto.note,
+                    sourcedFromShop = dto.sourcedFromShop,
+                    sourcedCost = dto.sourcedCost
                 )
             }
             lines.value = restored
@@ -479,7 +493,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         lineDiscount = it.lineDiscount,
                         unit = it.unit,
                         note = it.note,
-                        sourcedFromShop = it.sourcedFromShop
+                        sourcedFromShop = it.sourcedFromShop,
+                        sourcedCost = it.sourcedCost
                     )
                 }
                 val resolvedCharges = extraCharges.map { ResolvedCharge(it.label, it.resolve(subTotal)) }
@@ -490,7 +505,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         amountPaid = amountPaid,
                         paymentMethod = paymentMethod,
                         customerName = customerName.ifBlank { null },
-                        note = note.ifBlank { null },
+                        note = note.trim().ifBlank { null },
                         customerId = customerId,
                         staffId = loggedInStaffId,
                         staffName = loggedInStaffName,
@@ -508,7 +523,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         paymentMethod = paymentMethod,
                         bankName = bankName?.ifBlank { null },
                         customerName = customerName.ifBlank { null },
-                        note = note.ifBlank { null },
+                        note = note.trim().ifBlank { null },
                         customerId = customerId,
                         staffId = loggedInStaffId,
                         staffName = loggedInStaffName,

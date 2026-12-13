@@ -56,6 +56,21 @@ object DateFmt {
         return local.timeInMillis
     }
 
+    /** The reverse of [localDayStartFromUtc]: midnight UTC of the local day [millis] falls on. */
+    fun utcDayFromLocal(millis: Long): Long {
+        val local = java.util.Calendar.getInstance()
+        local.timeInMillis = millis
+        val utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+        utc.clear()
+        utc.set(
+            local.get(java.util.Calendar.YEAR),
+            local.get(java.util.Calendar.MONTH),
+            local.get(java.util.Calendar.DAY_OF_MONTH),
+            0, 0, 0
+        )
+        return utc.timeInMillis
+    }
+
     /** Last millisecond of the local day that [localDayStartFromUtc] would start. */
     fun localDayEndFromUtc(utcMillis: Long): Long {
         val cal = java.util.Calendar.getInstance()

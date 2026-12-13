@@ -22,14 +22,13 @@ sealed class Screen(val route: String) {
         fun create(customerId: Long) = "customer_detail/$customerId"
     }
     data object Inventory : Screen("inventory")
-    data object Expenses : Screen("expenses")
+    data object Money : Screen("money")
     data object ExpenseEdit : Screen("expense_edit/{expenseId}") {
         fun create(expenseId: Long) = "expense_edit/$expenseId"
     }
     data object Reports : Screen("reports")
     data object Settings : Screen("settings")
     data object Quotations : Screen("quotations")
-    data object CreditSales : Screen("credit_sales")
     data object Outlets : Screen("outlets")
     data object BillDesigner : Screen("bill_designer")
 }

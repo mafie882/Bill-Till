@@ -20,9 +20,12 @@ reach a receipt printer you paired yourself).
   category filter chips; search by name / SKU / barcode; scan a barcode with
   the camera to add the item; tap a product to add it, long-press to edit it
 - **Cart** — change quantity with +/– or by typing; a description per item
-  that prints on the bill; an internal "sourced from another shop" note that
-  never prints; extra charges (labour, delivery, VAT, …) as a fixed amount or
-  a % of the subtotal
+  that prints on the bill; an internal "sourced from another shop" note, with
+  the amount owed to them, that never prints; extra charges (labour, delivery,
+  VAT, …) as a fixed amount or a % of the subtotal; *Add additional
+  information* for anything else the whole bill or quotation should say
+  (warranty, delivery address, serial number, …), which is printed and shared
+  with it
 - **Hold orders** — park a cart with a label and customer (type a name, or
   search saved customers by name or phone number), then resume it
   later or delete it. Search held orders by label, customer name or phone
@@ -105,23 +108,26 @@ reach a receipt printer you paired yourself).
 
 ### Money
 
-The first three live on one screen, under
-**Settings → Credit, payables & advance orders**:
+The **Money** tab in the bottom bar has five sections:
 
-- **They owe us** — credit / due sales. Receive a full or partial payment
-  with its method (cash, card, bank transfer with the bank, mobile payment,
-  other) and a note; a money receipt (bill total, paid before, received now,
-  balance due) opens straight away to print on the thermal printer, print on
-  A4 / save as PDF, or share. *Payments received* lists every due payment,
-  including ones that cleared a bill, to reprint its receipt
-- **We owe others** — payables to a supplier, landlord or another shop, with
-  partial payments
-- **Advance orders** — take a deposit for stock that isn't in yet, print an
-  advance receipt (thermal or A4) or share it, and mark the order fulfilled
-
-And on the **Expenses** tab:
-
+- **Due** — credit / due sales. Receive a full or partial payment with its
+  method (cash, card, bank transfer with the bank, mobile payment, other) and a
+  note; a money receipt (bill total, paid before, received now, balance due)
+  opens straight away to print on the thermal printer, print on A4 / save as
+  PDF, or share. *Payments received* lists every due payment, including ones
+  that cleared a bill, to reprint its receipt
+- **Borrow → Money** — money borrowed or owed to a person, supplier, landlord
+  or another shop, with partial payments
+- **Borrow → Items from outside** — items taken from other shops. A cart item
+  marked "sourced from another shop" is listed here once sold (with its bill
+  number), and others can be added by hand. Enter what is owed for an item,
+  record full or partial payments, or mark that the same item was given back
+- **Advance** — take a deposit for stock that isn't in yet, print an advance
+  receipt (thermal or A4) or share it, and mark the order fulfilled
 - **Expenses** — categorized expense tracking with custom categories
+- **Money in** — money that comes in without any bill or sale: amount, what it
+  is for, who it came from and their phone, date, how it was received and a
+  note, with a money receipt to print or share
 
 ### Reports
 
@@ -133,7 +139,8 @@ And on the **Expenses** tab:
   net of change given back); the total of due payments received in the period,
   counted on the day the money came in (even for an older bill; which bills
   they were is on the Money screen); advance payments received; money given
-  back for returns, by method; extra charges by name; amounts still due
+  back for returns, by method; extra charges by name; money received without a
+  bill, by method (kept out of sales and profit); amounts still due
 - **Export** the period's sales as an Excel or Word file, optionally wrapped
   in a password-protected zip
 
@@ -148,8 +155,9 @@ And on the **Expenses** tab:
   bill layout, staff, backup) need an admin PIN
 - An admin can grant each cashier extra permissions: view reports; give
   discounts and change the amount due at checkout; process refunds; manage
-  credit / payables / advance orders (this also covers receiving a due payment
-  from a bill); add, edit and duplicate products and manage categories;
+  money (due, borrow, advance orders and money in; this also covers receiving a
+  due payment from a bill); add, edit and duplicate products and manage
+  categories;
   restock inventory; correct stock counts; view and record expenses. A change
   applies straight away, even to a cashier who is logged in
 - **Lockout protection** — turning the lock on asks for an admin PIN, and
@@ -207,8 +215,8 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
   choose where to keep: sales and refunds (with credit/due details and the
   due payments received), products,
   categories and stock history, the product photos and shop logo themselves,
-  customers, expenses, held orders, quotations, advance orders, payables,
-  staff accounts, and every setting (currency, business details, bank list,
+  customers, expenses, held orders, quotations, advance orders, borrowed money
+  and items, money received without a bill, staff accounts, and every setting (currency, business details, bank list,
   bill layout, printer, theme, PIN lock). "Everything" is ticked by default;
   you can untick parts for a smaller file. Importing first shows what the file
   holds and when it was saved, then replaces only the parts that are in the
@@ -231,6 +239,8 @@ built:
   shop by hand; the main shop doesn't yet send products, prices, customers or
   stock back to the outlets
 - A "void sale" button (refunds are supported)
+- Money received without a bill is not in an outlet's day file or on the
+  Outlets screen
 - Per-line discounts in the cart (discounts are at order level)
 
 The architecture (Room database + repository pattern) is set up so any of
@@ -296,12 +306,13 @@ app/src/main/java/com/openpos/app/
     products/        Sell screen + product editor (incl. duplicate)
     categories/      Category manager
     cart/            Cart + checkout + held orders + the shared CartViewModel
-    sales/           Sales history + receipt + refunds + the Money screen
-                     (due payments, money receipts, advance orders)
+    sales/           Sales history + receipt + refunds, and the Money screen's
+                     due, borrowed-money and advance-order lists
+    money/           Money tab: borrowed items and money in
     customers/       Customer list/detail + the customer search picker
     quotations/      Saved quotations
     inventory/       Stock view + restock + count correction + history
-    expenses/        Expense list + editor
+    expenses/        Expense list (on the Money tab) + editor
     reports/         Charts, profit/loss and export
     staff/           PIN lock + staff accounts
     outlets/         Main shop's Outlets screen (import day files, all shops)

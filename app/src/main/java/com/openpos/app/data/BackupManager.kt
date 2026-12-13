@@ -56,7 +56,9 @@ class BackupManager(private val repository: PosRepository) {
         HELD_ORDERS("Held orders", "Carts parked to finish later"),
         QUOTATIONS("Quotations", "Saved price quotes"),
         ADVANCE_ORDERS("Advance orders", "Deposits taken for stock that isn't in yet"),
-        PAYABLES("Payables (we owe others)", "Money owed to suppliers, landlords or other shops"),
+        PAYABLES("Borrowed money (we owe others)", "Money owed to suppliers, landlords or other shops"),
+        BORROWED_ITEMS("Items borrowed from outside", "Items taken from other shops, and what is paid or still owed"),
+        MONEY_IN("Money in (without a bill)", "Money received that no bill or sale covers"),
         STAFF("Staff accounts", "Names, PINs, roles and cashier permissions"),
         OUTLET_FILES("Outlet day files", "The end-of-day files received from the outlets (main shop only)"),
         SETTINGS("Settings", "Currency, business details, bank list, bill layout, printer, theme and PIN lock")
@@ -93,7 +95,10 @@ class BackupManager(private val repository: PosRepository) {
         val settings: List<SettingValue>? = null,
         val files: List<SavedFile>? = null,
         /** Names inside the zip of the outlet day files (see OutletStore). Null in files made before outlets existed. */
-        val outletFiles: List<String>? = null
+        val outletFiles: List<String>? = null,
+        /** Both null in files made before v9, which had neither. */
+        val moneyIn: List<MoneyIn>? = null,
+        val borrowedItems: List<BorrowedItem>? = null
     )
 
     /** One stored setting, with its type spelled out so it's restored as the same type. */
@@ -175,7 +180,9 @@ class BackupManager(private val repository: PosRepository) {
                 quotations = if (has(BackupPart.QUOTATIONS)) db.quotationDao().getAll() else null,
                 advanceOrders = if (has(BackupPart.ADVANCE_ORDERS)) db.advanceOrderDao().getAll() else null,
                 payables = if (has(BackupPart.PAYABLES)) db.payableDao().getAll() else null,
-                staff = if (has(BackupPart.STAFF)) db.staffUserDao().getAll() else null
+                staff = if (has(BackupPart.STAFF)) db.staffUserDao().getAll() else null,
+                moneyIn = if (has(BackupPart.MONEY_IN)) db.moneyInDao().getAll() else null,
+                borrowedItems = if (has(BackupPart.BORROWED_ITEMS)) db.borrowedItemDao().getAll() else null
             )
         }
         return data.copy(
@@ -308,7 +315,9 @@ class BackupManager(private val repository: PosRepository) {
                     quotations = pick(BackupPart.QUOTATIONS, data.quotations),
                     advanceOrders = pick(BackupPart.ADVANCE_ORDERS, data.advanceOrders),
                     payables = pick(BackupPart.PAYABLES, data.payables),
-                    staff = pick(BackupPart.STAFF, data.staff)
+                    staff = pick(BackupPart.STAFF, data.staff),
+                    moneyIn = pick(BackupPart.MONEY_IN, data.moneyIn),
+                    borrowedItems = pick(BackupPart.BORROWED_ITEMS, data.borrowedItems)
                 )
 
                 // 3. Settings. The database is already restored by now, so a
@@ -474,7 +483,9 @@ class BackupManager(private val repository: PosRepository) {
                 BackupPart.HELD_ORDERS -> "Held orders: ${n(data.heldOrders)}"
                 BackupPart.QUOTATIONS -> "Quotations: ${n(data.quotations)}"
                 BackupPart.ADVANCE_ORDERS -> "Advance orders: ${n(data.advanceOrders)}"
-                BackupPart.PAYABLES -> "Payables: ${n(data.payables)}"
+                BackupPart.PAYABLES -> "Borrowed money: ${n(data.payables)}"
+                BackupPart.BORROWED_ITEMS -> "Items borrowed from outside: ${n(data.borrowedItems)}"
+                BackupPart.MONEY_IN -> "Money in: ${n(data.moneyIn)}"
                 BackupPart.STAFF -> "Staff accounts: ${n(data.staff)}"
                 BackupPart.OUTLET_FILES -> "Outlet day files: ${n(data.outletFiles)}"
                 BackupPart.SETTINGS -> "Settings: currency, business details, bill layout and the rest"
@@ -514,11 +525,11 @@ class BackupManager(private val repository: PosRepository) {
 
     companion object {
         /**
-         * 6 = adds due payments (and held orders' customerId). 5 = zip with
-         * photos and settings. 4 and below = the older bare .json files.
+         * 7 = adds money in and borrowed items. 6 = adds due payments (and
+         * held orders' customerId). 5 = zip with photos and settings. 4 and below = the older bare .json files.
          * Any of them restores: a field a file lacks arrives as null.
          */
-        const val FORMAT_VERSION = 6
+        const val FORMAT_VERSION = 7
         private const val JSON_ENTRY = "openpos-backup.json"
 
         /** Only these paths are ever written from a zip, so a crafted file can't touch anything else. */
@@ -526,8 +537,13 @@ class BackupManager(private val repository: PosRepository) {
 
         private const val NOT_A_BACKUP = "That file isn't an OpenPOS backup."
 
-        /** Older .json backups held every table, but no settings and no photo files. */
+        /**
+         * Older .json backups held every table of their time, but no settings and
+         * no photo files. Parts added since must stay out of this set, or
+         * restoring such a file would empty them.
+         */
         private val OLD_FORMAT_PARTS =
-            BackupPart.entries.toSet() - BackupPart.PHOTOS - BackupPart.SETTINGS - BackupPart.OUTLET_FILES
+            BackupPart.entries.toSet() - BackupPart.PHOTOS - BackupPart.SETTINGS - BackupPart.OUTLET_FILES -
+                BackupPart.BORROWED_ITEMS - BackupPart.MONEY_IN
     }
 }

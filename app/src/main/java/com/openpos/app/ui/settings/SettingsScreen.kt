@@ -59,7 +59,6 @@ fun SettingsScreen(
     cartViewModel: CartViewModel,
     onOpenCustomers: () -> Unit = {},
     onOpenStaff: () -> Unit = {},
-    onOpenCreditSales: () -> Unit = {},
     onOpenOutlets: () -> Unit = {},
     onOpenBillDesigner: () -> Unit = {},
     onLockNow: () -> Unit = {}
@@ -399,21 +398,6 @@ fun SettingsScreen(
                     onClick = { paperWidthMm = 80; SettingsPrefs.setPaperWidthMm(context, 80) },
                     label = { Text("80mm (wide)") }
                 )
-            }
-
-            Spacer(Modifier.height(32.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(16.dp))
-
-            Text("Money", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "Due / Credits, Borrow , and advance orders paid for up front.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = onOpenCreditSales, modifier = Modifier.fillMaxWidth()) {
-                Text("Credit, payables & advance orders")
             }
 
             Spacer(Modifier.height(32.dp))
