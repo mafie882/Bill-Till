@@ -43,8 +43,20 @@ reach a receipt printer you paired yourself).
 
 ### Bills & receipts
 
-- View the receipt in the app, share it as text, print it on A4 / any printer,
-  or print it on a Bluetooth thermal printer (58 mm or 80 mm, ESC/POS)
+- View the receipt in the app, share it as a PDF or as text, print the standard
+  A4 invoice on any printer, or print your bill design on a Bluetooth thermal
+  printer (58 mm or 80 mm, ESC/POS)
+- **Bill designer** (Settings → Open bill designer) — a live preview of the
+  bill. Tap a block to select it, drag it (it snaps to the centre), pull the
+  corner to resize, or tap ✕ to remove it. Change text size, font, alignment,
+  outline shape and inverted (white on black), and add custom text, the logo,
+  customer info, payment / due, a QR code or a divider. Text can use fields
+  such as `{{invoice_no}}` or `{{grand_total}}`, and `||` pushes the rest of a
+  line to the right. *Reset to default* brings back the starting layout
+- The design is what prints on the thermal printer and goes into the PDF. The
+  items table grows with the number of items and pushes everything below it
+  down; empty or switched-off fields close up. Thermal bills are printed as a
+  picture, so the logo, ৳ and Bangla text print as shown
 - Optional amount in words, staff name, customer name and item notes
 - **Due payments on the bill** — every payment received later against a due
   bill is listed on it (date, payment method, receipt number and who took
@@ -179,9 +191,9 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
 - **Appearance** — light, dark or follow-the-system theme, and 7 accent colors
   (including one taken from your wallpaper)
 - **Printer** — thermal paper width, 58 mm or 80 mm
-- **Bill layout** — logo, a custom footer message, show or hide each field
-  (staff name, customer name, address, phone, item notes, amount in words),
-  small / medium / large text, and a reorderable header
+- **Bill design** — the bill designer (above); its *Fields* button shows or
+  hides staff name, customer name, address, phone, item notes and amount in
+  words, and sets the footer message. These also apply to money receipts
 - **Backup & restore** — save everything in the app to a single .zip file you
   choose where to keep: sales and refunds (with credit/due details and the
   due payments received), products,
@@ -221,6 +233,7 @@ these can be added later without a rewrite.
 - Room (local SQLite database) — the *only* place data lives. Schema changes
   ship as real migrations so existing shop data is kept on update
 - Gson, used only to read/write the data inside your own local backup file
+- kotlinx.serialization for the saved bill design
 - zxing-android-embedded for the barcode scanner — a self-contained camera
   screen, no Google Play Services or network call involved
 - zip4j for password-protected report exports
@@ -263,11 +276,14 @@ app/src/main/java/com/openpos/app/
     ShopIdentity.kt  Which shop this phone is (single, main, outlet) + code
     outlets/         End-of-day files between shops: file format, builder,
                      store (main shop) and per-shop figures
-    SettingsPrefs.kt Local preferences (currency, bill layout, theme, ...)
+    SettingsPrefs.kt Local preferences (currency, bill design, theme, ...)
     Permissions.kt   Cashier permissions
     HeldOrderCodec.kt, ChargeCodec.kt   Small JSON codecs for held orders,
                                         quotations and extra charges
+  receipt/           Bill template (JSON), layout, renderer (preview, thermal
+                     bitmap, PDF) and the saved/default design
   ui/
+    receipt/         The bill designer screen
     products/        Sell screen + product editor (incl. duplicate)
     categories/      Category manager
     cart/            Cart + checkout + held orders + the shared CartViewModel
@@ -280,7 +296,7 @@ app/src/main/java/com/openpos/app/
     reports/         Charts, profit/loss and export
     staff/           PIN lock + staff accounts
     outlets/         Main shop's Outlets screen (import day files, all shops)
-    settings/        Business details, bill layout, theme, backup/restore
+    settings/        Business details, theme, backup/restore
     navigation/      Bottom nav + NavHost wiring
     common/          Shared pieces (search bar, permission gate, images)
     theme/           Material 3 theme

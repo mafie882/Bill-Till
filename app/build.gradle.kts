@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
 }
 
@@ -100,6 +101,11 @@ dependencies {
 
     // JSON for local backup/restore export files
     implementation("com.google.code.gson:gson:2.11.0")
+
+    // Bill designer templates
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+    // QR codes on bills (the same library the barcode scanner is built on)
+    implementation("com.google.zxing:core:3.4.1")
 
     // Barcode scanning via the camera — a self-contained scanner Activity,
     // no Google Play Services / ML Kit account or network call involved.

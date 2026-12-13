@@ -24,12 +24,12 @@ import com.openpos.app.data.entity.DuePayment
 import com.openpos.app.data.entity.Sale
 import com.openpos.app.data.entity.SaleItem
 import com.openpos.app.data.repository.PosRepository
+import com.openpos.app.receipt.BillOutput
 import com.openpos.app.ui.common.LocalProductImage
 import com.openpos.app.ui.common.appViewModel
 import com.openpos.app.util.A4Printer
 import com.openpos.app.util.BtPrinter
 import com.openpos.app.util.DateFmt
-import com.openpos.app.util.EscPos
 import com.openpos.app.util.Money
 import com.openpos.app.util.MoneyReceipt
 import com.openpos.app.util.MoneyReceipts
@@ -55,6 +55,7 @@ fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewM
     var showRefundDialog by remember { mutableStateOf(false) }
     var showPrintMethodDialog by remember { mutableStateOf(false) }
     var showPrinterPicker by remember { mutableStateOf(false) }
+    var showShareDialog by remember { mutableStateOf(false) }
     var refreshTrigger by remember { mutableStateOf(0) }
 
     LaunchedEffect(saleId, refreshTrigger) {
@@ -108,9 +109,9 @@ fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewM
                 text = {
                     Column {
                         Text(
-                            "Thermal printer uses a small 58mm or 80mm paper roll over " +
-                                "Bluetooth. Full page works with a regular printer — Wi-Fi, " +
-                                "USB, or \"Save as PDF\" — on normal A4 paper.",
+                            "Thermal printer prints your bill design on a 58mm or 80mm roll " +
+                                "over Bluetooth. Full page prints the standard A4 invoice on a " +
+                                "regular printer, or \"Save as PDF\".",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -140,29 +141,44 @@ fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewM
                 onPrinterChosen = { address ->
                     showPrinterPicker = false
                     scope.launch {
-                        val businessName = SettingsPrefs.businessName(context).ifBlank { "OpenPOS" }
-                        val bytes = EscPos.buildReceipt(
-                            businessName,
-                            s,
-                            items,
-                            businessAddress = SettingsPrefs.businessAddress(context),
-                            businessPhone = SettingsPrefs.businessPhone(context),
-                            paperWidthMm = SettingsPrefs.paperWidthMm(context),
-                            footerMessage = SettingsPrefs.footerMessage(context),
-                            showStaffName = SettingsPrefs.showStaffNameOnBill(context),
-                            showAmountInWords = SettingsPrefs.showAmountInWordsOnBill(context),
-                            showItemNotes = SettingsPrefs.showItemNotesOnBill(context),
-                            showCustomerName = SettingsPrefs.showCustomerNameOnBill(context),
-                            showBusinessAddress = SettingsPrefs.showBusinessAddressOnBill(context),
-                            showBusinessPhone = SettingsPrefs.showBusinessPhoneOnBill(context),
-                            fontSize = SettingsPrefs.billFontSize(context),
-                            fieldOrder = SettingsPrefs.billFieldOrder(context),
-                            duePayments = duePayments
-                        )
-                        val result = BtPrinter.print(context, address, bytes)
-                        val msg = if (result.isSuccess) "Sent to printer" else "Couldn't reach printer"
+                        val bytes = runCatching { BillOutput.thermal(context, s, items, duePayments) }.getOrNull()
+                        val msg = when {
+                            bytes == null -> "Couldn't draw the bill"
+                            BtPrinter.print(context, address, bytes).isSuccess -> "Sent to printer"
+                            else -> "Couldn't reach printer"
+                        }
                         android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
                     }
+                }
+            )
+        }
+    }
+
+    if (showShareDialog) {
+        sale?.let { s ->
+            AlertDialog(
+                onDismissRequest = { showShareDialog = false },
+                title = { Text("Share receipt") },
+                text = { Text("PDF sends your bill design. Text is a plain message.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showShareDialog = false
+                        scope.launch {
+                            runCatching { BillOutput.sharePdf(context, s, items, duePayments) }.onFailure {
+                                android.widget.Toast.makeText(context, "Couldn't make the PDF", android.widget.Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }) { Text("PDF") }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        showShareDialog = false
+                        val intent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, buildReceiptText(context, s, items, duePayments))
+                        }
+                        context.startActivity(Intent.createChooser(intent, "Share receipt"))
+                    }) { Text("Text") }
                 }
             )
         }
@@ -190,16 +206,7 @@ fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewM
             Surface(tonalElevation = 4.dp) {
                 Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
-                        onClick = {
-                            sale?.let { s ->
-                                val text = buildReceiptText(context, s, items, duePayments)
-                                val intent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, text)
-                                }
-                                context.startActivity(Intent.createChooser(intent, "Share receipt"))
-                            }
-                        },
+                        onClick = { showShareDialog = true },
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null)

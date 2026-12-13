@@ -36,6 +36,7 @@ import com.openpos.app.ui.products.ProductEditScreen
 import com.openpos.app.ui.products.ProductListScreen
 import com.openpos.app.ui.outlets.OutletsScreen
 import com.openpos.app.ui.quotations.QuotationsListScreen
+import com.openpos.app.ui.receipt.BillDesignerScreen
 import com.openpos.app.ui.reports.ReportsScreen
 import com.openpos.app.ui.sales.CreditSalesScreen
 import com.openpos.app.ui.sales.ReceiptScreen
@@ -217,11 +218,16 @@ fun OpenPosNavGraph() {
                     onOpenStaff = { navController.navigate(Screen.Staff.route) },
                     onOpenCreditSales = { navController.navigate(Screen.CreditSales.route) },
                     onOpenOutlets = { navController.navigate(Screen.Outlets.route) },
+                    onOpenBillDesigner = { navController.navigate(Screen.BillDesigner.route) },
                     onLockNow = {
                         cartViewModel.logOutStaff()
                         navController.navigate(Screen.Products.route) { popUpTo(Screen.Products.route) }
                     }
                 )
+            }
+            // Reached only through the admin section of Settings.
+            composable(Screen.BillDesigner.route) {
+                BillDesignerScreen(onBack = { navController.popBackStack() })
             }
             composable(Screen.Outlets.route) {
                 // Every shop's takings and profit: the same permission as Reports.

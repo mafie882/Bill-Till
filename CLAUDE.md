@@ -115,7 +115,12 @@ on it.
   payments); due payments are their own line, counted on the day received.
 - Money receipts (advance orders, due payments) are built from `MoneyReceipt`
   (`util/MoneyReceipt.kt`) and printed with the bill layout settings; the
-  thermal version is `EscPos.buildMoneyReceipt`.
+  thermal version is `EscPos.buildMoneyReceipt` (text mode).
+- Sale bills: thermal and PDF output come from the bill designer (`receipt/`),
+  all drawn by `ReceiptRenderer.draw`. The saved design is the
+  `receipt_template` setting; with none saved the default is built from the old
+  bill settings. The A4 invoice, shared text and in-app receipt keep their own
+  fixed layouts. An item's "sourced from" note must never reach any of them.
 - Held orders remember their customer via `customerId` (since v7), like
   quotations, so they can be searched by phone; an older held order or a
   free-typed name has no phone to search.

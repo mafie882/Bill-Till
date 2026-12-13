@@ -1,0 +1,102 @@
+package com.openpos.app.receipt
+
+import android.content.Context
+import com.openpos.app.data.SettingsPrefs
+import kotlin.math.ceil
+
+/**
+ * The saved bill design. It lives in SettingsPrefs, so backups carry it.
+ * Until the owner saves one, the default is built from the bill settings.
+ */
+object TemplateStore {
+
+    fun load(context: Context): ReceiptTemplate {
+        val mm = SettingsPrefs.paperWidthMm(context)
+        return SettingsPrefs.receiptTemplate(context)?.let(ReceiptTemplate::fromJson)?.resizedTo(mm)
+            ?: default(context, mm)
+    }
+
+    fun save(context: Context, template: ReceiptTemplate) =
+        SettingsPrefs.setReceiptTemplate(context, template.toJson())
+
+    /** Forgets the saved design and returns the default. */
+    fun reset(context: Context): ReceiptTemplate {
+        SettingsPrefs.setReceiptTemplate(context, null)
+        return load(context)
+    }
+
+    /**
+     * The starting layout. Every block is always present; what is switched off
+     * or empty is hidden when printing. The saved field order and text size of
+     * the old bill settings carry over.
+     */
+    fun default(context: Context, paperWidthMm: Int): ReceiptTemplate {
+        val paper = ReceiptTemplate.widthFor(paperWidthMm)
+        val full = paper - 16f
+        val scale = when (SettingsPrefs.billFontSize(context)) {
+            "SMALL" -> 0.85f
+            "LARGE" -> 1.25f
+            else -> 1f
+        }
+        val order = SettingsPrefs.billFieldOrder(context)
+        val elements = mutableListOf<BillElement>()
+        var y = 8f
+
+        fun add(element: BillElement) {
+            elements += element
+            y += element.height + 4f
+        }
+
+        fun text(
+            content: String,
+            size: Float = 22f,
+            style: BillFontStyle = BillFontStyle.NORMAL,
+            align: BillAlign = BillAlign.LEFT,
+            inverted: Boolean = false
+        ) = add(
+            BillElement(
+                type = if ("{{" in content) ElementType.DYNAMIC_FIELD else ElementType.TEXT,
+                content = content, x = 8f, y = y, width = full,
+                height = ceil(size * scale * 1.3f) + 4f, fontSize = size * scale,
+                fontStyle = style, textAlign = align, invertedColors = inverted
+            )
+        )
+
+        fun divider(shape: ElementShape = ElementShape.NONE) =
+            add(BillElement(type = ElementType.DIVIDER, x = 8f, y = y, width = full, height = 10f, shape = shape))
+
+        add(BillElement(type = ElementType.LOGO, x = (paper - 128f) / 2, y = y, width = 128f, height = 96f))
+        text("{{shop_name}}", 30f, BillFontStyle.BOLD, BillAlign.CENTER)
+        order.forEach {
+            if (it == "ADDRESS") text("{{address}}", 20f, align = BillAlign.CENTER)
+            if (it == "PHONE") text("{{phone}}", 20f, align = BillAlign.CENTER)
+        }
+        divider()
+        text("Invoice: {{invoice_no}}")
+        text("{{date}}", 20f)
+        order.forEach {
+            if (it == "CUSTOMER") text("Customer: {{customer_name}}")
+            if (it == "STAFF") text("Served by: {{staff_name}}", 20f)
+        }
+        divider(ElementShape.DASHED_BOX)
+        add(
+            BillElement(
+                type = ElementType.ITEMS_TABLE, x = 8f, y = y, width = full, height = 100f,
+                fontSize = 22f * scale
+            )
+        )
+        divider()
+        text("TOTAL||{{grand_total}}", 30f, BillFontStyle.BOLD)
+        text("({{total_in_words}})", 18f, BillFontStyle.ITALIC)
+        text("{{payments}}", 20f)
+        text("Change||{{change}}", 20f)
+        text("Refunded||{{refunded}}", 20f)
+        text("DUE||{{due_amount}}", 28f, BillFontStyle.BOLD, inverted = true)
+        text("{{payment_status}}", 24f, BillFontStyle.BOLD, BillAlign.CENTER)
+        y += 8f
+        text("{{footer}}", align = BillAlign.CENTER)
+
+        return ReceiptRenderer(BillData.sample(context))
+            .normalize(ReceiptTemplate(paperWidthMm = paperWidthMm, elements = elements))
+    }
+}

@@ -35,6 +35,7 @@ object SettingsPrefs {
     private const val KEY_SHOP_MODE = "shop_mode"
     private const val KEY_SHOP_CODE = "shop_code"
     private const val KEY_SHOP_NAME = "shop_name"
+    private const val KEY_RECEIPT_TEMPLATE = "receipt_template"
 
     /** The default order of the reorderable header fields on a bill. */
     val defaultBillFieldOrder = listOf("ADDRESS", "PHONE", "CUSTOMER", "STAFF")
@@ -209,6 +210,13 @@ object SettingsPrefs {
 
     fun setBillFieldOrder(context: Context, order: List<String>) {
         prefs(context).edit().putString(KEY_BILL_FIELD_ORDER, order.joinToString(SEP)).apply()
+    }
+
+    /** The bill designer's saved layout as JSON (see TemplateStore), or null for the default. */
+    fun receiptTemplate(context: Context): String? = prefs(context).getString(KEY_RECEIPT_TEMPLATE, null)
+
+    fun setReceiptTemplate(context: Context, json: String?) {
+        prefs(context).edit().putString(KEY_RECEIPT_TEMPLATE, json).apply()
     }
 
     // --- Backup / restore (BackupManager) ---

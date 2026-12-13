@@ -1,9 +1,6 @@
 package com.openpos.app.util
 
-import com.openpos.app.data.ChargeCodec
-import com.openpos.app.data.entity.DuePayment
-import com.openpos.app.data.entity.Sale
-import com.openpos.app.data.entity.SaleItem
+import android.graphics.Bitmap
 import java.io.ByteArrayOutputStream
 
 /**
@@ -45,98 +42,36 @@ object EscPos {
         write(GS); write('V'.code); write(1) // partial cut; ignored harmlessly if unsupported
     }
 
-    fun buildReceipt(
-        storeName: String,
-        sale: Sale,
-        items: List<SaleItem>,
-        businessAddress: String? = null,
-        businessPhone: String? = null,
-        paperWidthMm: Int = 58,
-        footerMessage: String = "Thank you!",
-        showStaffName: Boolean = true,
-        showAmountInWords: Boolean = true,
-        showItemNotes: Boolean = true,
-        showCustomerName: Boolean = true,
-        showBusinessAddress: Boolean = true,
-        showBusinessPhone: Boolean = true,
-        fontSize: String = "MEDIUM",
-        fieldOrder: List<String> = com.openpos.app.data.SettingsPrefs.defaultBillFieldOrder,
-        /** Payments received later against this bill, oldest first (see DuePayment). */
-        duePayments: List<DuePayment> = emptyList()
-    ): ByteArray {
-        val lineWidth = lineWidthFor(paperWidthMm)
+    /**
+     * A picture as 1-bit ESC/POS raster bands (GS v 0). Bills from the designer
+     * print this way, so the logo, ৳ and Bangla text come out as drawn.
+     */
+    fun buildRaster(bitmap: Bitmap): ByteArray {
+        val width = bitmap.width
+        val rowBytes = (width + 7) / 8
         val out = ByteArrayOutputStream()
         out.write(ESC); out.write('@'.code) // init
-
-        out.align(true)
-        out.bold(true)
-        if (fontSize == "LARGE") out.bigText(true)
-        out.line(storeName)
-        if (fontSize == "LARGE") out.bigText(false)
-        out.bold(false)
-        out.line(sale.invoiceNo)
-        out.line(DateFmt.full(sale.createdAt))
-        fieldOrder.forEach { key ->
-            when (key) {
-                "ADDRESS" -> if (showBusinessAddress && !businessAddress.isNullOrBlank()) out.line(businessAddress)
-                "PHONE" -> if (showBusinessPhone && !businessPhone.isNullOrBlank()) out.line(businessPhone)
-                "CUSTOMER" -> if (showCustomerName && !sale.customerName.isNullOrBlank()) out.line("Customer: ${sale.customerName}")
-                "STAFF" -> if (showStaffName && !sale.staffName.isNullOrBlank()) out.line("Served by: ${sale.staffName}")
+        var top = 0
+        while (top < bitmap.height) {
+            // Short bands, so printers with small buffers keep up.
+            val rows = minOf(128, bitmap.height - top)
+            val pixels = IntArray(width * rows)
+            bitmap.getPixels(pixels, 0, width, 0, top, width, rows)
+            val band = ByteArray(rowBytes * rows)
+            for (y in 0 until rows) for (x in 0 until width) {
+                val p = pixels[y * width + x]
+                val luminance = (299 * (p shr 16 and 0xFF) + 587 * (p shr 8 and 0xFF) + 114 * (p and 0xFF)) / 1000
+                if (luminance < 160) {
+                    val i = y * rowBytes + x / 8
+                    band[i] = (band[i].toInt() or (0x80 shr (x % 8))).toByte()
+                }
             }
+            out.write(GS); out.write('v'.code); out.write('0'.code); out.write(0)
+            out.write(rowBytes and 0xFF); out.write(rowBytes shr 8)
+            out.write(rows and 0xFF); out.write(rows shr 8)
+            out.write(band)
+            top += rows
         }
-        out.align(false)
-        out.line("-".repeat(lineWidth))
-
-        items.forEach { item ->
-            val lineTotal = item.quantity * item.unitPrice - item.lineDiscount
-            out.line(item.productName)
-            val left = "  ${item.quantity.trimZeros()}${item.unit} x ${Money.format(item.unitPrice)}"
-            out.line(left + padStart(Money.format(lineTotal), (lineWidth - left.length).coerceAtLeast(0)))
-            if (showItemNotes && !item.note.isNullOrBlank()) {
-                out.line("  ${item.note}")
-            }
-        }
-
-        out.line("-".repeat(lineWidth))
-        out.line(totalRow("Subtotal", Money.format(sale.subTotal), lineWidth))
-        if (sale.discountAmount > 0) out.line(totalRow("Discount", "-" + Money.format(sale.discountAmount), lineWidth))
-        out.line(totalRow("Tax", Money.format(sale.taxAmount), lineWidth))
-        ChargeCodec.decode(sale.extraChargesJson).forEach { charge ->
-            out.line(totalRow(charge.label, Money.format(charge.amount), lineWidth))
-        }
-        if (sale.roundOffAdjustment != 0.0) {
-            out.line(totalRow("Round off", (if (sale.roundOffAdjustment > 0) "+" else "") + Money.format(sale.roundOffAdjustment), lineWidth))
-        }
-        out.bold(true)
-        out.line(totalRow("TOTAL", Money.format(sale.total), lineWidth))
-        out.bold(false)
-        if (showAmountInWords) out.line("(${NumberToWords.amountInWords(sale.total)})")
-        val methodLabel = if (!sale.bankName.isNullOrBlank()) "${sale.paymentMethod}(${sale.bankName})" else sale.paymentMethod
-        if (duePayments.isEmpty()) {
-            out.line(totalRow("Paid ($methodLabel)", Money.format(sale.amountPaid), lineWidth))
-        } else {
-            val paidAtSale = (sale.amountPaid - duePayments.sumOf { it.amount }).coerceAtLeast(0.0)
-            out.line(totalRow("Paid at sale ($methodLabel)", Money.format(paidAtSale), lineWidth))
-            out.line("Due payments received:")
-            duePayments.forEach { p ->
-                out.line(totalRow("  ${DateFmt.day(p.createdAt)}", Money.format(p.amount), lineWidth))
-                out.line("    ${paymentLabel(p.paymentMethod, p.bankName)}" + (p.receiptNo?.let { " $it" } ?: ""))
-            }
-            out.line(totalRow("Total paid", Money.format(sale.amountPaid), lineWidth))
-        }
-        if (sale.changeDue > 0) out.line(totalRow("Change", Money.format(sale.changeDue), lineWidth))
-        if (sale.refundedAmount > 0) out.line(totalRow("Refunded", "-" + Money.format(sale.refundedAmount), lineWidth))
-        if (!sale.isPaid) {
-            out.bold(true)
-            out.line(totalRow("DUE", Money.format(sale.dueAmount), lineWidth))
-            out.bold(false)
-        } else {
-            out.line("** PAID IN FULL **")
-        }
-
-        out.align(true)
-        out.line()
-        out.line(footerMessage)
         out.feedAndCut()
         return out.toByteArray()
     }

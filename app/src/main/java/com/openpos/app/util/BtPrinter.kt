@@ -6,6 +6,7 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.UUID
@@ -20,6 +21,8 @@ object BtPrinter {
     // Standard Serial Port Profile UUID — the same one every ESC/POS
     // Bluetooth printer and every "generic" SPP app uses.
     private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+
+    private const val CHUNK = 2048
 
     data class PairedPrinter(val name: String, val address: String)
 
@@ -48,8 +51,14 @@ object BtPrinter {
                 socket = device.createRfcommSocketToServiceRecord(SPP_UUID)
                 socket.connect()
                 socket.outputStream.use { out ->
-                    out.write(bytes)
-                    out.flush()
+                    // A picture bill is tens of kilobytes: feed it in pieces and let the
+                    // printer drain before closing, or its end gets cut off.
+                    for (offset in bytes.indices step CHUNK) {
+                        out.write(bytes, offset, minOf(CHUNK, bytes.size - offset))
+                        out.flush()
+                        if (bytes.size > CHUNK) delay(10)
+                    }
+                    delay((bytes.size / 16L).coerceIn(300L, 4000L))
                 }
                 Result.success(Unit)
             } catch (e: IOException) {
