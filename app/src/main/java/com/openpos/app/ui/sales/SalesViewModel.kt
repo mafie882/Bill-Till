@@ -2,8 +2,11 @@ package com.openpos.app.ui.sales
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.openpos.app.data.ReturnRequest
 import com.openpos.app.data.entity.Customer
 import com.openpos.app.data.entity.DuePayment
+import com.openpos.app.data.entity.Refund
+import com.openpos.app.data.entity.RefundItem
 import com.openpos.app.data.entity.Sale
 import com.openpos.app.data.entity.SaleItem
 import com.openpos.app.data.repository.PosRepository
@@ -26,15 +29,26 @@ class SalesViewModel(private val repository: PosRepository) : ViewModel() {
     /** Payments received later against this (due) sale, oldest first. */
     suspend fun getDuePayments(saleId: Long): List<DuePayment> = repository.duePaymentsForSale(saleId)
 
-    /** How much of this sale item has already been refunded (0 if never). */
-    suspend fun refundedQtyFor(saleItemId: Long): Double =
-        repository.refundItemsForSaleItem(saleItemId).sumOf { it.quantity }
+    /** Returns made on this bill, oldest first, each with what came back. */
+    suspend fun getReturns(saleId: Long): List<Pair<Refund, List<RefundItem>>> =
+        repository.refundsForSale(saleId).sortedBy { it.createdAt }.map { it to repository.refundItems(it.id) }
 
-    fun refund(sale: Sale, lines: List<PosRepository.RefundLine>, note: String?, onDone: () -> Unit) {
-        if (lines.isEmpty()) return
+    suspend fun getReturnedQuantities(items: List<SaleItem>): Map<Long, Double> =
+        repository.returnedQuantities(items)
+
+    /** True for a product whose stock is counted, so a return can put it back. */
+    suspend fun tracksStock(productId: Long): Boolean = repository.getProduct(productId)?.trackStock == true
+
+    /** Saves a return with no new purchase. [onDone] gets false if it no longer fitted the bill. */
+    fun processReturn(
+        request: ReturnRequest,
+        refundMethod: String?,
+        bankName: String?,
+        staffName: String?,
+        onDone: (Boolean) -> Unit
+    ) {
         viewModelScope.launch {
-            repository.refundSale(sale, lines, note)
-            onDone()
+            onDone(repository.processReturn(request, refundMethod, bankName, staffName))
         }
     }
 }

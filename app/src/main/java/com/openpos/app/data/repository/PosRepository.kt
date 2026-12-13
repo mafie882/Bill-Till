@@ -3,7 +3,12 @@ package com.openpos.app.data.repository
 import androidx.room.withTransaction
 import com.openpos.app.data.AppDatabase
 import com.openpos.app.data.ChargeCodec
+import com.openpos.app.data.CreditSplit
 import com.openpos.app.data.ResolvedCharge
+import com.openpos.app.data.ReturnMath
+import com.openpos.app.data.ReturnRequest
+import com.openpos.app.data.ReturnedLine
+import com.openpos.app.data.returnValueOf
 import com.openpos.app.data.entity.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -170,6 +175,17 @@ class PosRepository(private val db: AppDatabase) {
         val lineTotal get() = lineSubtotal - lineDiscount + lineTax
     }
 
+    /** What a new bill for [lines] comes to. */
+    fun saleTotal(
+        lines: List<CartLine>,
+        discountAmount: Double,
+        extraCharges: List<ResolvedCharge>,
+        roundOffAdjustment: Double
+    ): Double = (
+        lines.sumOf { it.lineSubtotal } - discountAmount + lines.sumOf { it.lineTax } +
+            extraCharges.sumOf { it.amount } + roundOffAdjustment
+        ).coerceAtLeast(0.0)
+
     suspend fun completeSale(
         lines: List<CartLine>,
         discountAmount: Double,
@@ -182,18 +198,20 @@ class PosRepository(private val db: AppDatabase) {
         staffName: String? = null,
         extraCharges: List<ResolvedCharge> = emptyList(),
         roundOffAdjustment: Double = 0.0,
-        bankName: String? = null
-    ): Long {
+        bankName: String? = null,
+        /** The part of [amountPaid] that is returned goods (an exchange). */
+        exchangeCredit: Double? = null,
+        exchangeForInvoice: String? = null
+    ): Long = db.withTransaction {
         val subTotal = lines.sumOf { it.lineSubtotal }
         val taxAmount = lines.sumOf { it.lineTax }
-        val extraChargesTotal = extraCharges.sumOf { it.amount }
-        val total = (subTotal - discountAmount + taxAmount + extraChargesTotal + roundOffAdjustment)
-            .coerceAtLeast(0.0)
+        val total = saleTotal(lines, discountAmount, extraCharges, roundOffAdjustment)
         val invoiceNo = generateInvoiceNo()
         // Paying less than the total is allowed on purpose — that's a
         // credit/due sale, not an error. amountPaid is clamped so a typo
         // can never create a *negative* due amount.
-        val dueAmount = (total - amountPaid).coerceAtLeast(0.0)
+        val unpaid = total - amountPaid
+        val dueAmount = if (unpaid <= 0.009) 0.0 else unpaid
 
         val sale = Sale(
             invoiceNo = invoiceNo,
@@ -214,7 +232,9 @@ class PosRepository(private val db: AppDatabase) {
             roundOffAdjustment = roundOffAdjustment,
             bankName = bankName,
             dueAmount = dueAmount,
-            isPaid = dueAmount <= 0.009
+            isPaid = dueAmount <= 0.009,
+            exchangeCredit = exchangeCredit,
+            exchangeForInvoice = exchangeForInvoice
         )
         val saleId = db.saleDao().insert(sale)
 
@@ -249,7 +269,7 @@ class PosRepository(private val db: AppDatabase) {
                 )
             }
         }
-        return saleId
+        saleId
     }
 
     private suspend fun generateInvoiceNo(): String {
@@ -353,25 +373,150 @@ class PosRepository(private val db: AppDatabase) {
     suspend fun holdOrder(order: HeldOrder): Long = db.heldOrderDao().insert(order)
     suspend fun deleteHeldOrder(order: HeldOrder) = db.heldOrderDao().delete(order)
 
-    // ---- Refunds / returns ----
-    data class RefundLine(val saleItem: SaleItem, val quantity: Double)
+    // ---- Refunds / returns / exchanges ----
 
-    suspend fun refundItemsForSaleItem(saleItemId: Long) = db.refundItemDao().getForSaleItem(saleItemId)
+    /** A return checked against the bill as it stands now. */
+    class ReturnQuote(
+        val sale: Sale,
+        val items: List<SaleItem>,
+        val lines: List<ReturnedLine>,
+        /** What the customer paid for what is coming back. */
+        val value: Double,
+        /** What they get for it. */
+        val credit: Double
+    )
+
+    suspend fun refundsForSale(saleId: Long) = db.refundDao().getForSale(saleId)
+    suspend fun refundItems(refundId: Long) = db.refundItemDao().getForRefund(refundId)
+    suspend fun refundsBetween(from: Long, to: Long) = db.refundDao().getBetween(from, to)
+
+    /** How much of each of these bill lines earlier returns already took back. */
+    suspend fun returnedQuantities(items: List<SaleItem>): Map<Long, Double> =
+        items.associate { item -> item.id to db.refundItemDao().getForSaleItem(item.id).sumOf { it.quantity } }
 
     /**
-     * Refunds some or all of a past sale's line items. Restocks any
-     * tracked product by the refunded quantity, records a StockMovement
-     * for the audit trail, and bumps [Sale.refundedAmount] so reports and
-     * the receipt screen reflect it — the original sale is never edited
-     * or deleted.
+     * Works out [request] against the bill as it stands now, or null if it no
+     * longer fits (say, the same items were returned in the meantime).
      */
-    suspend fun refundSale(sale: Sale, lines: List<RefundLine>, note: String?): Long {
-        val amount = lines.sumOf { it.quantity * it.saleItem.unitPrice }
-        val refund = Refund(saleId = sale.id, amount = amount, note = note, createdAt = System.currentTimeMillis())
-        val refundId = db.refundDao().insert(refund)
+    suspend fun quoteReturn(request: ReturnRequest): ReturnQuote? = db.withTransaction {
+        val sale = db.saleDao().getById(request.saleId) ?: return@withTransaction null
+        val items = db.saleItemDao().getForSale(sale.id)
+        val before = returnedQuantities(items)
+        val itemsById = items.associateBy { it.id }
+        val lines = request.lines.filter { it.quantity > ReturnMath.QTY_EPSILON }
+        val now = lines.groupBy { it.saleItemId }.mapValues { (_, list) -> list.sumOf { it.quantity } }
+        val fits = now.isNotEmpty() && now.all { (id, quantity) ->
+            val item = itemsById[id]
+            item != null && quantity <= item.quantity - (before[id] ?: 0.0) + ReturnMath.QTY_EPSILON
+        }
+        if (!fits) return@withTransaction null
 
-        for (line in lines) {
-            val item = line.saleItem
+        val value = sale.returnValueOf(items, before, now, request.includeCharges)
+        ReturnQuote(sale, items, lines, value, ReturnMath.credit(value, request.type, request.typedValue))
+    }
+
+    /**
+     * A return with no new purchase: the goods go back into stock, any unpaid
+     * amount on the bill is reduced first and the rest is handed back by
+     * [refundMethod]. The bill itself is never edited or deleted. Returns false,
+     * changing nothing, if the return no longer fits the bill.
+     */
+    suspend fun processReturn(
+        request: ReturnRequest,
+        refundMethod: String?,
+        bankName: String?,
+        staffName: String?
+    ): Boolean = db.withTransaction {
+        val quote = quoteReturn(request) ?: return@withTransaction false
+        val split = ReturnMath.split(quote.credit, quote.sale.dueAmount)
+        recordReturn(quote, split, request.note, refundMethod, bankName, staffName, exchangeInvoiceNo = null)
+        true
+    }
+
+    /**
+     * A return and the new purchase made with it, saved together or not at all.
+     * [moneyReceived] is what the customer hands over now, on top of the return
+     * credit. [paymentMethod] is how the difference changes hands, whichever
+     * way it goes. Returns the new bill's id, or null if the return no longer
+     * fits the original bill.
+     */
+    suspend fun completeExchange(
+        request: ReturnRequest,
+        lines: List<CartLine>,
+        discountAmount: Double,
+        moneyReceived: Double,
+        /** Whether what's still to pay may be left as due / credit. */
+        allowDue: Boolean,
+        paymentMethod: String,
+        bankName: String?,
+        customerName: String?,
+        note: String?,
+        customerId: Long?,
+        staffId: Long?,
+        staffName: String?,
+        extraCharges: List<ResolvedCharge>,
+        roundOffAdjustment: Double
+    ): Long? = db.withTransaction {
+        val quote = quoteReturn(request) ?: return@withTransaction null
+        val total = saleTotal(lines, discountAmount, extraCharges, roundOffAdjustment)
+        val split = ReturnMath.split(quote.credit, quote.sale.dueAmount, total)
+        val customerPays = split.toPay > 0.0
+        if (customerPays && !allowDue && moneyReceived < split.toPay - 0.005) return@withTransaction null
+        val newSaleId = completeSale(
+            lines = lines,
+            discountAmount = discountAmount,
+            amountPaid = split.exchangeCredit + if (customerPays) moneyReceived else 0.0,
+            paymentMethod = if (customerPays) paymentMethod else "Exchange",
+            customerName = customerName,
+            note = note,
+            customerId = customerId,
+            staffId = staffId,
+            staffName = staffName,
+            extraCharges = extraCharges,
+            roundOffAdjustment = roundOffAdjustment,
+            bankName = if (customerPays) bankName else null,
+            exchangeCredit = split.exchangeCredit,
+            exchangeForInvoice = quote.sale.invoiceNo
+        )
+        recordReturn(
+            quote, split, request.note, paymentMethod, bankName, staffName,
+            exchangeInvoiceNo = db.saleDao().getById(newSaleId)?.invoiceNo
+        )
+        newSaleId
+    }
+
+    /** Writes one return: its record, the stock coming back and the bill's totals. Call inside a transaction. */
+    private suspend fun recordReturn(
+        quote: ReturnQuote,
+        split: CreditSplit,
+        note: String?,
+        refundMethod: String?,
+        bankName: String?,
+        staffName: String?,
+        exchangeInvoiceNo: String?
+    ) {
+        val sale = quote.sale
+        val now = System.currentTimeMillis()
+        val paidBack = split.cashBack > 0.0
+        val refundId = db.refundDao().insert(
+            Refund(
+                saleId = sale.id,
+                amount = quote.credit,
+                note = note?.trim()?.ifBlank { null },
+                createdAt = now,
+                cashBack = split.cashBack,
+                dueCancelled = split.dueCancelled,
+                exchangeCredit = split.exchangeCredit,
+                exchangeInvoiceNo = exchangeInvoiceNo,
+                paymentMethod = if (paidBack) refundMethod else null,
+                bankName = if (paidBack) bankName?.trim()?.ifBlank { null } else null,
+                staffName = staffName
+            )
+        )
+
+        val itemsById = quote.items.associateBy { it.id }
+        for (line in quote.lines) {
+            val item = itemsById.getValue(line.saleItemId)
             db.refundItemDao().insert(
                 RefundItem(
                     refundId = refundId,
@@ -382,27 +527,31 @@ class PosRepository(private val db: AppDatabase) {
                     amount = line.quantity * item.unitPrice
                 )
             )
-            val productId = item.productId
-            if (productId != null) {
-                val product = db.productDao().getById(productId)
-                if (product != null && product.trackStock) {
-                    db.productDao().adjustStock(productId, line.quantity)
-                    db.stockMovementDao().insert(
-                        StockMovement(
-                            productId = productId,
-                            productName = product.name,
-                            changeQty = line.quantity,
-                            reason = "Return",
-                            note = "Refund of ${sale.invoiceNo}",
-                            createdAt = refund.createdAt
-                        )
+            val product = item.productId?.let { db.productDao().getById(it) }
+            if (line.restock && product != null && product.trackStock) {
+                db.productDao().adjustStock(product.id, line.quantity)
+                db.stockMovementDao().insert(
+                    StockMovement(
+                        productId = product.id,
+                        productName = product.name,
+                        changeQty = line.quantity,
+                        reason = "Return",
+                        note = "Return on ${sale.invoiceNo}",
+                        createdAt = now
                     )
-                }
+                )
             }
         }
 
-        db.saleDao().update(sale.copy(refundedAmount = sale.refundedAmount + amount))
-        return refundId
+        val remainingDue = sale.dueAmount - split.dueCancelled
+        val newDue = if (remainingDue <= 0.009) 0.0 else remainingDue
+        db.saleDao().update(
+            sale.copy(
+                refundedAmount = sale.refundedAmount + quote.credit,
+                dueAmount = newDue,
+                isPaid = newDue <= 0.009
+            )
+        )
     }
 
     // ---- Staff (local PIN accounts only — never an internet login) ----

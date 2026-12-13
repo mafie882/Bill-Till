@@ -1,5 +1,8 @@
 package com.openpos.app.ui.navigation
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inventory2
@@ -9,7 +12,9 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -23,6 +28,7 @@ import com.openpos.app.ui.cart.CartScreen
 import com.openpos.app.ui.cart.CartViewModel
 import com.openpos.app.ui.cart.CheckoutScreen
 import com.openpos.app.ui.cart.HeldOrdersScreen
+import com.openpos.app.ui.cart.PendingExchange
 import com.openpos.app.ui.categories.CategoryScreen
 import com.openpos.app.ui.common.RequiresPermission
 import com.openpos.app.ui.common.openPosApp
@@ -40,11 +46,13 @@ import com.openpos.app.ui.receipt.BillDesignerScreen
 import com.openpos.app.ui.reports.ReportsScreen
 import com.openpos.app.ui.sales.CreditSalesScreen
 import com.openpos.app.ui.sales.ReceiptScreen
+import com.openpos.app.ui.sales.ReturnScreen
 import com.openpos.app.ui.sales.SalesHistoryScreen
 import com.openpos.app.ui.settings.SettingsScreen
 import com.openpos.app.ui.staff.PinLockScreen
 import com.openpos.app.ui.staff.StaffListScreen
 import com.openpos.app.data.SettingsPrefs
+import com.openpos.app.util.Money
 import androidx.compose.ui.platform.LocalContext
 
 private val bottomDestinations = listOf(
@@ -94,21 +102,26 @@ fun OpenPosNavGraph() {
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar {
-                    bottomDestinations.forEach { dest ->
-                        val selected = currentRoute?.hierarchy?.any { it.route == dest.screen.route } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(dest.screen.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(dest.icon, contentDescription = dest.label) },
-                            label = { Text(dest.label) }
-                        )
+                Column {
+                    cartViewModel.exchange?.let { exchange ->
+                        ExchangeBanner(exchange, onCancel = { cartViewModel.cancelExchange() })
+                    }
+                    NavigationBar {
+                        bottomDestinations.forEach { dest ->
+                            val selected = currentRoute?.hierarchy?.any { it.route == dest.screen.route } == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    navController.navigate(dest.screen.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                icon = { Icon(dest.icon, contentDescription = dest.label) },
+                                label = { Text(dest.label) }
+                            )
+                        }
                     }
                 }
             }
@@ -179,9 +192,23 @@ fun OpenPosNavGraph() {
             }
             composable(Screen.Receipt.route) { backStackEntry ->
                 val saleId = backStackEntry.arguments?.getString("saleId")?.toLongOrNull() ?: 0L
-                ReceiptScreen(saleId = saleId, cartViewModel = cartViewModel, onDone = {
-                    navController.popBackStack(Screen.Products.route, inclusive = false)
-                })
+                ReceiptScreen(
+                    saleId = saleId,
+                    cartViewModel = cartViewModel,
+                    onReturn = { navController.navigate(Screen.Return.create(saleId)) },
+                    onDone = { navController.popBackStack(Screen.Products.route, inclusive = false) }
+                )
+            }
+            composable(Screen.Return.route) { backStackEntry ->
+                val saleId = backStackEntry.arguments?.getString("saleId")?.toLongOrNull() ?: 0L
+                RequiresPermission(cartViewModel, Permission.PROCESS_REFUNDS) {
+                    ReturnScreen(
+                        saleId = saleId,
+                        cartViewModel = cartViewModel,
+                        onBack = { navController.popBackStack() },
+                        onExchange = { navController.popBackStack(Screen.Products.route, inclusive = false) }
+                    )
+                }
             }
             composable(Screen.SalesHistory.route) {
                 SalesHistoryScreen(onOpenReceipt = { id -> navController.navigate(Screen.Receipt.create(id)) })
@@ -273,6 +300,25 @@ fun OpenPosNavGraph() {
                     onOpenReceipt = { id -> navController.navigate(Screen.Receipt.create(id)) }
                 )
             }
+        }
+    }
+}
+
+/** Stays above the bottom bar while an exchange is waiting for the new items. */
+@Composable
+private fun ExchangeBanner(exchange: PendingExchange, onCancel: () -> Unit) {
+    Surface(color = MaterialTheme.colorScheme.tertiaryContainer) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Exchange for ${exchange.invoiceNo} · ${Money.format(exchange.available)} to spend. " +
+                    "Add the new items and check out.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp)
+            )
+            TextButton(onClick = onCancel) { Text("Cancel") }
         }
     }
 }

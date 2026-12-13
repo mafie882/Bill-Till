@@ -10,9 +10,13 @@ import com.openpos.app.data.ChargeLine
 import com.openpos.app.data.ChargeType
 import com.openpos.app.data.HeldLineDto
 import com.openpos.app.data.HeldOrderCodec
+import com.openpos.app.data.Permission
 import com.openpos.app.data.ResolvedCharge
+import com.openpos.app.data.ReturnMath
+import com.openpos.app.data.ReturnRequest
 import com.openpos.app.data.entity.HeldOrder
 import com.openpos.app.data.entity.Product
+import com.openpos.app.data.entity.Sale
 import com.openpos.app.data.entity.StaffUser
 import com.openpos.app.data.permissionSet
 import com.openpos.app.data.repository.PosRepository
@@ -37,6 +41,28 @@ data class CartLineUi(
 }
 
 /**
+ * A return that is waiting for the customer's new items. Nothing is saved, and
+ * no stock moves, until checkout saves it together with the new sale.
+ */
+data class PendingExchange(
+    val request: ReturnRequest,
+    /** The bill the goods come from. */
+    val invoiceNo: String,
+    val credit: Double,
+    /** The part of [credit] that clears an unpaid amount on that bill. */
+    val dueCancelled: Double
+) {
+    /** What goes toward the new items. */
+    val available: Double get() = (credit - dueCancelled).coerceAtLeast(0.0)
+
+    /** What the customer still pays for new items costing [total]. */
+    fun toPay(total: Double): Double = ReturnMath.split(credit, dueCancelled, total).toPay
+
+    /** What goes back to the customer when the new items cost [total]. */
+    fun giveBack(total: Double): Double = ReturnMath.split(credit, dueCancelled, total).cashBack
+}
+
+/**
  * Lives at NavGraph scope so Products, Cart and Checkout all share one cart.
  */
 class CartViewModel(private val repository: PosRepository) : ViewModel() {
@@ -50,6 +76,48 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     var note by mutableStateOf("")
     var lastCompletedSaleId by mutableStateOf<Long?>(null)
     var errorMessage by mutableStateOf<String?>(null)
+
+    /** Set while the cart holds the new items of an exchange. */
+    var exchange by mutableStateOf<PendingExchange?>(null)
+        private set
+
+    /** True while a sale is being written, so a double tap can't save it twice. */
+    var isSaving by mutableStateOf(false)
+        private set
+
+    fun startExchange(request: ReturnRequest, sale: Sale, credit: Double, dueCancelled: Double) {
+        clearCart()
+        errorMessage = null
+        exchange = PendingExchange(request, sale.invoiceNo, credit, dueCancelled)
+        customerName = sale.customerName.orEmpty()
+        customerId = sale.customerId
+    }
+
+    fun cancelExchange() {
+        exchange = null
+        errorMessage = null
+    }
+
+    /** A return was just saved for [saleId]: an exchange still waiting on that bill no longer holds. */
+    fun onBillReturned(saleId: Long) {
+        if (exchange?.request?.saleId == saleId) cancelExchange()
+    }
+
+    /** Works the credit out again, in case the original bill changed since the exchange began. */
+    fun refreshExchange() {
+        val pending = exchange ?: return
+        viewModelScope.launch {
+            val quote = repository.quoteReturn(pending.request)
+            if (quote == null) {
+                errorMessage = EXCHANGE_CHANGED
+            } else {
+                exchange = pending.copy(
+                    credit = quote.credit,
+                    dueCancelled = ReturnMath.split(quote.credit, quote.sale.dueAmount).dueCancelled
+                )
+            }
+        }
+    }
 
     // True while the current cart is being built as a price-check
     // quotation rather than a real sale — see saveAsQuotation().
@@ -111,6 +179,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     }
 
     fun logOutStaff() {
+        // The next person to log in may not be allowed to refund.
+        exchange = null
         loggedInStaffId = null
         loggedInStaffName = null
         loggedInStaffRole = null
@@ -367,6 +437,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     }
 
     /**
+     * @param amountPaid the money handed over now. In an exchange that is on
+     * top of the returned goods' credit.
      * @param allowDue when false (the default), paying less than the total
      * is rejected as a mistake. When true (the cashier explicitly marked
      * this sale as "Due / credit"), an underpayment is accepted and the
@@ -378,46 +450,87 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         allowDue: Boolean = false,
         bankName: String? = null
     ) {
+        if (isSaving) return
         if (lines.value.isEmpty()) {
             errorMessage = "Cart is empty."
             return
         }
-        if (!allowDue && amountPaid < grandTotal) {
+        val pending = exchange
+        if (pending != null && !can(Permission.PROCESS_REFUNDS)) {
+            errorMessage = "Finishing an exchange needs permission to process refunds."
+            return
+        }
+        val toPay = pending?.toPay(grandTotal) ?: grandTotal
+        if (!allowDue && amountPaid < toPay - 0.005) {
             errorMessage = "Amount paid is less than the total due."
             return
         }
+        isSaving = true
         viewModelScope.launch {
-            val repoLines = lines.value.map {
-                PosRepository.CartLine(
-                    product = it.product,
-                    name = it.name,
-                    quantity = it.quantity,
-                    unitPrice = it.unitPrice,
-                    unitCost = it.unitCost,
-                    taxPercent = it.taxPercent,
-                    lineDiscount = it.lineDiscount,
-                    unit = it.unit,
-                    note = it.note,
-                    sourcedFromShop = it.sourcedFromShop
-                )
+            try {
+                val repoLines = lines.value.map {
+                    PosRepository.CartLine(
+                        product = it.product,
+                        name = it.name,
+                        quantity = it.quantity,
+                        unitPrice = it.unitPrice,
+                        unitCost = it.unitCost,
+                        taxPercent = it.taxPercent,
+                        lineDiscount = it.lineDiscount,
+                        unit = it.unit,
+                        note = it.note,
+                        sourcedFromShop = it.sourcedFromShop
+                    )
+                }
+                val resolvedCharges = extraCharges.map { ResolvedCharge(it.label, it.resolve(subTotal)) }
+                val saleId = if (pending == null) {
+                    repository.completeSale(
+                        lines = repoLines,
+                        discountAmount = orderDiscount,
+                        amountPaid = amountPaid,
+                        paymentMethod = paymentMethod,
+                        customerName = customerName.ifBlank { null },
+                        note = note.ifBlank { null },
+                        customerId = customerId,
+                        staffId = loggedInStaffId,
+                        staffName = loggedInStaffName,
+                        extraCharges = resolvedCharges,
+                        roundOffAdjustment = roundOffAdjustment,
+                        bankName = bankName?.ifBlank { null }
+                    )
+                } else {
+                    repository.completeExchange(
+                        request = pending.request,
+                        lines = repoLines,
+                        discountAmount = orderDiscount,
+                        moneyReceived = amountPaid,
+                        allowDue = allowDue,
+                        paymentMethod = paymentMethod,
+                        bankName = bankName?.ifBlank { null },
+                        customerName = customerName.ifBlank { null },
+                        note = note.ifBlank { null },
+                        customerId = customerId,
+                        staffId = loggedInStaffId,
+                        staffName = loggedInStaffName,
+                        extraCharges = resolvedCharges,
+                        roundOffAdjustment = roundOffAdjustment
+                    )
+                }
+                if (saleId == null) {
+                    errorMessage = EXCHANGE_CHANGED
+                } else {
+                    exchange = null
+                    lastCompletedSaleId = saleId
+                    clearCart()
+                }
+            } finally {
+                isSaving = false
             }
-            val resolvedCharges = extraCharges.map { ResolvedCharge(it.label, it.resolve(subTotal)) }
-            val saleId = repository.completeSale(
-                lines = repoLines,
-                discountAmount = orderDiscount,
-                amountPaid = amountPaid,
-                paymentMethod = paymentMethod,
-                customerName = customerName.ifBlank { null },
-                note = note.ifBlank { null },
-                customerId = customerId,
-                staffId = loggedInStaffId,
-                staffName = loggedInStaffName,
-                extraCharges = resolvedCharges,
-                roundOffAdjustment = roundOffAdjustment,
-                bankName = bankName?.ifBlank { null }
-            )
-            lastCompletedSaleId = saleId
-            clearCart()
         }
+    }
+
+    private companion object {
+        const val EXCHANGE_CHANGED =
+            "The original bill has changed. Cancel the exchange and start the return again."
     }
 }

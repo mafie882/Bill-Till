@@ -35,7 +35,7 @@ object OutletDayBuilder {
                 OutletSale(
                     sale = sale,
                     items = db.saleItemDao().getForSale(sale.id),
-                    paidLater = paidLaterBySale[sale.id] ?: 0.0
+                    paidLater = (paidLaterBySale[sale.id] ?: 0.0) + (sale.exchangeCredit ?: 0.0)
                 )
             }
             val refunds = db.refundDao().getAll()

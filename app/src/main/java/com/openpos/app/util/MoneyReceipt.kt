@@ -3,6 +3,7 @@ package com.openpos.app.util
 import android.content.Context
 import android.util.Base64
 import com.openpos.app.data.SettingsPrefs
+import com.openpos.app.data.dueClearedByReturns
 import com.openpos.app.data.entity.AdvanceOrder
 import com.openpos.app.data.entity.DuePayment
 import com.openpos.app.data.entity.Sale
@@ -91,7 +92,11 @@ object MoneyReceipts {
             ),
             lines = listOf(
                 MoneyReceipt.Line("Bill total", sale.total),
-                MoneyReceipt.Line("Paid before", paidBefore),
+                // After a return, part of the old due was cleared without being paid.
+                MoneyReceipt.Line(
+                    if (sale.dueClearedByReturns() > 0) "Paid or returned before" else "Paid before",
+                    paidBefore
+                ),
                 MoneyReceipt.Line("Due before", payment.dueBefore),
                 MoneyReceipt.Line("Received now", payment.amount, bold = true),
                 MoneyReceipt.Line("Balance due", dueAfter)

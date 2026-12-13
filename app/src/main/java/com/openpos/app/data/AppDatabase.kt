@@ -28,7 +28,7 @@ import com.openpos.app.data.entity.*
         AdvanceOrder::class,
         DuePayment::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -93,6 +93,26 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v7 -> v8: returns record where the money went (handed back, taken off
+         * an unpaid bill, or used in an exchange), and an exchange's new bill
+         * records how much of it was paid with returned goods. Only nullable
+         * columns, so every existing row is kept as-is.
+         */
+        private val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE sales ADD COLUMN exchangeCredit REAL")
+                db.execSQL("ALTER TABLE sales ADD COLUMN exchangeForInvoice TEXT")
+                db.execSQL("ALTER TABLE refunds ADD COLUMN cashBack REAL")
+                db.execSQL("ALTER TABLE refunds ADD COLUMN dueCancelled REAL")
+                db.execSQL("ALTER TABLE refunds ADD COLUMN exchangeCredit REAL")
+                db.execSQL("ALTER TABLE refunds ADD COLUMN exchangeInvoiceNo TEXT")
+                db.execSQL("ALTER TABLE refunds ADD COLUMN paymentMethod TEXT")
+                db.execSQL("ALTER TABLE refunds ADD COLUMN bankName TEXT")
+                db.execSQL("ALTER TABLE refunds ADD COLUMN staffName TEXT")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -103,7 +123,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // Real migrations first, so a normal update keeps the
                     // shop's data. Only a database older than any migration
                     // listed here falls back to being recreated.
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .fallbackToDestructiveMigration()
                     .build().also { INSTANCE = it }
             }

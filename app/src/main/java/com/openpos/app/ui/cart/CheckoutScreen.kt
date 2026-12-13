@@ -46,8 +46,14 @@ fun CheckoutScreen(
         mutableStateOf(cartViewModel.grandTotal.trimZeros())
     }
     val total = cartViewModel.grandTotal
+    // In an exchange the returned goods pay for part (or all) of the new items.
+    val exchange = cartViewModel.exchange
+    val toPay = exchange?.toPay(total) ?: total
+    val giveBack = exchange?.giveBack(total) ?: 0.0
+    val takingPayment = exchange == null || toPay > 0
     val amountPaid = amountPaidText.toDoubleOrNull() ?: 0.0
-    val change = (amountPaid - total).coerceAtLeast(0.0)
+    val change = (amountPaid - toPay).coerceAtLeast(0.0)
+    LaunchedEffect(Unit) { cartViewModel.refreshExchange() }
 
     fun applyAmountDue(text: String) {
         amountDueText = text
@@ -70,7 +76,7 @@ fun CheckoutScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Checkout") },
+                title = { Text(if (exchange == null) "Checkout" else "Exchange checkout") },
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
                 }
@@ -83,8 +89,34 @@ fun CheckoutScreen(
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text("Total due", style = MaterialTheme.typography.labelLarge)
-            Text(Money.format(total), style = MaterialTheme.typography.displaySmall)
+            Text(
+                when {
+                    exchange == null -> "Total due"
+                    giveBack > 0 -> "To give back"
+                    else -> "To pay"
+                },
+                style = MaterialTheme.typography.labelLarge
+            )
+            Text(
+                Money.format(
+                    when {
+                        exchange == null -> total
+                        giveBack > 0 -> giveBack
+                        else -> toPay
+                    }
+                ),
+                style = MaterialTheme.typography.displaySmall
+            )
+            if (exchange != null) {
+                Text("New items: ${Money.format(total)}")
+                Text("Returned from ${exchange.invoiceNo}: -${Money.format(exchange.available)}")
+                if (exchange.dueCancelled > 0) {
+                    Text(
+                        "(${Money.format(exchange.dueCancelled)} of the refund also clears the old bill's due)",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
             Spacer(Modifier.height(20.dp))
 
             OutlinedTextField(
@@ -144,72 +176,76 @@ fun CheckoutScreen(
             )
             Spacer(Modifier.height(16.dp))
 
-            Text("Payment method", style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                paymentMethods.forEach { method ->
-                    FilterChip(
-                        selected = selectedMethod == method,
-                        onClick = { selectedMethod = method },
-                        label = { Text(method) }
-                    )
-                }
-            }
-
-            if (selectedMethod == "Bank transfer") {
-                Spacer(Modifier.height(12.dp))
-                Text("Which bank?", style = MaterialTheme.typography.labelLarge)
+            if (takingPayment || giveBack > 0) {
+                Text(if (takingPayment) "Payment method" else "Give the money back by", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    commonBanks.forEach { bank ->
+                    paymentMethods.forEach { method ->
                         FilterChip(
-                            selected = bankName == bank,
-                            onClick = { bankName = bank },
-                            label = { Text(bank) }
+                            selected = selectedMethod == method,
+                            onClick = { selectedMethod = method },
+                            label = { Text(method) }
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+
+                if (selectedMethod == "Bank transfer") {
+                    Spacer(Modifier.height(12.dp))
+                    Text("Which bank?", style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        commonBanks.forEach { bank ->
+                            FilterChip(
+                                selected = bankName == bank,
+                                onClick = { bankName = bank },
+                                label = { Text(bank) }
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = bankName,
+                        onValueChange = { bankName = it },
+                        label = { Text("Bank name") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+
+            if (takingPayment) {
+                Text("Payment status", style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !isDueSale, onClick = { isDueSale = false }, label = { Text("Paid in full") })
+                    FilterChip(selected = isDueSale, onClick = { isDueSale = true }, label = { Text("Due / credit") })
+                }
+                Spacer(Modifier.height(16.dp))
+
                 OutlinedTextField(
-                    value = bankName,
-                    onValueChange = { bankName = it },
-                    label = { Text("Bank name") },
+                    value = amountPaidText,
+                    onValueChange = { amountPaidText = it },
+                    label = { Text(if (isDueSale) "Amount received now (optional)" else "Amount received") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
-            }
-            Spacer(Modifier.height(16.dp))
-
-            Text("Payment status", style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !isDueSale, onClick = { isDueSale = false }, label = { Text("Paid in full") })
-                FilterChip(selected = isDueSale, onClick = { isDueSale = true }, label = { Text("Due / credit") })
-            }
-            Spacer(Modifier.height(16.dp))
-
-            OutlinedTextField(
-                value = amountPaidText,
-                onValueChange = { amountPaidText = it },
-                label = { Text(if (isDueSale) "Amount received now (optional)" else "Amount received") },
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            if (isDueSale) {
-                val due = (total - amountPaid).coerceAtLeast(0.0)
-                Text(
-                    "Due after this sale: ${Money.format(due)}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.error
-                )
-            } else {
-                Text("Change due: ${Money.format(change)}", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                if (isDueSale) {
+                    val due = (toPay - amountPaid).coerceAtLeast(0.0)
+                    Text(
+                        "Due after this sale: ${Money.format(due)}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else {
+                    Text("Change due: ${Money.format(change)}", style = MaterialTheme.typography.titleMedium)
+                }
             }
 
             cartViewModel.errorMessage?.let {
@@ -226,20 +262,22 @@ fun CheckoutScreen(
                     // change. A due/credit sale always uses whatever was typed
                     // (0 if left blank), since the whole point is to accept less.
                     val paid = when {
+                        !takingPayment -> 0.0
                         isDueSale -> amountPaid
                         selectedMethod == "Cash" -> amountPaid
-                        else -> total
+                        else -> toPay
                     }
                     cartViewModel.checkout(
                         amountPaid = paid,
                         paymentMethod = selectedMethod,
-                        allowDue = isDueSale,
+                        allowDue = takingPayment && isDueSale,
                         bankName = if (selectedMethod == "Bank transfer") bankName else null
                     )
                 },
+                enabled = !cartViewModel.isSaving,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Complete sale")
+                Text(if (exchange == null) "Complete sale" else "Complete exchange")
             }
         }
     }

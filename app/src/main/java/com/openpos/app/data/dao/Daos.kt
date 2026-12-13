@@ -217,6 +217,9 @@ interface RefundDao {
     @Query("SELECT * FROM refunds")
     suspend fun getAll(): List<Refund>
 
+    @Query("SELECT * FROM refunds WHERE createdAt BETWEEN :from AND :to")
+    suspend fun getBetween(from: Long, to: Long): List<Refund>
+
     @Insert
     suspend fun insert(refund: Refund): Long
 

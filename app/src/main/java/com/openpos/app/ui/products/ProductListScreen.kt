@@ -90,8 +90,12 @@ fun ProductListScreen(
                         Icon(Icons.Default.Description, contentDescription = "Saved quotations")
                     }
                     IconButton(onClick = {
-                        cartViewModel.isQuotationMode = true
-                        onOpenCart()
+                        if (cartViewModel.exchange != null) {
+                            Toast.makeText(context, "Finish or cancel the exchange first", Toast.LENGTH_SHORT).show()
+                        } else {
+                            cartViewModel.isQuotationMode = true
+                            onOpenCart()
+                        }
                     }) {
                         Icon(Icons.Default.RequestQuote, contentDescription = "New quotation")
                     }
