@@ -29,9 +29,6 @@ import com.openpos.app.util.ReportExport
 import kotlinx.coroutines.launch
 import java.io.File
 
-/** Due payments listed one by one under Transaction Details; the rest are summed in the total line. */
-private const val MAX_DUE_ROWS = 30
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportsScreen() {
@@ -193,7 +190,8 @@ fun ReportsScreen() {
             SummaryCard(summary)
 
             if (summary.paymentBreakdown.isNotEmpty() || summary.outstandingDue > 0 ||
-                summary.totalAdvanceReceived > 0 || summary.dueCollections.isNotEmpty()
+                summary.totalAdvanceReceived > 0 || summary.dueCollectedCount > 0 ||
+                summary.refundBreakdown.isNotEmpty() || summary.extraCharges.isNotEmpty()
             ) {
                 Spacer(Modifier.height(24.dp))
                 Text("Transaction Details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -206,33 +204,34 @@ fun ReportsScreen() {
                         if (summary.totalAdvanceReceived > 0) {
                             StatRow("Advance payments received", summary.totalAdvanceReceived)
                         }
-                        if (summary.dueCollections.isNotEmpty()) {
-                            StatRow("Due payments received (${summary.dueCollections.size})", summary.totalDueCollected)
-                            summary.dueCollections.take(MAX_DUE_ROWS).forEach { c ->
+                        // Which bills they were is under Settings → Credit, payables & advance orders.
+                        if (summary.dueCollectedCount > 0) {
+                            StatRow("Due payments received (${summary.dueCollectedCount})", summary.totalDueCollected)
+                        }
+                        if (summary.refundBreakdown.isNotEmpty()) {
+                            HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                            Text("Money given back for returns", fontWeight = FontWeight.Bold)
+                            summary.refundBreakdown.forEach { (label, amount) ->
+                                StatRow(label, -amount)
+                            }
+                        }
+                        if (summary.extraCharges.isNotEmpty()) {
+                            HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                            StatRow("Extra charges", summary.extraCharges.sumOf { it.second }, bold = true)
+                            summary.extraCharges.forEach { (label, amount) ->
                                 Row(
                                     Modifier.fillMaxWidth().padding(start = 12.dp, top = 2.dp, bottom = 2.dp),
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(c.title, style = MaterialTheme.typography.bodySmall)
-                                        Text(
-                                            c.detail,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Text(Money.format(c.amount), style = MaterialTheme.typography.bodySmall)
+                                    Text(label, style = MaterialTheme.typography.bodySmall)
+                                    Text(Money.format(amount), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
-                            val more = summary.dueCollections.size - MAX_DUE_ROWS
-                            if (more > 0) {
-                                Text(
-                                    "…and $more more (Settings → Credit, payables & advance orders → Payments received)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 12.dp, top = 2.dp)
-                                )
-                            }
+                            Text(
+                                "Already included in this period's sales.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         if (summary.outstandingDue > 0) {
                             HorizontalDivider(Modifier.padding(vertical = 6.dp))

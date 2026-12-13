@@ -7,7 +7,11 @@ import com.openpos.app.data.entity.Sale
 import com.openpos.app.data.entity.SaleItem
 import com.openpos.app.data.repository.PosRepository
 
-/** A bill with its items and how much of it was paid later, as a shop's figures need it. */
+/**
+ * A bill with its items, as a shop's figures need it. [paidLater] is the part
+ * of the bill's amount paid that wasn't money at the till when it was made:
+ * later due payments, and returned goods used in an exchange.
+ */
 class ShopSale(val sale: Sale, val items: List<SaleItem>, val paidLater: Double)
 
 /**
@@ -126,7 +130,9 @@ class ShopFigures(
             val sales = repository.salesBetween(from, to)
             val allDue = repository.allDuePayments()
             val paidLaterBySale = allDue.groupBy { it.saleId }.mapValues { (_, list) -> list.sumOf { it.amount } }
-            val shopSales = sales.map { ShopSale(it, repository.getSaleItems(it.id), paidLaterBySale[it.id] ?: 0.0) }
+            val shopSales = sales.map {
+                ShopSale(it, repository.getSaleItems(it.id), (paidLaterBySale[it.id] ?: 0.0) + (it.exchangeCredit ?: 0.0))
+            }
             val owing = repository.allSales().filter { !it.isVoided && it.dueAmount > 0.009 }
             return of(
                 sales = shopSales,

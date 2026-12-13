@@ -32,7 +32,7 @@ reach a receipt printer you paired yourself).
   payment by cash (with change due), card, bank transfer (with quick-pick
   bank chips), mobile payment or other, and *Paid in full* or *Due / credit*.
   Invoice numbers are generated automatically
-- **Stock** — a sale deducts stock for products that track it; a refund puts
+- **Stock** — a sale deducts stock for products that track it; a return puts
   it back
 
 ### Quotations
@@ -63,7 +63,15 @@ reach a receipt printer you paired yourself).
   it), on screen and on the printed and shared copies, under "Paid at sale"
   and above "Total paid". Tap one to reprint its money receipt. A due bill
   has a *Receive due payment* button
-- **Refunds** — partial refunds by item, with an optional reason
+- **Return / refund / exchange** — open a bill and tap *Return / Refund /
+  Exchange*. Choose what is coming back (and untick *Put back into stock* for
+  damaged goods), then refund it in full, a partial amount, or with a
+  percentage deducted. The refund is worked out from what was actually paid
+  (discounts, tax and round-off included; extra charges only if you tick
+  them). An unpaid amount on the bill is cleared first. Then either finish and
+  hand the money back, or let the customer buy something else: add the new
+  items and check out, and the refund comes off the new bill. Nothing is saved
+  and no stock moves until you complete it. Each bill lists its returns
 - **Sales history** (history icon on the Sell screen) — every past sale, tap
   through to its receipt. Search bills by invoice number, customer name, phone
   number or date, or filter by a date range. Saved quotations can be searched
@@ -122,9 +130,10 @@ And on the **Expenses** tab:
 - Sales vs. expenses bar chart; sales, discounts, cost of goods, gross and net
   profit; top 5 products
 - **Transaction details** — money taken at the till by payment method (cash
-  net of change given back); due payments received in the period, one by
-  one, counted on the day the money came in (even for an older bill); advance
-  payments received; amounts still due
+  net of change given back); the total of due payments received in the period,
+  counted on the day the money came in (even for an older bill; which bills
+  they were is on the Money screen); advance payments received; money given
+  back for returns, by method; extra charges by name; amounts still due
 - **Export** the period's sales as an Excel or Word file, optionally wrapped
   in a password-protected zip
 

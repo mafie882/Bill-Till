@@ -11,6 +11,9 @@ sealed class Screen(val route: String) {
     data object Receipt : Screen("receipt/{saleId}") {
         fun create(saleId: Long) = "receipt/$saleId"
     }
+    data object Return : Screen("return/{saleId}") {
+        fun create(saleId: Long) = "return/$saleId"
+    }
     data object SalesHistory : Screen("sales_history")
     data object HeldOrders : Screen("held_orders")
     data object Customers : Screen("customers")

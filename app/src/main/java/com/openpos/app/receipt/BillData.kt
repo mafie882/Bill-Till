@@ -7,6 +7,9 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import com.openpos.app.data.ChargeCodec
 import com.openpos.app.data.SettingsPrefs
+import com.openpos.app.data.dueClearedByReturns
+import com.openpos.app.data.moneyAtSale
+import com.openpos.app.data.settledLabel
 import com.openpos.app.data.entity.DuePayment
 import com.openpos.app.data.entity.Sale
 import com.openpos.app.data.entity.SaleItem
@@ -69,21 +72,29 @@ class BillData(
             val showNotes = SettingsPrefs.showItemNotesOnBill(context)
             val shopName = clean(SettingsPrefs.businessName(context)).ifBlank { "OpenPOS" }
 
-            val payments = if (duePayments.isEmpty()) {
-                "Paid ($method)||${Money.format(sale.amountPaid)}"
-            } else buildString {
-                val atSale = (sale.amountPaid - duePayments.sumOf { it.amount }).coerceAtLeast(0.0)
-                appendLine("Paid at sale ($method)||${Money.format(atSale)}")
-                appendLine("Due payments received:")
-                duePayments.forEach { p ->
-                    appendLine("  ${DateFmt.day(p.createdAt)}||${Money.format(p.amount)}")
-                    val by = listOfNotNull(
-                        paymentLabel(p.paymentMethod, p.bankName), p.receiptNo, p.staffName?.let { "by $it" }
-                    )
-                    appendLine("    " + clean(by.joinToString(" ")))
+            val exchanged = sale.exchangeCredit ?: 0.0
+            val atSale = sale.moneyAtSale(duePayments)
+            val showAtSale = atSale > 0.009 || exchanged <= 0
+            val payments = buildList {
+                if (exchanged > 0) add("Exchange credit (${clean(sale.exchangeForInvoice)})||${Money.format(exchanged)}")
+                if (duePayments.isEmpty()) {
+                    if (showAtSale) add("Paid ($method)||${Money.format(atSale)}")
+                } else {
+                    if (showAtSale) add("Paid at sale ($method)||${Money.format(atSale)}")
+                    add("Due payments received:")
+                    duePayments.forEach { p ->
+                        add("  ${DateFmt.day(p.createdAt)}||${Money.format(p.amount)}")
+                        val by = listOfNotNull(
+                            paymentLabel(p.paymentMethod, p.bankName), p.receiptNo, p.staffName?.let { "by $it" }
+                        )
+                        add("    " + clean(by.joinToString(" ")))
+                    }
+                    add("Total paid||${Money.format(sale.amountPaid)}")
                 }
-                append("Total paid||${Money.format(sale.amountPaid)}")
-            }
+                if (sale.dueClearedByReturns() > 0) {
+                    add("Due cleared by return||-${Money.format(sale.dueClearedByReturns())}")
+                }
+            }.joinToString("\n")
 
             val values = mapOf(
                 "shop_name" to shopName,
@@ -102,7 +113,7 @@ class BillData(
                 "payment_method" to method,
                 "change" to if (sale.changeDue > 0) Money.format(sale.changeDue) else "",
                 "refunded" to if (sale.refundedAmount > 0) "-" + Money.format(sale.refundedAmount) else "",
-                "payment_status" to if (sale.isPaid) "PAID IN FULL" else "",
+                "payment_status" to if (sale.isPaid) sale.settledLabel() else "",
                 "footer" to clean(SettingsPrefs.footerMessage(context))
             )
 

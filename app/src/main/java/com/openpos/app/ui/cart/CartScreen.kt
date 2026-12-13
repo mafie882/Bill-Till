@@ -172,7 +172,8 @@ fun CartScreen(
                         }
                     }
                     if (lines.isNotEmpty()) {
-                        if (!quotationMode) {
+                        // A held order couldn't remember the return, so no holding mid-exchange.
+                        if (!quotationMode && cartViewModel.exchange == null) {
                             TextButton(onClick = { showHoldDialog = true }) { Text("Hold") }
                         }
                         TextButton(onClick = { cartViewModel.clearCart() }) { Text("Clear") }
@@ -192,6 +193,13 @@ fun CartScreen(
                         }
                         HorizontalDivider(Modifier.padding(vertical = 6.dp))
                         TotalsRow("Total", cartViewModel.rawTotal, bold = true)
+                        cartViewModel.exchange?.let { exchange ->
+                            val total = cartViewModel.grandTotal
+                            TotalsRow("Returned (${exchange.invoiceNo})", -exchange.available)
+                            val giveBack = exchange.giveBack(total)
+                            if (giveBack > 0) TotalsRow("To give back", giveBack, bold = true)
+                            else TotalsRow("To pay", exchange.toPay(total), bold = true)
+                        }
                         Spacer(Modifier.height(12.dp))
                         if (quotationMode) {
                             Button(

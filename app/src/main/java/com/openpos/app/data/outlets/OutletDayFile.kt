@@ -48,7 +48,11 @@ data class OutletDayFile(
 data class OutletSale(
     val sale: Sale? = null,
     val items: List<SaleItem>? = null,
-    /** All due payments received against this bill so far; they aren't money taken at the till. */
+    /**
+     * The part of the amount paid that isn't money taken at the till: due
+     * payments received against this bill so far, plus returned goods used in
+     * an exchange.
+     */
     val paidLater: Double? = null
 )
 

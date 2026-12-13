@@ -19,11 +19,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.openpos.app.data.ChargeCodec
+import com.openpos.app.data.ReturnMath
 import com.openpos.app.data.SettingsPrefs
+import com.openpos.app.data.dueClearedByReturns
 import com.openpos.app.data.entity.DuePayment
+import com.openpos.app.data.entity.Refund
+import com.openpos.app.data.entity.RefundItem
 import com.openpos.app.data.entity.Sale
 import com.openpos.app.data.entity.SaleItem
-import com.openpos.app.data.repository.PosRepository
+import com.openpos.app.data.moneyAtSale
+import com.openpos.app.data.settledLabel
 import com.openpos.app.receipt.BillOutput
 import com.openpos.app.ui.common.LocalProductImage
 import com.openpos.app.ui.common.appViewModel
@@ -42,7 +47,13 @@ import android.util.Base64
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewModel? = null, onDone: () -> Unit) {
+fun ReceiptScreen(
+    saleId: Long,
+    cartViewModel: com.openpos.app.ui.cart.CartViewModel? = null,
+    /** Opens the return / refund / exchange screen for this bill. */
+    onReturn: () -> Unit = {},
+    onDone: () -> Unit
+) {
     val vm = appViewModel { app -> SalesViewModel(app.repository) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -51,8 +62,8 @@ fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewM
     var duePayments by remember { mutableStateOf<List<DuePayment>>(emptyList()) }
     var showReceivePayment by remember { mutableStateOf(false) }
     var moneyReceipt by remember { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
-    var alreadyRefunded by remember { mutableStateOf<Map<Long, Double>>(emptyMap()) }
-    var showRefundDialog by remember { mutableStateOf(false) }
+    var returns by remember { mutableStateOf<List<Pair<Refund, List<RefundItem>>>>(emptyList()) }
+    var returnedQty by remember { mutableStateOf<Map<Long, Double>>(emptyMap()) }
     var showPrintMethodDialog by remember { mutableStateOf(false) }
     var showPrinterPicker by remember { mutableStateOf(false) }
     var showShareDialog by remember { mutableStateOf(false) }
@@ -62,23 +73,8 @@ fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewM
         sale = vm.getSale(saleId)
         items = vm.getItems(saleId)
         duePayments = vm.getDuePayments(saleId)
-        alreadyRefunded = items.associate { it.id to vm.refundedQtyFor(it.id) }
-    }
-
-    if (showRefundDialog) {
-        sale?.let { s ->
-            RefundDialog(
-                items = items,
-                alreadyRefunded = alreadyRefunded,
-                onDismiss = { showRefundDialog = false },
-                onConfirm = { lines, note ->
-                    vm.refund(s, lines, note) {
-                        showRefundDialog = false
-                        refreshTrigger++
-                    }
-                }
-            )
-        }
+        returns = vm.getReturns(saleId)
+        returnedQty = vm.getReturnedQuantities(items)
     }
 
     if (showReceivePayment) {
@@ -192,31 +188,38 @@ fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewM
                     IconButton(onClick = { showPrintMethodDialog = true }) {
                         Icon(Icons.Default.Print, contentDescription = "Print receipt")
                     }
-                    val canProcessRefunds = cartViewModel?.can(com.openpos.app.data.Permission.PROCESS_REFUNDS) ?: true
-                    val canRefund = canProcessRefunds && (sale?.let { it.refundedAmount < it.total } ?: false)
-                    if (canRefund) {
-                        IconButton(onClick = { showRefundDialog = true }) {
-                            Icon(Icons.Default.Undo, contentDescription = "Refund")
-                        }
-                    }
                 }
             )
         },
         bottomBar = {
             Surface(tonalElevation = 4.dp) {
-                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(
-                        onClick = { showShareDialog = true },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(Icons.Default.Share, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Share")
+                Column(Modifier.padding(16.dp)) {
+                    val canProcessRefunds = cartViewModel?.can(com.openpos.app.data.Permission.PROCESS_REFUNDS) ?: true
+                    val somethingLeft = items.any {
+                        it.quantity - (returnedQty[it.id] ?: 0.0) > ReturnMath.QTY_EPSILON
                     }
-                    Button(onClick = onDone, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Default.Check, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Done")
+                    if (canProcessRefunds && somethingLeft) {
+                        FilledTonalButton(onClick = onReturn, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Default.Undo, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Return / Refund / Exchange")
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(
+                            onClick = { showShareDialog = true },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.Share, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Share")
+                        }
+                        Button(onClick = onDone, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Default.Check, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Done")
+                        }
                     }
                 }
             }
@@ -328,10 +331,14 @@ fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewM
                 }
                 Spacer(Modifier.height(4.dp))
                 val methodLabel = if (!s.bankName.isNullOrBlank()) "${s.paymentMethod} (${s.bankName})" else s.paymentMethod
+                val exchanged = s.exchangeCredit ?: 0.0
+                if (exchanged > 0) ReceiptTotalRow("Exchange credit (${s.exchangeForInvoice.orEmpty()})", exchanged)
+                val atSale = s.moneyAtSale(duePayments)
+                val showAtSale = atSale > 0.009 || exchanged <= 0
                 if (duePayments.isEmpty()) {
-                    ReceiptTotalRow("Paid ($methodLabel)", s.amountPaid)
+                    if (showAtSale) ReceiptTotalRow("Paid ($methodLabel)", atSale)
                 } else {
-                    ReceiptTotalRow("Paid at sale ($methodLabel)", paidAtSale(s, duePayments))
+                    if (showAtSale) ReceiptTotalRow("Paid at sale ($methodLabel)", atSale)
                     Spacer(Modifier.height(6.dp))
                     Text("Due payments received", style = MaterialTheme.typography.labelLarge)
                     duePayments.forEach { p ->
@@ -341,6 +348,12 @@ fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewM
                 }
                 if (s.changeDue > 0) ReceiptTotalRow("Change", s.changeDue)
                 if (s.refundedAmount > 0) ReceiptTotalRow("Refunded", -s.refundedAmount)
+                if (s.dueClearedByReturns() > 0) ReceiptTotalRow("Due cleared by return", -s.dueClearedByReturns())
+                if (returns.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("Returns", style = MaterialTheme.typography.labelLarge)
+                    returns.forEach { (refund, lines) -> ReturnRow(refund, lines) }
+                }
                 if (!s.isPaid) {
                     Spacer(Modifier.height(4.dp))
                     Text(
@@ -361,7 +374,7 @@ fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewM
                 } else {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "PAID IN FULL",
+                        s.settledLabel(),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -379,9 +392,32 @@ fun ReceiptScreen(saleId: Long, cartViewModel: com.openpos.app.ui.cart.CartViewM
     }
 }
 
-/** What was paid when the sale was made: everything paid minus the due payments received later. */
-private fun paidAtSale(sale: Sale, duePayments: List<DuePayment>): Double =
-    (sale.amountPaid - duePayments.sumOf { it.amount }).coerceAtLeast(0.0)
+/** One past return on the bill: when, what came back and where the money went. */
+@Composable
+private fun ReturnRow(refund: Refund, lines: List<RefundItem>) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(DateFmt.full(refund.createdAt), style = MaterialTheme.typography.bodyMedium)
+            Text(Money.format(refund.amount), style = MaterialTheme.typography.bodyMedium)
+        }
+        val money = listOfNotNull(
+            refund.dueCancelled?.takeIf { it > 0.009 }?.let { "Due reduced ${Money.format(it)}" },
+            refund.cashBack?.takeIf { it > 0.009 }?.let {
+                "Given back ${Money.format(it)} (${paymentLabel(refund.paymentMethod, refund.bankName)})"
+            },
+            refund.exchangeInvoiceNo?.let { "Exchanged on $it (${Money.format(refund.exchangeCredit ?: 0.0)})" }
+        )
+        val details = listOfNotNull(
+            lines.joinToString { "${it.quantity.trimZeros()} × ${it.productName}" },
+            money.joinToString(" · ").ifBlank { null },
+            refund.note?.let { "Reason: $it" },
+            refund.staffName?.let { "by $it" }
+        )
+        details.forEach {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
 
 /** One due payment on the bill: date, method and receipt number, and the amount. Tap for its money receipt. */
 @Composable
@@ -476,10 +512,16 @@ private fun buildReceiptText(
     sb.appendLine("Total: ${Money.format(sale.total)}")
     if (showAmountInWords) sb.appendLine("In words: ${NumberToWords.amountInWords(sale.total)}")
     val methodLabel = if (!sale.bankName.isNullOrBlank()) "${sale.paymentMethod} (${sale.bankName})" else sale.paymentMethod
+    val exchanged = sale.exchangeCredit ?: 0.0
+    if (exchanged > 0) {
+        sb.appendLine("Exchange credit (${sale.exchangeForInvoice.orEmpty()}): ${Money.format(exchanged)}")
+    }
+    val atSale = sale.moneyAtSale(duePayments)
+    val showAtSale = atSale > 0.009 || exchanged <= 0
     if (duePayments.isEmpty()) {
-        sb.appendLine("Paid ($methodLabel): ${Money.format(sale.amountPaid)}")
+        if (showAtSale) sb.appendLine("Paid ($methodLabel): ${Money.format(atSale)}")
     } else {
-        sb.appendLine("Paid at sale ($methodLabel): ${Money.format(paidAtSale(sale, duePayments))}")
+        if (showAtSale) sb.appendLine("Paid at sale ($methodLabel): ${Money.format(atSale)}")
         sb.appendLine("Due payments received:")
         duePayments.forEach { p ->
             sb.appendLine(
@@ -489,10 +531,14 @@ private fun buildReceiptText(
         }
         sb.appendLine("Total paid: ${Money.format(sale.amountPaid)}")
     }
+    if (sale.refundedAmount > 0) sb.appendLine("Refunded: -${Money.format(sale.refundedAmount)}")
+    if (sale.dueClearedByReturns() > 0) {
+        sb.appendLine("Due cleared by return: -${Money.format(sale.dueClearedByReturns())}")
+    }
     if (!sale.isPaid) {
         sb.appendLine("DUE: ${Money.format(sale.dueAmount)}")
     } else {
-        sb.appendLine("PAID IN FULL")
+        sb.appendLine(sale.settledLabel())
     }
     sb.appendLine(SettingsPrefs.footerMessage(context))
     return sb.toString()
@@ -559,10 +605,17 @@ private fun buildReceiptHtml(
         "<tr><td colspan=\"3\" class=\"label\">${escapeHtml(charge.label)}</td><td class=\"num\">${Money.format(charge.amount)}</td></tr>"
     }
 
-    val paidRows = if (duePayments.isEmpty()) {
-        "<tr><td class=\"label\">Paid</td><td class=\"num\">${Money.format(sale.amountPaid)}</td></tr>"
+    val exchanged = sale.exchangeCredit ?: 0.0
+    val exchangeRow = if (exchanged > 0) {
+        "<tr><td class=\"label\">Exchange credit (${escapeHtml(sale.exchangeForInvoice.orEmpty())})</td><td class=\"num\">${Money.format(exchanged)}</td></tr>"
+    } else ""
+    val atSale = sale.moneyAtSale(duePayments)
+    val showAtSale = atSale > 0.009 || exchanged <= 0
+
+    val paidRows = exchangeRow + if (duePayments.isEmpty()) {
+        if (showAtSale) "<tr><td class=\"label\">Paid</td><td class=\"num\">${Money.format(atSale)}</td></tr>" else ""
     } else {
-        "<tr><td class=\"label\">Paid at sale (${escapeHtml(methodLabel)})</td><td class=\"num\">${Money.format(paidAtSale(sale, duePayments))}</td></tr>" +
+        (if (showAtSale) "<tr><td class=\"label\">Paid at sale (${escapeHtml(methodLabel)})</td><td class=\"num\">${Money.format(atSale)}</td></tr>" else "") +
             duePayments.joinToString("") { p ->
                 val label = "Received ${DateFmt.day(p.createdAt)} (${paymentLabel(p.paymentMethod, p.bankName)})" +
                     (p.receiptNo?.let { " $it" } ?: "")
@@ -572,7 +625,7 @@ private fun buildReceiptHtml(
     }
 
     val statusBanner = if (sale.isPaid) {
-        "<div class=\"status paid\">PAID IN FULL</div>"
+        "<div class=\"status paid\">${sale.settledLabel()}</div>"
     } else {
         "<div class=\"status due\">DUE: ${Money.format(sale.dueAmount)}</div>"
     }
@@ -638,6 +691,7 @@ private fun buildReceiptHtml(
             $paidRows
             ${if (sale.changeDue > 0) "<tr><td class=\"label\">Change</td><td class=\"num\">${Money.format(sale.changeDue)}</td></tr>" else ""}
             ${if (sale.refundedAmount > 0) "<tr><td class=\"label\">Refunded</td><td class=\"num\">-${Money.format(sale.refundedAmount)}</td></tr>" else ""}
+            ${if (sale.dueClearedByReturns() > 0) "<tr><td class=\"label\">Due cleared by return</td><td class=\"num\">-${Money.format(sale.dueClearedByReturns())}</td></tr>" else ""}
           </table>
           ${if (showAmountInWords) "<div class=\"words\">In words: ${escapeHtml(NumberToWords.amountInWords(sale.total))}</div>" else ""}
           $statusBanner
@@ -645,90 +699,6 @@ private fun buildReceiptHtml(
         </body>
         </html>
     """.trimIndent()
-}
-
-/**
- * Lets staff pick which line items (and how much of each) to refund from a
- * past sale. Refunding restocks tracked products and records the refund so
- * reports stay accurate — it never deletes or rewrites the original sale.
- */
-@Composable
-private fun RefundDialog(
-    items: List<SaleItem>,
-    alreadyRefunded: Map<Long, Double>,
-    onDismiss: () -> Unit,
-    onConfirm: (List<PosRepository.RefundLine>, String?) -> Unit
-) {
-    val refundQty = remember {
-        mutableStateMapOf<Long, Double>().apply {
-            items.forEach { put(it.id, 0.0) }
-        }
-    }
-    var note by remember { mutableStateOf("") }
-
-    val refundableItems = items.filter { (alreadyRefunded[it.id] ?: 0.0) < it.quantity }
-    val totalToRefund = items.sumOf { (refundQty[it.id] ?: 0.0) * it.unitPrice }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Refund items") },
-        text = {
-            Column {
-                if (refundableItems.isEmpty()) {
-                    Text("Everything on this sale has already been refunded.")
-                } else {
-                    refundableItems.forEach { item ->
-                        val remaining = item.quantity - (alreadyRefunded[item.id] ?: 0.0)
-                        val qty = refundQty[item.id] ?: 0.0
-                        Row(
-                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(item.productName)
-                                Text(
-                                    "Up to ${remaining.trimZeros()} refundable",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                            IconButton(onClick = {
-                                refundQty[item.id] = (qty - 1).coerceAtLeast(0.0)
-                            }) { Text("–", style = MaterialTheme.typography.titleLarge) }
-                            Text(qty.trimZeros(), modifier = Modifier.padding(horizontal = 4.dp))
-                            IconButton(onClick = {
-                                refundQty[item.id] = (qty + 1).coerceAtMost(remaining)
-                            }) { Text("+", style = MaterialTheme.typography.titleLarge) }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = note,
-                        onValueChange = { note = it },
-                        label = { Text("Reason (optional)") },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text("Refund total: ${Money.format(totalToRefund)}", fontWeight = FontWeight.Bold)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = totalToRefund > 0,
-                onClick = {
-                    val lines = items.mapNotNull { item ->
-                        val qty = refundQty[item.id] ?: 0.0
-                        if (qty > 0) PosRepository.RefundLine(saleItem = item, quantity = qty) else null
-                    }
-                    onConfirm(lines, note.ifBlank { null })
-                }
-            ) { Text("Refund") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
-    )
 }
 
 /**

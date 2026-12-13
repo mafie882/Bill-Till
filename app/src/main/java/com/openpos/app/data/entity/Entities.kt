@@ -87,7 +87,15 @@ data class Sale(
     /** How much of [total] is still owed (0 for a fully paid sale). */
     val dueAmount: Double = 0.0,
     /** Convenience flag: true once [dueAmount] reaches 0. A "credit sale" is one where this started false. */
-    val isPaid: Boolean = true
+    val isPaid: Boolean = true,
+    /**
+     * For the new bill of an exchange: how much of [amountPaid] was paid with
+     * goods the customer brought back, so it isn't money taken at the till.
+     * Null on every other bill.
+     */
+    val exchangeCredit: Double? = null,
+    /** The bill those goods were returned from. */
+    val exchangeForInvoice: String? = null
 )
 
 @Entity(
@@ -249,9 +257,25 @@ data class DuePayment(
 data class Refund(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val saleId: Long,
+    /**
+     * What the customer got for the returned goods, after any partial amount
+     * or percentage deduction. It is [dueCancelled] + [exchangeCredit] +
+     * [cashBack]; all three are null on a refund made before v8.
+     */
     val amount: Double,
     val note: String? = null,
-    val createdAt: Long
+    val createdAt: Long,
+    /** Money handed back to the customer. */
+    val cashBack: Double? = null,
+    /** Taken off what was still unpaid on the bill. */
+    val dueCancelled: Double? = null,
+    /** Used to pay for new items in an exchange, on bill [exchangeInvoiceNo]. */
+    val exchangeCredit: Double? = null,
+    val exchangeInvoiceNo: String? = null,
+    /** How [cashBack] was handed over. */
+    val paymentMethod: String? = null,
+    val bankName: String? = null,
+    val staffName: String? = null
 )
 
 @Entity(
