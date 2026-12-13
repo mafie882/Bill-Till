@@ -287,7 +287,8 @@ class ReceiptRenderer(private val data: BillData) {
         val matrix = runCatching { QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 0, 0, hints) }
             .getOrNull() ?: return
         val inset = when {
-            e.shape == ElementShape.CIRCLE -> min(e.width, e.height) * 0.15f // square inside the circle
+            // A square code must sit inside a round outline; a square-sized pill is a circle too.
+            e.shape == ElementShape.CIRCLE || e.shape == ElementShape.PILL -> min(e.width, e.height) * 0.15f
             e.shape == ElementShape.NONE && !e.invertedColors -> 0f
             else -> 8f
         }
