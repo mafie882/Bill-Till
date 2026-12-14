@@ -2,6 +2,10 @@ package com.openpos.app.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.openpos.app.R
+import com.openpos.app.i18n.AppLanguage
+import com.openpos.app.i18n.BillLanguage
+import com.openpos.app.i18n.docStr
 import com.openpos.app.ui.theme.AccentPreset
 import com.openpos.app.ui.theme.ThemeMode
 
@@ -36,6 +40,10 @@ object SettingsPrefs {
     private const val KEY_SHOP_CODE = "shop_code"
     private const val KEY_SHOP_NAME = "shop_name"
     private const val KEY_RECEIPT_TEMPLATE = "receipt_template"
+    private const val KEY_APP_LANGUAGE = "app_language"
+    private const val KEY_BILL_LANGUAGE = "bill_language"
+    /** What older versions stored for "no footer of my own". */
+    private const val OLD_DEFAULT_FOOTER = "Thank you!"
 
     /** The default order of the reorderable header fields on a bill. */
     val defaultBillFieldOrder = listOf("ADDRESS", "PHONE", "CUSTOMER", "STAFF")
@@ -52,6 +60,25 @@ object SettingsPrefs {
 
     fun setRequireStaffPin(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean(KEY_REQUIRE_STAFF_PIN, value).apply()
+    }
+
+    // --- Language (see i18n.Lang); call Lang.refresh() after changing either ---
+    fun appLanguage(context: Context): AppLanguage {
+        val tag = prefs(context).getString(KEY_APP_LANGUAGE, "")
+        return AppLanguage.entries.firstOrNull { it.tag == tag } ?: AppLanguage.PHONE
+    }
+
+    fun setAppLanguage(context: Context, language: AppLanguage) {
+        prefs(context).edit().putString(KEY_APP_LANGUAGE, language.tag).apply()
+    }
+
+    fun billLanguage(context: Context): BillLanguage {
+        val tag = prefs(context).getString(KEY_BILL_LANGUAGE, "")
+        return BillLanguage.entries.firstOrNull { it.tag == tag } ?: BillLanguage.SAME_AS_APP
+    }
+
+    fun setBillLanguage(context: Context, language: BillLanguage) {
+        prefs(context).edit().putString(KEY_BILL_LANGUAGE, language.tag).apply()
     }
 
     // --- Which shop this phone is (see ShopIdentity) ---
@@ -168,12 +195,16 @@ object SettingsPrefs {
         prefs(context).edit().putString(KEY_BUSINESS_LOGO_PATH, path).apply()
     }
 
-    /** Custom closing line printed/shown at the bottom of every bill, replacing the hardcoded "Thank you!". */
+    /** The closing line on every bill: the owner's own, or "Thank you!" in the bill language. */
     fun footerMessage(context: Context): String =
-        prefs(context).getString(KEY_FOOTER_MESSAGE, "Thank you!") ?: "Thank you!"
+        prefs(context).getString(KEY_FOOTER_MESSAGE, null)
+            ?.takeUnless { it.isBlank() || it == OLD_DEFAULT_FOOTER }
+            ?: docStr(R.string.doc_thank_you)
 
     fun setFooterMessage(context: Context, value: String) {
-        prefs(context).edit().putString(KEY_FOOTER_MESSAGE, value.ifBlank { "Thank you!" }).apply()
+        prefs(context).edit().apply {
+            if (value.isBlank()) remove(KEY_FOOTER_MESSAGE) else putString(KEY_FOOTER_MESSAGE, value)
+        }.apply()
     }
 
     // --- Bill field visibility toggles — all default to true (show everything), so existing bills look unchanged until a user turns something off. ---

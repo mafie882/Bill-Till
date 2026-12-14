@@ -1,5 +1,9 @@
 package com.openpos.app.ui.sales
 
+import com.openpos.app.i18n.docStr
+import com.openpos.app.i18n.StoredText
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
@@ -56,7 +60,7 @@ fun MoneyReceiptDialog(
                 scope.launch {
                     val bytes = MoneyReceiptRender.thermal(context, receipt)
                     val result = BtPrinter.print(context, address, bytes)
-                    val msg = if (result.isSuccess) "Sent to printer" else "Couldn't reach printer"
+                    val msg = if (result.isSuccess) str(R.string.sent_to_printer) else str(R.string.printer_unreachable)
                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 }
             }
@@ -78,7 +82,7 @@ fun MoneyReceiptDialog(
                     ) {
                         Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Thermal")
+                        Text(str(R.string.thermal))
                     }
                     OutlinedButton(
                         onClick = {
@@ -89,7 +93,7 @@ fun MoneyReceiptDialog(
                     ) {
                         Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("A4")
+                        Text(str(R.string.fixed_a4))
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -99,18 +103,18 @@ fun MoneyReceiptDialog(
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, MoneyReceiptRender.text(context, receipt))
                         }
-                        context.startActivity(Intent.createChooser(intent, "Share receipt"))
+                        context.startActivity(Intent.createChooser(intent, str(R.string.share_receipt)))
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Share as text")
+                    Text(str(R.string.share_as_text))
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Done") }
+            TextButton(onClick = onDismiss) { Text(str(R.string.done)) }
         }
     )
 }
@@ -121,8 +125,8 @@ private fun MoneyReceiptPreview(r: MoneyReceipt) {
     Column(Modifier.fillMaxWidth()) {
         Text(r.number, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(DateFmt.full(r.createdAt), style = MaterialTheme.typography.bodySmall)
-        if (!r.customerName.isNullOrBlank()) Text("Customer: ${r.customerName}")
-        if (!r.staffName.isNullOrBlank()) Text("Received by: ${r.staffName}", style = MaterialTheme.typography.bodySmall)
+        if (!r.customerName.isNullOrBlank()) Text(docStr(R.string.mr_customer_line, r.customerName))
+        if (!r.staffName.isNullOrBlank()) Text(docStr(R.string.mr_received_by_line, r.staffName), style = MaterialTheme.typography.bodySmall)
         r.details.forEach { (label, value) ->
             Text("$label: $value", style = MaterialTheme.typography.bodyMedium)
         }
@@ -145,7 +149,7 @@ private fun MoneyReceiptPreview(r: MoneyReceipt) {
         }
         if (!r.note.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
-            Text("Note: ${r.note}", style = MaterialTheme.typography.bodySmall)
+            Text(docStr(R.string.mr_note_line, r.note), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -181,21 +185,21 @@ fun ReceiveDuePaymentDialog(
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Receive payment — ${sale.invoiceNo}") },
+        title = { Text(str(R.string.receive_payment_for, sale.invoiceNo)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (!sale.customerName.isNullOrBlank()) Text("Customer: ${sale.customerName}")
-                Text("Currently due: ${Money.format(sale.dueAmount)}", fontWeight = FontWeight.Medium)
+                if (!sale.customerName.isNullOrBlank()) Text(str(R.string.customer_is, sale.customerName))
+                Text(str(R.string.currently_due, Money.format(sale.dueAmount)), fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it; error = null },
-                    label = { Text("Amount received") },
+                    label = { Text(str(R.string.amount_received)) },
                     isError = tooMuch,
                     supportingText = {
                         when {
-                            tooMuch -> Text("That's more than what's due.")
-                            amount > 0 -> Text("Still due after this: ${Money.format(remainingAfter)}")
+                            tooMuch -> Text(str(R.string.more_than_due))
+                            amount > 0 -> Text(str(R.string.still_due_after, Money.format(remainingAfter)))
                             else -> {}
                         }
                     },
@@ -204,17 +208,17 @@ fun ReceiveDuePaymentDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 TextButton(onClick = { amountText = sale.dueAmount.trimZeros(); error = null }) {
-                    Text("Full amount (${Money.format(sale.dueAmount)})")
+                    Text(str(R.string.full_amount, Money.format(sale.dueAmount)))
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Paid by", style = MaterialTheme.typography.labelLarge)
+                Text(str(R.string.paid_by), style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     paymentMethods.forEach { m ->
-                        FilterChip(selected = method == m, onClick = { method = m }, label = { Text(m) })
+                        FilterChip(selected = method == m, onClick = { method = m }, label = { Text(StoredText.paymentMethod(m)) })
                     }
                 }
                 if (method == "Bank transfer") {
@@ -231,7 +235,7 @@ fun ReceiveDuePaymentDialog(
                     OutlinedTextField(
                         value = bankName,
                         onValueChange = { bankName = it },
-                        label = { Text("Bank name") },
+                        label = { Text(str(R.string.bank_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -240,7 +244,7 @@ fun ReceiveDuePaymentDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("Note (optional)") },
+                    label = { Text(str(R.string.note_optional)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 error?.let {
@@ -272,14 +276,14 @@ fun ReceiveDuePaymentDialog(
                         if (saved != null) {
                             onReceived(saved)
                         } else {
-                            error = "Couldn't save the payment. This bill may already be paid — close and check it."
+                            error = str(R.string.couldnt_save_payment)
                         }
                     }
                 }
-            ) { Text("Save") }
+            ) { Text(str(R.string.save)) }
         },
         dismissButton = {
-            TextButton(enabled = !saving, onClick = onDismiss) { Text("Cancel") }
+            TextButton(enabled = !saving, onClick = onDismiss) { Text(str(R.string.cancel)) }
         }
     )
 }

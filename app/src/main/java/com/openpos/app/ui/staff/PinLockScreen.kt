@@ -1,5 +1,7 @@
 package com.openpos.app.ui.staff
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -46,11 +48,11 @@ fun PinLockScreen(onUnlocked: (StaffUser) -> Unit) {
             val staff = vm.byPin(pin)
             when {
                 staff == null -> {
-                    error = "Incorrect PIN"
+                    error = str(R.string.incorrect_pin)
                     pin = ""
                 }
                 selectedRole == "ADMIN" && staff.role != "ADMIN" -> {
-                    error = "That PIN belongs to a staff account, not an admin."
+                    error = str(R.string.pin_belongs_to_staff)
                     pin = ""
                 }
                 selectedRole == "STAFF" && staff.role == "ADMIN" -> {
@@ -69,18 +71,18 @@ fun PinLockScreen(onUnlocked: (StaffUser) -> Unit) {
             Modifier.padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Who's logging in?", style = MaterialTheme.typography.headlineSmall)
+            Text(str(R.string.who_is_logging_in), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FilterChip(
                     selected = selectedRole == "STAFF",
                     onClick = { selectedRole = "STAFF"; error = null },
-                    label = { Text("Staff") }
+                    label = { Text(str(R.string.staff_tab)) }
                 )
                 FilterChip(
                     selected = selectedRole == "ADMIN",
                     onClick = { selectedRole = "ADMIN"; error = null },
-                    label = { Text("Admin") }
+                    label = { Text(str(R.string.admin)) }
                 )
             }
             Spacer(Modifier.height(16.dp))
@@ -123,11 +125,11 @@ fun PinLockScreen(onUnlocked: (StaffUser) -> Unit) {
                         onClick = { submit() },
                         enabled = pin.length >= 4,
                         modifier = Modifier.size(72.dp)
-                    ) { Text("OK") }
+                    ) { Text(str(R.string.ok)) }
                 }
             }
             Spacer(Modifier.height(12.dp))
-            TextButton(onClick = { showForgot = true }) { Text("Forgot admin PIN?") }
+            TextButton(onClick = { showForgot = true }) { Text(str(R.string.forgot_admin_pin)) }
         }
     }
 }

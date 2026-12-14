@@ -35,6 +35,9 @@ sealed class Screen(val route: String) {
 
 data class BottomDestination(
     val screen: Screen,
-    val label: String,
+    @androidx.annotation.StringRes val labelRes: Int,
     val icon: androidx.compose.ui.graphics.vector.ImageVector
-)
+) {
+    /** Read each time, so it follows the app language. */
+    val label: String get() = com.openpos.app.i18n.str(labelRes)
+}

@@ -1,5 +1,7 @@
 package com.openpos.app.ui.staff
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -33,12 +35,11 @@ fun NewRecoveryCodeDialog(code: String, onDone: () -> Unit) {
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text("Write down your recovery code") },
+        title = { Text(str(R.string.write_down_code)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "If every admin PIN is ever forgotten, tap \"Forgot admin PIN?\" on the lock " +
-                        "screen and type this code to set a new one. Nothing is deleted."
+                    str(R.string.code_explain)
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
@@ -51,8 +52,7 @@ fun NewRecoveryCodeDialog(code: String, onDone: () -> Unit) {
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
-                    "This is the only time it's shown. Keep it on paper, away from the shop " +
-                        "counter: anyone with it can make themselves an admin on this phone.",
+                    str(R.string.code_shown_once),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
@@ -63,12 +63,12 @@ fun NewRecoveryCodeDialog(code: String, onDone: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Checkbox(checked = confirmed, onCheckedChange = { confirmed = it })
-                    Text("I've written it down")
+                    Text(str(R.string.written_down))
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = confirmed, onClick = onDone) { Text("Done") }
+            TextButton(enabled = confirmed, onClick = onDone) { Text(str(R.string.done)) }
         }
     )
 }
@@ -96,22 +96,20 @@ fun ForgotAdminPinDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (verified) "Set a new admin PIN" else "Forgot admin PIN?") },
+        title = { Text(if (verified) str(R.string.set_new_admin_pin) else str(R.string.forgot_admin_pin)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 when {
                     !hasCode -> Text(
-                        "No recovery code was made on this phone, so an admin PIN can't be " +
-                            "reset from here. If another admin knows their PIN, they can set a " +
-                            "new one for you in Settings > Manage staff."
+                        str(R.string.no_recovery_code_here)
                     )
                     !verified -> {
-                        Text("Type the recovery code you wrote down when the PIN lock was turned on.")
+                        Text(str(R.string.type_recovery_code))
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(
                             value = codeText,
                             onValueChange = { codeText = it.take(20); codeError = null },
-                            label = { Text("Recovery code") },
+                            label = { Text(str(R.string.recovery_code)) },
                             placeholder = { Text("XXXX-XXXX-XXXX") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
@@ -126,12 +124,11 @@ fun ForgotAdminPinDialog(
                         }
                     }
                     chosen == null -> Text(
-                        "There's no active admin account. Close this and restart the app: the " +
-                            "PIN lock switches itself off when no admin can open it."
+                        str(R.string.no_active_admin)
                     )
                     else -> {
                         if (admins.size > 1) {
-                            Text("Which admin account?", style = MaterialTheme.typography.labelLarge)
+                            Text(str(R.string.which_admin), style = MaterialTheme.typography.labelLarge)
                             admins.forEach { admin ->
                                 Row(
                                     Modifier
@@ -145,20 +142,20 @@ fun ForgotAdminPinDialog(
                             }
                             Spacer(Modifier.height(8.dp))
                         } else {
-                            Text("New PIN for ${chosen.name}, the admin account.")
+                            Text(str(R.string.new_pin_for, chosen.name))
                             Spacer(Modifier.height(10.dp))
                         }
                         OutlinedTextField(
                             value = newPin,
                             onValueChange = { newPin = it.filter { c -> c.isDigit() }.take(8) },
-                            label = { Text("New PIN (4+ digits)") },
+                            label = { Text(str(R.string.new_pin_label)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             modifier = Modifier.fillMaxWidth()
                         )
                         pinOwner?.let {
                             Spacer(Modifier.height(6.dp))
-                            Text("$it already uses this PIN. Pick another.", color = MaterialTheme.colorScheme.error)
+                            Text(str(R.string.pin_in_use, it), color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -166,23 +163,23 @@ fun ForgotAdminPinDialog(
         },
         confirmButton = {
             when {
-                !hasCode -> TextButton(onClick = onDismiss) { Text("OK") }
+                !hasCode -> TextButton(onClick = onDismiss) { Text(str(R.string.ok)) }
                 !verified -> TextButton(
                     enabled = codeText.isNotBlank(),
                     onClick = {
                         if (RecoveryCode.matches(context, codeText)) verified = true
-                        else codeError = "That isn't this phone's recovery code."
+                        else codeError = str(R.string.wrong_recovery_code)
                     }
-                ) { Text("Next") }
-                chosen == null -> TextButton(onClick = onDismiss) { Text("OK") }
+                ) { Text(str(R.string.next)) }
+                chosen == null -> TextButton(onClick = onDismiss) { Text(str(R.string.ok)) }
                 else -> TextButton(
                     enabled = newPin.length >= 4 && pinOwner == null,
                     onClick = { onReset(chosen.copy(pin = newPin)) }
-                ) { Text("Save and log in") }
+                ) { Text(str(R.string.save_and_login)) }
             }
         },
         dismissButton = {
-            if (hasCode) TextButton(onClick = onDismiss) { Text("Cancel") }
+            if (hasCode) TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) }
         }
     )
 }

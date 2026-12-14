@@ -1,5 +1,7 @@
 package com.openpos.app.ui.cart
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -76,9 +78,9 @@ fun CheckoutScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (exchange == null) "Checkout" else "Exchange checkout") },
+                title = { Text(if (exchange == null) str(R.string.checkout) else str(R.string.exchange_checkout)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 }
             )
         }
@@ -91,9 +93,9 @@ fun CheckoutScreen(
         ) {
             Text(
                 when {
-                    exchange == null -> "Total due"
-                    giveBack > 0 -> "To give back"
-                    else -> "To pay"
+                    exchange == null -> str(R.string.total_due)
+                    giveBack > 0 -> str(R.string.to_give_back)
+                    else -> str(R.string.to_pay)
                 },
                 style = MaterialTheme.typography.labelLarge
             )
@@ -108,11 +110,11 @@ fun CheckoutScreen(
                 style = MaterialTheme.typography.displaySmall
             )
             if (exchange != null) {
-                Text("New items: ${Money.format(total)}")
-                Text("Returned from ${exchange.invoiceNo}: -${Money.format(exchange.available)}")
+                Text(str(R.string.new_items_total, Money.format(total)))
+                Text(str(R.string.returned_from_line, exchange.invoiceNo, Money.format(exchange.available)))
                 if (exchange.dueCancelled > 0) {
                     Text(
-                        "(${Money.format(exchange.dueCancelled)} of the refund also clears the old bill's due)",
+                        str(R.string.clears_old_due, Money.format(exchange.dueCancelled)),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -122,14 +124,14 @@ fun CheckoutScreen(
             OutlinedTextField(
                 value = discountText,
                 onValueChange = { if (canGiveDiscounts) discountText = it },
-                label = { Text(if (canGiveDiscounts) "Order discount" else "Order discount (needs admin permission)") },
+                label = { Text(if (canGiveDiscounts) str(R.string.order_discount) else str(R.string.order_discount_locked)) },
                 enabled = canGiveDiscounts,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
 
-            Text("Amount due", style = MaterialTheme.typography.labelLarge)
+            Text(str(R.string.amount_due), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = amountDueText,
@@ -137,8 +139,8 @@ fun CheckoutScreen(
                 enabled = canGiveDiscounts,
                 label = {
                     Text(
-                        if (canGiveDiscounts) "Computed: ${Money.format(rawTotal)}"
-                        else "Computed: ${Money.format(rawTotal)} (typing a new amount needs admin permission)"
+                        if (canGiveDiscounts) str(R.string.computed, Money.format(rawTotal))
+                        else str(R.string.computed_locked, Money.format(rawTotal))
                     )
                 },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -149,20 +151,20 @@ fun CheckoutScreen(
                 OutlinedButton(onClick = {
                     cartViewModel.roundTo(5)
                     amountDueText = cartViewModel.grandTotal.trimZeros()
-                }) { Text("Round to 5") }
+                }) { Text(str(R.string.round_to_5)) }
                 OutlinedButton(onClick = {
                     cartViewModel.roundTo(10)
                     amountDueText = cartViewModel.grandTotal.trimZeros()
-                }) { Text("Round to 10") }
+                }) { Text(str(R.string.round_to_10)) }
                 OutlinedButton(onClick = {
                     cartViewModel.clearRoundOff()
                     amountDueText = rawTotal.trimZeros()
-                }) { Text("Exact") }
+                }) { Text(str(R.string.exact)) }
             }
             if (cartViewModel.roundOffAdjustment != 0.0) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Round off: ${if (cartViewModel.roundOffAdjustment > 0) "+" else ""}${Money.format(cartViewModel.roundOffAdjustment)}",
+                    str(R.string.round_off_value, if (cartViewModel.roundOffAdjustment > 0) "+" else "", Money.format(cartViewModel.roundOffAdjustment)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -171,13 +173,13 @@ fun CheckoutScreen(
 
             CustomerNameField(
                 cartViewModel = cartViewModel,
-                label = "Customer name (optional)",
+                label = str(R.string.customer_name_optional),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(16.dp))
 
             if (takingPayment || giveBack > 0) {
-                Text(if (takingPayment) "Payment method" else "Give the money back by", style = MaterialTheme.typography.labelLarge)
+                Text(if (takingPayment) str(R.string.payment_method) else str(R.string.give_money_back_by), style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(6.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -194,7 +196,7 @@ fun CheckoutScreen(
 
                 if (selectedMethod == "Bank transfer") {
                     Spacer(Modifier.height(12.dp))
-                    Text("Which bank?", style = MaterialTheme.typography.labelLarge)
+                    Text(str(R.string.which_bank), style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -212,7 +214,7 @@ fun CheckoutScreen(
                     OutlinedTextField(
                         value = bankName,
                         onValueChange = { bankName = it },
-                        label = { Text("Bank name") },
+                        label = { Text(str(R.string.bank_name)) },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -220,18 +222,18 @@ fun CheckoutScreen(
             }
 
             if (takingPayment) {
-                Text("Payment status", style = MaterialTheme.typography.labelLarge)
+                Text(str(R.string.payment_status), style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = !isDueSale, onClick = { isDueSale = false }, label = { Text("Paid in full") })
-                    FilterChip(selected = isDueSale, onClick = { isDueSale = true }, label = { Text("Due / credit") })
+                    FilterChip(selected = !isDueSale, onClick = { isDueSale = false }, label = { Text(str(R.string.paid_in_full)) })
+                    FilterChip(selected = isDueSale, onClick = { isDueSale = true }, label = { Text(str(R.string.due_credit)) })
                 }
                 Spacer(Modifier.height(16.dp))
 
                 OutlinedTextField(
                     value = amountPaidText,
                     onValueChange = { amountPaidText = it },
-                    label = { Text(if (isDueSale) "Amount received now (optional)" else "Amount received") },
+                    label = { Text(if (isDueSale) str(R.string.received_now_optional) else str(R.string.amount_received)) },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -239,12 +241,12 @@ fun CheckoutScreen(
                 if (isDueSale) {
                     val due = (toPay - amountPaid).coerceAtLeast(0.0)
                     Text(
-                        "Due after this sale: ${Money.format(due)}",
+                        str(R.string.due_after_sale, Money.format(due)),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.error
                     )
                 } else {
-                    Text("Change due: ${Money.format(change)}", style = MaterialTheme.typography.titleMedium)
+                    Text(str(R.string.change_due, Money.format(change)), style = MaterialTheme.typography.titleMedium)
                 }
             }
 
@@ -277,7 +279,7 @@ fun CheckoutScreen(
                 enabled = !cartViewModel.isSaving,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (exchange == null) "Complete sale" else "Complete exchange")
+                Text(if (exchange == null) str(R.string.complete_sale) else str(R.string.complete_exchange))
             }
         }
     }

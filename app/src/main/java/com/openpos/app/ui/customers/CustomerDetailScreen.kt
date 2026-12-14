@@ -1,5 +1,7 @@
 package com.openpos.app.ui.customers
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,13 +57,13 @@ fun CustomerDetailScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(customer?.name ?: "Customer") },
+                title = { Text(customer?.name ?: str(R.string.customer)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 },
                 actions = {
                     IconButton(onClick = { showEditDialog = true }) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit")
+                        Icon(Icons.Default.Edit, contentDescription = str(R.string.edit))
                     }
                 }
             )
@@ -75,7 +77,7 @@ fun CustomerDetailScreen(
                     if (!c.note.isNullOrBlank()) Text(c.note, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Lifetime spend: ${Money.format(totalSpent)} · ${sales.size} sale(s)",
+                        str(R.string.lifetime_spend, Money.format(totalSpent), sales.size),
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -83,7 +85,7 @@ fun CustomerDetailScreen(
             }
             if (sales.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No sales for this customer yet.")
+                    Text(str(R.string.no_sales_for_customer))
                 }
             } else {
                 LazyColumn {

@@ -1,5 +1,8 @@
 package com.openpos.app.ui.quotations
 
+import com.openpos.app.i18n.docStr
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -70,9 +73,9 @@ fun QuotationsListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Quotations") },
+                title = { Text(str(R.string.quotations)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 }
             )
         }
@@ -81,20 +84,20 @@ fun QuotationsListScreen(
             if (quotations.isNotEmpty()) {
                 HistorySearchBar(
                     state = search,
-                    placeholder = "Quote no, customer, phone or date"
+                    placeholder = str(R.string.quote_search_hint)
                 )
             }
             when {
                 quotations.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No saved quotations yet. Tap the quote icon on the Sell screen to start one.")
+                    Text(str(R.string.no_quotations))
                 }
                 shown.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No quotations match your search.")
+                    Text(str(R.string.no_quotations_match))
                 }
                 else -> {
                     if (!search.isEmpty) {
                         Text(
-                            "${shown.size} of ${quotations.size} quotations",
+                            str(R.string.quotes_shown, shown.size, quotations.size),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -117,11 +120,11 @@ fun QuotationsListScreen(
                                         Text(DateFmt.full(q.createdAt))
                                         if (!q.customerName.isNullOrBlank()) {
                                             Text(
-                                                if (!phone.isNullOrBlank()) "For: ${q.customerName} · $phone"
-                                                else "For: ${q.customerName}"
+                                                if (!phone.isNullOrBlank()) str(R.string.for_customer_phone, q.customerName, phone)
+                                                else str(R.string.for_customer, q.customerName)
                                             )
                                         }
-                                        Text("${lines.size} item(s)")
+                                        Text(str(R.string.item_count, lines.size))
                                     }
                                 },
                                 trailingContent = {
@@ -133,14 +136,14 @@ fun QuotationsListScreen(
                                                 type = "text/plain"
                                                 putExtra(Intent.EXTRA_TEXT, text)
                                             }
-                                            context.startActivity(Intent.createChooser(intent, "Share quotation"))
-                                        }) { Icon(Icons.Default.Share, contentDescription = "Share") }
+                                            context.startActivity(Intent.createChooser(intent, str(R.string.share_quotation)))
+                                        }) { Icon(Icons.Default.Share, contentDescription = str(R.string.share)) }
                                         IconButton(onClick = {
                                             cartViewModel.loadQuotationIntoCart(q, onDone = onConvertToSale)
-                                        }) { Icon(Icons.Default.ShoppingCart, contentDescription = "Load into cart") }
+                                        }) { Icon(Icons.Default.ShoppingCart, contentDescription = str(R.string.load_into_cart)) }
                                         IconButton(onClick = {
                                             scope.launch { repository.deleteQuotation(q) }
-                                        }) { Icon(Icons.Default.Delete, contentDescription = "Delete") }
+                                        }) { Icon(Icons.Default.Delete, contentDescription = str(R.string.delete)) }
                                     }
                                 }
                             )
@@ -163,22 +166,22 @@ private fun buildQuotationText(
     total: Double
 ): String {
     val sb = StringBuilder()
-    sb.appendLine("Quotation ${q.quoteNo}")
-    sb.appendLine(DateFmt.full(q.createdAt))
-    if (!q.customerName.isNullOrBlank()) sb.appendLine("For: ${q.customerName}")
+    sb.appendLine(docStr(R.string.doc_quotation, q.quoteNo))
+    sb.appendLine(DateFmt.billFull(q.createdAt))
+    if (!q.customerName.isNullOrBlank()) sb.appendLine(docStr(R.string.for_customer, q.customerName))
     sb.appendLine("------------------------------")
     lines.forEach {
         sb.appendLine("${it.name}  x${it.quantity.trimZeros()}${it.unit}  ${Money.format(it.quantity * it.unitPrice - it.lineDiscount)}")
         if (!it.note.isNullOrBlank()) sb.appendLine("  ${it.note}")
     }
     sb.appendLine("------------------------------")
-    sb.appendLine("Subtotal: ${Money.format(subTotal)}")
-    if (q.orderDiscount > 0) sb.appendLine("Discount: -${Money.format(q.orderDiscount)}")
-    sb.appendLine("Tax: ${Money.format(tax)}")
+    sb.appendLine("${docStr(R.string.subtotal)}: ${Money.format(subTotal)}")
+    if (q.orderDiscount > 0) sb.appendLine("${docStr(R.string.discount)}: -${Money.format(q.orderDiscount)}")
+    sb.appendLine("${docStr(R.string.tax)}: ${Money.format(tax)}")
     extra.forEach { sb.appendLine("${it.label}: ${Money.format(it.resolve(subTotal))}") }
-    sb.appendLine("Estimated total: ${Money.format(total)}")
-    if (!q.note.isNullOrBlank()) sb.appendLine("Note: ${q.note}")
+    sb.appendLine("${docStr(R.string.doc_estimated_total)}: ${Money.format(total)}")
+    if (!q.note.isNullOrBlank()) sb.appendLine(docStr(R.string.mr_note_line, q.note))
     sb.appendLine()
-    sb.appendLine("This is a price estimate, not an invoice. Prices may change.")
+    sb.appendLine(docStr(R.string.doc_estimate_disclaimer))
     return sb.toString()
 }

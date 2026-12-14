@@ -1,5 +1,7 @@
 package com.openpos.app.receipt
 
+import com.openpos.app.i18n.str
+import com.openpos.app.R
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -42,7 +44,7 @@ object BillOutput {
             clipData = ClipData.newRawUri(sale.invoiceNo, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(send, "Share bill"))
+        context.startActivity(Intent.createChooser(send, str(R.string.share_bill)))
     }
 
     /** One vector page the size of the receipt: paper width wide, printed area at its true size. */

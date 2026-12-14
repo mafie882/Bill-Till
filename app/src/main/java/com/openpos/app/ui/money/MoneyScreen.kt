@@ -1,5 +1,8 @@
 package com.openpos.app.ui.money
 
+import androidx.annotation.StringRes
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,12 +16,12 @@ import com.openpos.app.ui.expenses.ExpensesTab
 import com.openpos.app.ui.sales.AdvanceOrdersTab
 import com.openpos.app.ui.sales.DueTab
 
-private enum class MoneyTab(val label: String, val permission: String) {
-    DUE("Due", Permission.MANAGE_CREDIT_DUE),
-    BORROW("Borrow", Permission.MANAGE_CREDIT_DUE),
-    ADVANCE("Advance", Permission.MANAGE_CREDIT_DUE),
-    EXPENSES("Expenses", Permission.MANAGE_EXPENSES),
-    MONEY_IN("Money in", Permission.MANAGE_CREDIT_DUE)
+private enum class MoneyTab(@StringRes val labelRes: Int, val permission: String) {
+    DUE(R.string.tab_due, Permission.MANAGE_CREDIT_DUE),
+    BORROW(R.string.tab_borrow, Permission.MANAGE_CREDIT_DUE),
+    ADVANCE(R.string.tab_advance, Permission.MANAGE_CREDIT_DUE),
+    EXPENSES(R.string.tab_expenses, Permission.MANAGE_EXPENSES),
+    MONEY_IN(R.string.tab_money_in, Permission.MANAGE_CREDIT_DUE)
 }
 
 /**
@@ -45,14 +48,14 @@ fun MoneyScreen(
     var selectedName by rememberSaveable { mutableStateOf(MoneyTab.DUE.name) }
     val selected = tabs.firstOrNull { it.name == selectedName } ?: tabs.first()
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Money") }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(str(R.string.money)) }) }) { padding ->
         Column(Modifier.padding(padding)) {
             TabRow(selectedTabIndex = tabs.indexOf(selected)) {
                 tabs.forEach { tab ->
                     // No side padding, so five labels fit on a narrow phone.
                     Tab(selected = tab == selected, onClick = { selectedName = tab.name }) {
                         Text(
-                            tab.label,
+                            str(tab.labelRes),
                             maxLines = 1,
                             softWrap = false,
                             style = MaterialTheme.typography.labelMedium,

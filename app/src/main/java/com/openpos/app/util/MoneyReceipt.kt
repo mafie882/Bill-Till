@@ -1,5 +1,6 @@
 package com.openpos.app.util
 
+import com.openpos.app.i18n.StoredText
 import android.content.Context
 import android.util.Base64
 import com.openpos.app.data.SettingsPrefs
@@ -39,9 +40,9 @@ data class MoneyReceipt(
     data class Line(val label: String, val amount: Double, val bold: Boolean = false)
 }
 
-/** Payment method as printed: "Bank transfer (DBBL)", "Cash", … */
-fun paymentLabel(method: String?, bankName: String?): String {
-    val m = method?.ifBlank { null } ?: "Cash"
+/** Payment method as shown: "Bank transfer (DBBL)", "Cash", … in the screen's language, or the bill's when [onBill]. */
+fun paymentLabel(method: String?, bankName: String?, onBill: Boolean = false): String {
+    val m = StoredText.paymentMethod(method?.ifBlank { null } ?: "Cash", onBill)
     return if (!bankName.isNullOrBlank()) "$m (${bankName.trim()})" else m
 }
 

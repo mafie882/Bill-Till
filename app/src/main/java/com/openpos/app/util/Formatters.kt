@@ -1,5 +1,6 @@
 package com.openpos.app.util
 
+import com.openpos.app.i18n.Lang
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -19,11 +20,27 @@ object Money {
 }
 
 object DateFmt {
-    private val dateTime = SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
-    private val dateOnly = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+    private val cache = HashMap<Pair<String, Locale>, SimpleDateFormat>()
 
-    fun full(millis: Long): String = dateTime.format(Date(millis))
-    fun day(millis: Long): String = dateOnly.format(Date(millis))
+    // Month names follow the chosen language; digits stay 0-9 (see [com.openpos.app.i18n.Lang]).
+    private fun format(pattern: String, locale: Locale, millis: Long): String =
+        cache.getOrPut(pattern to locale) {
+            SimpleDateFormat(pattern, locale).apply {
+                numberFormat = NumberFormat.getIntegerInstance(Locale.US).apply { isGroupingUsed = false }
+            }
+        }.format(Date(millis))
+
+    private const val DATE_TIME = "dd MMM yyyy, hh:mm a"
+    private const val DATE = "dd MMM yyyy"
+
+    fun full(millis: Long): String = format(DATE_TIME, Lang.screenLocale, millis)
+    fun day(millis: Long): String = format(DATE, Lang.screenLocale, millis)
+    /** Day and time without the year, for short-lived things like held orders. */
+    fun short(millis: Long): String = format("MMM d, h:mm a", Lang.screenLocale, millis)
+
+    /** As [full] and [day], in the language of bills and receipts. */
+    fun billFull(millis: Long): String = format(DATE_TIME, Lang.billLocale, millis)
+    fun billDay(millis: Long): String = format(DATE, Lang.billLocale, millis)
 
     fun startOfDay(millis: Long = System.currentTimeMillis()): Long {
         val cal = java.util.Calendar.getInstance()
@@ -84,3 +101,11 @@ fun Double.trimZeros(): String {
     return if (this == this.toLong().toDouble()) this.toLong().toString()
     else String.format(Locale.US, "%.2f", this)
 }
+
+/** Bangla digits, as a Bangla keyboard types them, read as 0-9. */
+fun String.latinDigits(): String =
+    if (none { it in '\u09E6'..'\u09EF' }) this
+    else map { if (it in '\u09E6'..'\u09EF') '0' + (it - '\u09E6') else it }.joinToString("")
+
+/** What an amount or quantity field holds, or null if it isn't a number. */
+fun String.toAmountOrNull(): Double? = latinDigits().toDoubleOrNull()

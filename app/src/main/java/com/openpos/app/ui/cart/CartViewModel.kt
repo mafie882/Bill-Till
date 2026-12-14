@@ -1,5 +1,7 @@
 package com.openpos.app.ui.cart
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -310,7 +312,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
      */
     fun saveAsQuotation(onDone: () -> Unit = {}) {
         if (lines.value.isEmpty()) {
-            errorMessage = "Nothing to quote yet — add a product first."
+            errorMessage = str(R.string.nothing_to_quote)
             return
         }
         val dtoLines = lines.value.map {
@@ -398,7 +400,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
             )
         }
         val order = HeldOrder(
-            label = label.ifBlank { "Parked order" },
+            label = label.ifBlank { str(R.string.parked_order) },
             linesJson = HeldOrderCodec.encode(dtoLines),
             orderDiscount = orderDiscount,
             customerName = customerName.ifBlank { null },
@@ -466,17 +468,17 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     ) {
         if (isSaving) return
         if (lines.value.isEmpty()) {
-            errorMessage = "Cart is empty."
+            errorMessage = str(R.string.cart_empty)
             return
         }
         val pending = exchange
         if (pending != null && !can(Permission.PROCESS_REFUNDS)) {
-            errorMessage = "Finishing an exchange needs permission to process refunds."
+            errorMessage = str(R.string.exchange_needs_permission)
             return
         }
         val toPay = pending?.toPay(grandTotal) ?: grandTotal
         if (!allowDue && amountPaid < toPay - 0.005) {
-            errorMessage = "Amount paid is less than the total due."
+            errorMessage = str(R.string.paid_less_than_due)
             return
         }
         isSaving = true
@@ -546,6 +548,6 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
 
     private companion object {
         const val EXCHANGE_CHANGED =
-            "The original bill has changed. Cancel the exchange and start the return again."
+            str(R.string.exchange_bill_changed)
     }
 }

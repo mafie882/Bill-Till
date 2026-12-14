@@ -1,5 +1,7 @@
 package com.openpos.app.ui.expenses
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -30,14 +32,14 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (expenseId == 0L) "New expense" else "Edit expense") },
+                title = { Text(if (expenseId == 0L) str(R.string.new_expense) else str(R.string.edit_expense)) },
                 navigationIcon = {
-                    IconButton(onClick = onDone) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onDone) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 },
                 actions = {
                     if (existing != null) {
                         IconButton(onClick = { vm.delete(existing); onDone() }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete")
+                            Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
                         }
                     }
                 }
@@ -45,7 +47,7 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
         }
     ) { padding ->
         Column(Modifier.padding(padding).padding(16.dp)) {
-            Text("Category", style = MaterialTheme.typography.labelLarge)
+            Text(str(R.string.category), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(categories) { cat ->
@@ -61,7 +63,7 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
                 OutlinedTextField(
                     value = newCategoryText,
                     onValueChange = { newCategoryText = it },
-                    label = { Text("New category") },
+                    label = { Text(str(R.string.new_category)) },
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
@@ -71,13 +73,13 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
                         categoryName = newCategoryText.trim()
                         newCategoryText = ""
                     }
-                }) { Text("Add") }
+                }) { Text(str(R.string.add)) }
             }
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(
                 value = amountText,
                 onValueChange = { amountText = it },
-                label = { Text("Amount*") },
+                label = { Text(str(R.string.amount_required)) },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -85,7 +87,7 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
-                label = { Text("Note") },
+                label = { Text(str(R.string.note)) },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(24.dp))
@@ -105,7 +107,7 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
                     onDone()
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Save expense") }
+            ) { Text(str(R.string.save_expense)) }
         }
     }
 }

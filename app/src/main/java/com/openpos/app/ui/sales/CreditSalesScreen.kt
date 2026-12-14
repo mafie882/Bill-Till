@@ -1,5 +1,7 @@
 package com.openpos.app.ui.sales
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -47,7 +49,7 @@ internal fun DueTab(onOpenReceipt: (Long) -> Unit, staffId: Long?, staffName: St
             onDismiss = { receivingFor = null },
             onReceived = { payment ->
                 receivingFor = null
-                receiptToShow = MoneyReceipts.duePayment(sale, payment) to "Payment saved"
+                receiptToShow = MoneyReceipts.duePayment(sale, payment) to str(R.string.payment_saved)
             }
         )
     }
@@ -61,8 +63,8 @@ internal fun DueTab(onOpenReceipt: (Long) -> Unit, staffId: Long?, staffName: St
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilterChip(selected = !showReceived, onClick = { showReceived = false }, label = { Text("Still owed") })
-            FilterChip(selected = showReceived, onClick = { showReceived = true }, label = { Text("Payments received") })
+            FilterChip(selected = !showReceived, onClick = { showReceived = false }, label = { Text(str(R.string.still_owed)) })
+            FilterChip(selected = showReceived, onClick = { showReceived = true }, label = { Text(str(R.string.payments_received)) })
         }
         if (showReceived) {
             DuePaymentsReceivedList(
@@ -89,7 +91,7 @@ private fun StillOwedList(
                     Modifier.fillMaxWidth().padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Total outstanding", fontWeight = FontWeight.Medium)
+                    Text(str(R.string.total_outstanding), fontWeight = FontWeight.Medium)
                     Text(Money.format(totalDue), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                 }
             }
@@ -97,7 +99,7 @@ private fun StillOwedList(
         }
         if (dueSales.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Nobody owes anything right now.")
+                Text(str(R.string.nobody_owes))
             }
         } else {
             LazyColumn {
@@ -107,15 +109,15 @@ private fun StillOwedList(
                         supportingContent = {
                             Column {
                                 Text(DateFmt.full(sale.createdAt))
-                                if (!sale.customerName.isNullOrBlank()) Text("Customer: ${sale.customerName}")
-                                Text("Total ${Money.format(sale.total)} · Paid ${Money.format(sale.amountPaid)}")
+                                if (!sale.customerName.isNullOrBlank()) Text(str(R.string.customer_is, sale.customerName))
+                                Text(str(R.string.total_and_paid, Money.format(sale.total), Money.format(sale.amountPaid)))
                             }
                         },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(Money.format(sale.dueAmount), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                                 IconButton(onClick = { onReceive(sale) }) {
-                                    Icon(Icons.Default.Payments, contentDescription = "Receive payment")
+                                    Icon(Icons.Default.Payments, contentDescription = str(R.string.receive_payment))
                                 }
                             }
                         },
@@ -145,7 +147,7 @@ private fun DuePaymentsReceivedList(
 
     if (payments.isEmpty()) {
         Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            Text("No due payments received yet. Payments you record against a due bill are listed here.")
+            Text(str(R.string.no_due_payments))
         }
         return
     }
@@ -154,7 +156,7 @@ private fun DuePaymentsReceivedList(
             Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("${payments.size} payment(s) received", fontWeight = FontWeight.Medium)
+            Text(str(R.string.payments_count, payments.size), fontWeight = FontWeight.Medium)
             Text(Money.format(payments.sumOf { it.amount }), fontWeight = FontWeight.Bold)
         }
     }
@@ -172,11 +174,11 @@ private fun DuePaymentsReceivedList(
                 supportingContent = {
                     Column {
                         Text(DateFmt.full(payment.createdAt))
-                        if (!sale?.customerName.isNullOrBlank()) Text("Customer: ${sale?.customerName}")
+                        if (!sale?.customerName.isNullOrBlank()) Text(str(R.string.customer_is_opt, sale?.customerName))
                         Text(
                             listOfNotNull(
                                 paymentLabel(payment.paymentMethod, payment.bankName),
-                                payment.staffName?.let { "by $it" }
+                                payment.staffName?.let { str(R.string.received_by_name, it) }
                             ).joinToString(" · ")
                         )
                         if (!payment.note.isNullOrBlank()) Text(payment.note)
@@ -187,7 +189,7 @@ private fun DuePaymentsReceivedList(
                         Text(Money.format(payment.amount), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         if (sale != null) {
                             IconButton(onClick = { onShowReceipt(MoneyReceipts.duePayment(sale, payment)) }) {
-                                Icon(Icons.Default.Print, contentDescription = "Print or share receipt")
+                                Icon(Icons.Default.Print, contentDescription = str(R.string.print_or_share_receipt))
                             }
                         }
                     }
@@ -218,25 +220,24 @@ internal fun PayablesTab() {
         var note by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            title = { Text("Borrowed / owed money") },
+            title = { Text(str(R.string.borrowed_money_title)) },
             text = {
                 Column {
                     Text(
-                        "Record money this shop has borrowed or owes — a person, a supplier, " +
-                            "a landlord, another shop — even without a sale involved.",
+                        str(R.string.borrowed_money_explain),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(payeeName, { payeeName = it }, label = { Text("Owed to*") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(payeeName, { payeeName = it }, label = { Text(str(R.string.owed_to)) }, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         amountText, { amountText = it },
-                        label = { Text("Amount*") },
+                        label = { Text(str(R.string.amount_required)) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(note, { note = it }, label = { Text("Details / note") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(note, { note = it }, label = { Text(str(R.string.details_note)) }, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
@@ -254,10 +255,10 @@ internal fun PayablesTab() {
                             showAddDialog = false
                         }
                     }
-                ) { Text("Save") }
+                ) { Text(str(R.string.save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showAddDialog = false }) { Text(str(R.string.cancel)) }
             }
         )
     }
@@ -267,15 +268,15 @@ internal fun PayablesTab() {
         val remaining = payable.totalAmount - payable.paidAmount
         AlertDialog(
             onDismissRequest = { settlingPayable = null },
-            title = { Text("Pay ${payable.payeeName}") },
+            title = { Text(str(R.string.pay_payee, payable.payeeName)) },
             text = {
                 Column {
-                    Text("Remaining: ${Money.format(remaining)}")
+                    Text(str(R.string.remaining, Money.format(remaining)))
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
                         value = amountText,
                         onValueChange = { amountText = it },
-                        label = { Text("Amount paid now") },
+                        label = { Text(str(R.string.paid_now)) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -290,10 +291,10 @@ internal fun PayablesTab() {
                             settlingPayable = null
                         }
                     }
-                }) { Text("Save") }
+                }) { Text(str(R.string.save)) }
             },
             dismissButton = {
-                TextButton(onClick = { settlingPayable = null }) { Text("Cancel") }
+                TextButton(onClick = { settlingPayable = null }) { Text(str(R.string.cancel)) }
             }
         )
     }
@@ -306,7 +307,7 @@ internal fun PayablesTab() {
                         Modifier.fillMaxWidth().padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Total we owe", fontWeight = FontWeight.Medium)
+                        Text(str(R.string.total_we_owe), fontWeight = FontWeight.Medium)
                         Text(Money.format(totalOwed), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -314,7 +315,7 @@ internal fun PayablesTab() {
             }
             if (payables.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Nothing owed to anyone right now. Tap + to add one.")
+                    Text(str(R.string.nothing_owed))
                 }
             } else {
                 LazyColumn {
@@ -327,7 +328,7 @@ internal fun PayablesTab() {
                                     Text(DateFmt.full(payable.createdAt))
                                     if (!payable.note.isNullOrBlank()) Text(payable.note)
                                     Text(
-                                        if (payable.isSettled) "Settled" else "Total ${Money.format(payable.totalAmount)} · Paid ${Money.format(payable.paidAmount)}"
+                                        if (payable.isSettled) str(R.string.settled) else str(R.string.total_and_paid, Money.format(payable.totalAmount), Money.format(payable.paidAmount))
                                     )
                                 }
                             },
@@ -336,7 +337,7 @@ internal fun PayablesTab() {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(Money.format(remaining), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                                         IconButton(onClick = { settlingPayable = payable }) {
-                                            Icon(Icons.Default.Payments, contentDescription = "Record payment")
+                                            Icon(Icons.Default.Payments, contentDescription = str(R.string.record_payment))
                                         }
                                     }
                                 }
@@ -351,7 +352,7 @@ internal fun PayablesTab() {
             onClick = { showAddDialog = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Add payable")
+            Icon(Icons.Default.Add, contentDescription = str(R.string.add_payable))
         }
     }
 }
@@ -378,39 +379,37 @@ internal fun AdvanceOrdersTab() {
         var note by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            title = { Text("New advance order") },
+            title = { Text(str(R.string.new_advance_order)) },
             text = {
                 Column {
                     Text(
-                        "For a customer who pays something now for an item that isn't " +
-                            "in stock yet. Nothing is deducted from stock until it's turned " +
-                            "into a real sale later.",
+                        str(R.string.advance_explain),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(customerName, { customerName = it }, label = { Text("Customer name*") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(customerName, { customerName = it }, label = { Text(str(R.string.customer_name_required)) }, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         itemsDescription, { itemsDescription = it },
-                        label = { Text("What they're ordering*") },
+                        label = { Text(str(R.string.ordering_what)) },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         totalText, { totalText = it },
-                        label = { Text("Estimated total price") },
+                        label = { Text(str(R.string.estimated_total_price)) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         advanceText, { advanceText = it },
-                        label = { Text("Advance paid now*") },
+                        label = { Text(str(R.string.advance_paid_now)) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(note, { note = it }, label = { Text("Note") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(note, { note = it }, label = { Text(str(R.string.note)) }, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
@@ -430,13 +429,13 @@ internal fun AdvanceOrdersTab() {
                             val id = repository.saveAdvanceOrder(order)
                             showAddDialog = false
                             // Straight to its receipt, so it can be printed or shared for the customer.
-                            receiptToShow = MoneyReceipts.advanceOrder(order.copy(id = id)) to "Advance order saved"
+                            receiptToShow = MoneyReceipts.advanceOrder(order.copy(id = id)) to str(R.string.advance_saved)
                         }
                     }
-                ) { Text("Save") }
+                ) { Text(str(R.string.save)) }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showAddDialog = false }) { Text(str(R.string.cancel)) }
             }
         )
     }
@@ -444,7 +443,7 @@ internal fun AdvanceOrdersTab() {
     Box(Modifier.fillMaxSize()) {
         if (orders.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No advance orders yet. Tap + to add one.")
+                Text(str(R.string.no_advance_orders))
             }
         } else {
             LazyColumn {
@@ -456,18 +455,18 @@ internal fun AdvanceOrdersTab() {
                             Column {
                                 Text(order.itemsDescription)
                                 Text(DateFmt.full(order.createdAt))
-                                Text("Advance ${Money.format(order.advanceAmount)} · Balance ${Money.format(balance)} · ${order.status}")
+                                Text(str(R.string.advance_line, Money.format(order.advanceAmount), Money.format(balance), order.status))
                             }
                         },
                         trailingContent = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(onClick = { receiptToShow = MoneyReceipts.advanceOrder(order) to null }) {
-                                    Icon(Icons.Default.Print, contentDescription = "Print or share receipt")
+                                    Icon(Icons.Default.Print, contentDescription = str(R.string.print_or_share_receipt))
                                 }
                                 if (order.status == "PENDING") {
                                     TextButton(onClick = {
                                         scope.launch { repository.updateAdvanceOrderStatus(order, "FULFILLED") }
-                                    }) { Text("Fulfilled") }
+                                    }) { Text(str(R.string.mark_fulfilled)) }
                                 }
                             }
                         }
@@ -480,7 +479,7 @@ internal fun AdvanceOrdersTab() {
             onClick = { showAddDialog = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Add advance order")
+            Icon(Icons.Default.Add, contentDescription = str(R.string.add_advance_order))
         }
     }
 }

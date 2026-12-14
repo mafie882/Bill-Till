@@ -1,5 +1,7 @@
 package com.openpos.app.ui.common
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -113,10 +115,10 @@ fun HistorySearchBar(
                         }
                         showPicker = false
                     }
-                ) { Text("Apply") }
+                ) { Text(str(R.string.apply)) }
             },
             dismissButton = {
-                TextButton(onClick = { showPicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showPicker = false }) { Text(str(R.string.cancel)) }
             }
         ) {
             DateRangePicker(
@@ -137,11 +139,11 @@ fun HistorySearchBar(
                 Row {
                     if (state.query.isNotEmpty()) {
                         IconButton(onClick = { state.query = "" }) {
-                            Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                            Icon(Icons.Default.Clear, contentDescription = str(R.string.clear_search))
                         }
                     }
                     IconButton(onClick = { showPicker = true }) {
-                        Icon(Icons.Default.DateRange, contentDescription = "Filter by date")
+                        Icon(Icons.Default.DateRange, contentDescription = str(R.string.filter_by_date))
                     }
                 }
             },
@@ -157,7 +159,7 @@ fun HistorySearchBar(
                 trailingIcon = {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Clear date filter",
+                        contentDescription = str(R.string.clear_date_filter),
                         modifier = Modifier.size(18.dp)
                     )
                 },

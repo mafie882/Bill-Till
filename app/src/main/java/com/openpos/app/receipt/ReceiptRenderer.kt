@@ -1,5 +1,8 @@
 package com.openpos.app.receipt
 
+import com.openpos.app.i18n.str
+import com.openpos.app.i18n.docStr
+import com.openpos.app.R
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -93,7 +96,7 @@ class ReceiptRenderer(private val data: BillData) {
         if (e.type == ElementType.LOGO) {
             rule(canvas, e.x, e.x + e.width, e.y + 1, 2f, Color.BLACK, true)
             rule(canvas, e.x, e.x + e.width, e.y + e.height - 1, 2f, Color.BLACK, true)
-            drawText(canvas, e.copy(textAlign = BillAlign.CENTER), "Logo")
+            drawText(canvas, e.copy(textAlign = BillAlign.CENTER), str(R.string.logo))
         } else {
             drawText(canvas, e, e.content)
         }
@@ -190,7 +193,7 @@ class ReceiptRenderer(private val data: BillData) {
             if (canvas != null) rule(canvas, 0f, width, y + 5, 2f, ink(e), true)
             y += 10
         }
-        text("Item||Amount", heading)
+        text(docStr(R.string.doc_item) + "||" + docStr(R.string.doc_amount), heading)
         separator()
         data.items.forEach { item ->
             text(item.name, body)
@@ -200,7 +203,7 @@ class ReceiptRenderer(private val data: BillData) {
         // Part of the table, so a bill design saved before notes existed prints it too.
         data.note?.let {
             separator()
-            text("Note: $it", body)
+            text(docStr(R.string.mr_note_line, it), body)
         }
         separator()
         data.summary.forEach { (label, value) -> text("$label||$value", body) }

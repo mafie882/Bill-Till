@@ -1,5 +1,7 @@
 package com.openpos.app.receipt
 
+import com.openpos.app.i18n.docStr
+import com.openpos.app.R
 import android.content.Context
 import com.openpos.app.data.SettingsPrefs
 import kotlin.math.ceil
@@ -72,11 +74,11 @@ object TemplateStore {
             if (it == "PHONE") text("{{phone}}", 20f, align = BillAlign.CENTER)
         }
         divider()
-        text("Invoice: {{invoice_no}}")
+        text(docStr(R.string.doc_invoice_line, "{{invoice_no}}"))
         text("{{date}}", 20f)
         order.forEach {
-            if (it == "CUSTOMER") text("Customer: {{customer_name}}")
-            if (it == "STAFF") text("Served by: {{staff_name}}", 20f)
+            if (it == "CUSTOMER") text(docStr(R.string.mr_customer_line, "{{customer_name}}"))
+            if (it == "STAFF") text(docStr(R.string.doc_served_by, "{{staff_name}}"), 20f)
         }
         divider(ElementShape.DASHED_BOX)
         add(
@@ -86,12 +88,12 @@ object TemplateStore {
             )
         )
         divider()
-        text("TOTAL||{{grand_total}}", 30f, BillFontStyle.BOLD)
+        text(docStr(R.string.doc_total_caps) + "||{{grand_total}}", 30f, BillFontStyle.BOLD)
         text("({{total_in_words}})", 18f, BillFontStyle.ITALIC)
         text("{{payments}}", 20f)
-        text("Change||{{change}}", 20f)
-        text("Refunded||{{refunded}}", 20f)
-        text("DUE||{{due_amount}}", 28f, BillFontStyle.BOLD, inverted = true)
+        text(docStr(R.string.change) + "||{{change}}", 20f)
+        text(docStr(R.string.refunded) + "||{{refunded}}", 20f)
+        text(docStr(R.string.doc_due) + "||{{due_amount}}", 28f, BillFontStyle.BOLD, inverted = true)
         text("{{payment_status}}", 24f, BillFontStyle.BOLD, BillAlign.CENTER)
         y += 8f
         text("{{footer}}", align = BillAlign.CENTER)

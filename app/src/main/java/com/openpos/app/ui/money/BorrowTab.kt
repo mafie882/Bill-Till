@@ -1,5 +1,7 @@
 package com.openpos.app.ui.money
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -36,8 +38,8 @@ internal fun BorrowTab(onOpenReceipt: (Long) -> Unit) {
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilterChip(selected = !showItems, onClick = { showItems = false }, label = { Text("Money") })
-            FilterChip(selected = showItems, onClick = { showItems = true }, label = { Text("Items from outside") })
+            FilterChip(selected = !showItems, onClick = { showItems = false }, label = { Text(str(R.string.money)) })
+            FilterChip(selected = showItems, onClick = { showItems = true }, label = { Text(str(R.string.items_from_outside)) })
         }
         if (showItems) BorrowedItemsList(onOpenReceipt) else PayablesTab()
     }
@@ -49,11 +51,11 @@ private fun BorrowedItem.remaining(): Double = (amountOwed - paidAmount).coerceA
 private fun BorrowedItem.title(): String = "$itemName × ${quantity.trimZeros()} $unit"
 
 private fun BorrowedItem.state(): String = when {
-    settledBy == BorrowedItem.SETTLED_RETURNED -> "Item given back"
-    settledAt != null -> "Paid ${Money.format(paidAmount)}"
-    amountOwed <= 0.0 -> "Price not entered"
-    paidAmount > 0.0 -> "Owe ${Money.format(amountOwed)} · Paid ${Money.format(paidAmount)}"
-    else -> "Owe ${Money.format(amountOwed)}"
+    settledBy == BorrowedItem.SETTLED_RETURNED -> str(R.string.item_given_back)
+    settledAt != null -> str(R.string.paid_amount, Money.format(paidAmount))
+    amountOwed <= 0.0 -> str(R.string.price_not_entered)
+    paidAmount > 0.0 -> str(R.string.owe_and_paid, Money.format(amountOwed), Money.format(paidAmount))
+    else -> str(R.string.owe_amount, Money.format(amountOwed))
 }
 
 @Composable
@@ -89,7 +91,7 @@ private fun BorrowedItemsList(onOpenReceipt: (Long) -> Unit) {
                 Surface(tonalElevation = 2.dp) {
                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Owed for ${open.size} item(s)", fontWeight = FontWeight.Medium)
+                            Text(str(R.string.owed_for_items, open.size), fontWeight = FontWeight.Medium)
                             Text(
                                 Money.format(open.sumOf { it.remaining() }),
                                 fontWeight = FontWeight.Bold,
@@ -98,7 +100,7 @@ private fun BorrowedItemsList(onOpenReceipt: (Long) -> Unit) {
                         }
                         if (unpriced > 0) {
                             Text(
-                                "$unpriced of them without a price yet. Tap one to enter it.",
+                                str(R.string.unpriced_count, unpriced),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -109,8 +111,7 @@ private fun BorrowedItemsList(onOpenReceipt: (Long) -> Unit) {
             if (items.isEmpty()) {
                 Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                     Text(
-                        "No items from outside. A cart item marked \"Sourced from another shop\" " +
-                            "appears here once sold, or tap + to add one."
+                        str(R.string.no_outside_items)
                     )
                 }
             } else {
@@ -120,7 +121,7 @@ private fun BorrowedItemsList(onOpenReceipt: (Long) -> Unit) {
                             headlineContent = { Text(item.title(), fontWeight = FontWeight.Medium) },
                             supportingContent = {
                                 Column {
-                                    Text("From ${item.shopName}")
+                                    Text(str(R.string.from_name, item.shopName))
                                     Text(listOfNotNull(DateFmt.full(item.createdAt), item.invoiceNo).joinToString(" · "))
                                     if (!item.note.isNullOrBlank()) Text(item.note)
                                     Text(
@@ -141,7 +142,7 @@ private fun BorrowedItemsList(onOpenReceipt: (Long) -> Unit) {
             onClick = { showAdd = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Add item from outside")
+            Icon(Icons.Default.Add, contentDescription = str(R.string.add_outside_item))
         }
     }
 }
@@ -162,16 +163,16 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this record?") },
-            text = { Text("${item.title()} from ${item.shopName} will be removed from the list. The bill is not changed.") },
+            title = { Text(str(R.string.delete_record_q)) },
+            text = { Text(str(R.string.delete_outside_explain, item.title(), item.shopName)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
                     onDismiss()
                     scope.launch { repository.deleteBorrowedItem(item) }
-                }) { Text("Delete") }
+                }) { Text(str(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(str(R.string.cancel)) } }
         )
     }
 
@@ -180,12 +181,12 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
         title = { Text(item.title()) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("From ${item.shopName}")
+                Text(str(R.string.from_name, item.shopName))
                 Text(DateFmt.full(item.createdAt), style = MaterialTheme.typography.bodySmall)
                 if (!item.note.isNullOrBlank()) Text(item.note)
                 Text(item.state(), fontWeight = FontWeight.Bold)
                 item.settledAt?.let {
-                    Text("Settled ${DateFmt.full(it)}", style = MaterialTheme.typography.bodySmall)
+                    Text(str(R.string.settled_on, DateFmt.full(it)), style = MaterialTheme.typography.bodySmall)
                 }
 
                 if (isOpen) {
@@ -193,7 +194,7 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
                     OutlinedTextField(
                         value = priceText,
                         onValueChange = { priceText = it },
-                        label = { Text("Total amount we owe for it") },
+                        label = { Text(str(R.string.total_we_owe_for_it)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -204,13 +205,13 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
                             val amount = priceText.toDoubleOrNull() ?: return@TextButton
                             scope.launch { repository.setBorrowedAmount(item.id, amount) }
                         }
-                    ) { Text("Save amount") }
+                    ) { Text(str(R.string.save_amount)) }
 
                     if (item.remaining() > 0.0) {
                         OutlinedTextField(
                             value = payText,
                             onValueChange = { payText = it },
-                            label = { Text("Paying now (${Money.format(item.remaining())} left)") },
+                            label = { Text(str(R.string.paying_now_left, Money.format(item.remaining()))) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -222,13 +223,13 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
                                 payText = ""
                                 scope.launch { repository.payBorrowedItem(item.id, amount) }
                             }
-                        ) { Text("Record payment") }
+                        ) { Text(str(R.string.record_payment)) }
                     }
 
                     OutlinedButton(
                         onClick = { scope.launch { repository.markBorrowedReturned(item.id) } },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("We gave the same item back") }
+                    ) { Text(str(R.string.gave_item_back)) }
                 }
 
                 item.invoiceNo?.let { invoiceNo ->
@@ -239,17 +240,17 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
                                 onDismiss()
                                 onOpenReceipt(saleId)
                             } else {
-                                Toast.makeText(context, "That bill isn't on this phone", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, str(R.string.bill_not_here), Toast.LENGTH_SHORT).show()
                             }
                         }
-                    }) { Text("Open bill $invoiceNo") }
+                    }) { Text(str(R.string.open_bill, invoiceNo)) }
                 }
                 TextButton(onClick = { confirmDelete = true }) {
-                    Text("Delete record", color = MaterialTheme.colorScheme.error)
+                    Text(str(R.string.delete_record), color = MaterialTheme.colorScheme.error)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(str(R.string.close)) } }
     )
 }
 
@@ -265,24 +266,24 @@ private fun AddBorrowedItemDialog(onDismiss: () -> Unit, onSave: (BorrowedItem) 
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Item from outside") },
+        title = { Text(str(R.string.outside_item_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(shop, { shop = it }, label = { Text("From which shop / person*") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(shop, { shop = it }, label = { Text(str(R.string.from_shop_required)) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(itemName, { itemName = it }, label = { Text("Item*") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(itemName, { itemName = it }, label = { Text(str(R.string.item_required)) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         quantityText, { quantityText = it },
-                        label = { Text("Quantity*") },
+                        label = { Text(str(R.string.quantity_required)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         unit, { unit = it },
-                        label = { Text("Unit") },
+                        label = { Text(str(R.string.unit)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -290,13 +291,13 @@ private fun AddBorrowedItemDialog(onDismiss: () -> Unit, onSave: (BorrowedItem) 
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     amountText, { amountText = it },
-                    label = { Text("Total amount we owe (optional)") },
+                    label = { Text(str(R.string.total_we_owe_optional)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(note, { note = it }, label = { Text("Details / note") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(note, { note = it }, label = { Text(str(R.string.details_note)) }, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
@@ -315,8 +316,8 @@ private fun AddBorrowedItemDialog(onDismiss: () -> Unit, onSave: (BorrowedItem) 
                         )
                     )
                 }
-            ) { Text("Save") }
+            ) { Text(str(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } }
     )
 }

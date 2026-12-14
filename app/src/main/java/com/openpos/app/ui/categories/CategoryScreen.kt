@@ -1,5 +1,7 @@
 package com.openpos.app.ui.categories
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,9 +25,9 @@ fun CategoryScreen(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Categories") },
+                title = { Text(str(R.string.categories)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 }
             )
         }
@@ -35,7 +37,7 @@ fun CategoryScreen(onBack: () -> Unit) {
                 OutlinedTextField(
                     value = newName,
                     onValueChange = { newName = it },
-                    label = { Text("New category name") },
+                    label = { Text(str(R.string.new_category_name)) },
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
@@ -44,13 +46,13 @@ fun CategoryScreen(onBack: () -> Unit) {
                         vm.save(Category(name = newName.trim(), sortOrder = categories.size))
                         newName = ""
                     }
-                }) { Text("Add") }
+                }) { Text(str(R.string.add)) }
             }
 
             Spacer(Modifier.height(16.dp))
 
             if (categories.isEmpty()) {
-                Text("No categories yet. Categories help group products on the sales screen.")
+                Text(str(R.string.no_categories))
             } else {
                 LazyColumn {
                     items(categories, key = { it.id }) { category ->
@@ -58,7 +60,7 @@ fun CategoryScreen(onBack: () -> Unit) {
                             headlineContent = { Text(category.name) },
                             trailingContent = {
                                 IconButton(onClick = { vm.delete(category) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete")
+                                    Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
                                 }
                             }
                         )

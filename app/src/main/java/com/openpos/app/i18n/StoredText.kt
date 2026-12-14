@@ -1,0 +1,73 @@
+package com.openpos.app.i18n
+
+import com.openpos.app.R
+import com.openpos.app.data.repository.STOCK_REASON_ADJUSTMENT
+
+/**
+ * Some values are saved as fixed English words (payment method, stock reason,
+ * order status), and reports, backups and outlet files compare them. They
+ * stay that way in the database; these functions translate them for display.
+ * Anything unrecognised is shown as it is.
+ */
+object StoredText {
+
+    /** "Cash", "Card", "Bank transfer", "Mobile payment" or "Other". */
+    fun paymentMethod(stored: String, onBill: Boolean = false): String {
+        val id = when (stored) {
+            "Cash" -> R.string.pay_cash
+            "Card" -> R.string.pay_card
+            "Bank transfer" -> R.string.pay_bank
+            "Mobile payment" -> R.string.pay_mobile
+            "Other" -> R.string.pay_other
+            else -> return stored
+        }
+        return if (onBill) docStr(id) else str(id)
+    }
+
+    /** A grouping key from the reports: a method, or "Bank transfer (X Bank)". */
+    fun paymentKey(key: String): String {
+        val bank = key.indexOf(" (")
+        return if (bank < 0) paymentMethod(key) else paymentMethod(key.substring(0, bank)) + key.substring(bank)
+    }
+
+    fun stockReason(stored: String): String = when (stored) {
+        "Sale" -> str(R.string.reason_sale)
+        "Return" -> str(R.string.reason_return)
+        "Restock" -> str(R.string.reason_restock)
+        STOCK_REASON_ADJUSTMENT -> str(R.string.reason_adjustment)
+        else -> stored
+    }
+
+    /** Why a count was corrected. */
+    fun countReason(stored: String): String = when (stored) {
+        "Stock count" -> str(R.string.count_stock_count)
+        "Damaged" -> str(R.string.count_damaged)
+        "Lost / stolen" -> str(R.string.count_lost)
+        "Expired" -> str(R.string.count_expired)
+        "Other" -> str(R.string.count_other)
+        else -> stored
+    }
+
+    /**
+     * A stock movement's note. The app writes "Invoice X", "Refund of X" and
+     * "<count reason>: what was typed"; a restock note is the person's own words.
+     */
+    fun movementNote(reason: String, note: String): String = when {
+        reason == "Sale" && note.startsWith("Invoice ") ->
+            str(R.string.note_invoice, note.removePrefix("Invoice "))
+        reason == "Return" && note.startsWith("Refund of ") ->
+            str(R.string.note_refund_of, note.removePrefix("Refund of "))
+        reason == STOCK_REASON_ADJUSTMENT -> {
+            val cut = note.indexOf(": ")
+            if (cut < 0) countReason(note) else countReason(note.substring(0, cut)) + note.substring(cut)
+        }
+        else -> note
+    }
+
+    fun orderStatus(stored: String): String = when (stored) {
+        "PENDING" -> str(R.string.status_pending)
+        "FULFILLED" -> str(R.string.status_fulfilled)
+        "CANCELLED" -> str(R.string.status_cancelled)
+        else -> stored
+    }
+}

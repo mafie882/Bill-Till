@@ -1,5 +1,7 @@
 package com.openpos.app.ui.inventory
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -37,12 +39,12 @@ fun InventoryScreen(
     var countTarget by remember { mutableStateOf<Product?>(null) }
     var tab by remember { mutableIntStateOf(0) }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Inventory") }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(str(R.string.inventory)) }) }) { padding ->
         Column(Modifier.padding(padding)) {
             TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("All stock") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Low stock") })
-                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("History") })
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(str(R.string.all_stock)) })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(str(R.string.low_stock)) })
+                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(str(R.string.history)) })
             }
 
             val list = if (tab == 0) tracked else tracked.filter { it.stockQty <= it.lowStockThreshold }
@@ -51,7 +53,7 @@ fun InventoryScreen(
                 StockHistory(movements, products)
             } else if (list.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(if (tab == 1) "Nothing is low on stock." else "No stock-tracked products yet.")
+                    Text(if (tab == 1) str(R.string.nothing_low) else str(R.string.no_tracked_products))
                 }
             } else {
                 LazyColumn {
@@ -61,18 +63,18 @@ fun InventoryScreen(
                             headlineContent = { Text(product.name) },
                             supportingContent = {
                                 Text(
-                                    "On hand: ${product.stockQty.trimZeros()} ${product.unit}",
+                                    str(R.string.on_hand, product.stockQty.trimZeros(), product.unit),
                                     color = if (low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             },
                             trailingContent = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (canCorrectStock) {
-                                        TextButton(onClick = { countTarget = product }) { Text("Count") }
+                                        TextButton(onClick = { countTarget = product }) { Text(str(R.string.count)) }
                                     }
                                     if (canRestock) {
                                         OutlinedButton(onClick = { restockTarget = product }) {
-                                            Text("Restock")
+                                            Text(str(R.string.restock))
                                         }
                                     }
                                 }
@@ -121,15 +123,15 @@ private fun RestockDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Restock ${product.name}") },
+        title = { Text(str(R.string.restock_name, product.name)) },
         text = {
             Column {
-                Text("Current stock: ${product.stockQty.trimZeros()}", fontWeight = FontWeight.Medium)
+                Text(str(R.string.current_stock, product.stockQty.trimZeros()), fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = qtyText,
                     onValueChange = { qtyText = it },
-                    label = { Text("Quantity to add") },
+                    label = { Text(str(R.string.qty_to_add)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -137,7 +139,7 @@ private fun RestockDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("Note (optional, e.g. supplier)") },
+                    label = { Text(str(R.string.note_supplier)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -146,10 +148,10 @@ private fun RestockDialog(
             TextButton(onClick = {
                 val qty = qtyText.toDoubleOrNull() ?: 0.0
                 if (qty > 0) onConfirm(qty, note.ifBlank { null })
-            }) { Text("Add stock") }
+            }) { Text(str(R.string.add_stock)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) }
         }
     )
 }
@@ -180,28 +182,28 @@ private fun StockCountDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Correct stock: ${product.name}") },
+        title = { Text(str(R.string.correct_stock, product.name)) },
         text = {
             Column {
                 Text(
-                    "In the app now: ${product.stockQty.trimZeros()} ${product.unit}",
+                    str(R.string.in_app_now, product.stockQty.trimZeros(), product.unit),
                     fontWeight = FontWeight.Medium
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = countText,
                     onValueChange = { countText = it },
-                    label = { Text("Actual quantity on hand") },
+                    label = { Text(str(R.string.actual_qty)) },
                     suffix = { Text(product.unit) },
                     singleLine = true,
                     isError = countText.isNotBlank() && !valid,
                     supportingText = {
                         when {
-                            countText.isBlank() -> Text("Type what you counted on the shelf")
-                            !valid -> Text("Enter 0 or more")
-                            unchanged -> Text("Matches the app — nothing to change")
+                            countText.isBlank() -> Text(str(R.string.type_counted))
+                            !valid -> Text(str(R.string.enter_zero_or_more))
+                            unchanged -> Text(str(R.string.matches_app))
                             else -> Text(
-                                "Change: ${if (change > 0) "+" else "−"}${abs(change).trimZeros()} ${product.unit}",
+                                str(R.string.change_qty, if (change > 0) "+" else "−", abs(change).trimZeros(), product.unit),
                                 color = if (change < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                             )
                         }
@@ -210,7 +212,7 @@ private fun StockCountDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(4.dp))
-                Text("Reason", style = MaterialTheme.typography.labelLarge)
+                Text(str(R.string.reason), style = MaterialTheme.typography.labelLarge)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(COUNT_REASONS) { r ->
                         FilterChip(
@@ -224,7 +226,7 @@ private fun StockCountDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { Text("Note (optional)") },
+                    label = { Text(str(R.string.note_optional)) },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -236,10 +238,10 @@ private fun StockCountDialog(
                     val fullNote = if (note.isBlank()) reason else "$reason: ${note.trim()}"
                     onConfirm(counted!!, fullNote)
                 }
-            ) { Text("Save count") }
+            ) { Text(str(R.string.save_count)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) }
         }
     )
 }
@@ -249,7 +251,7 @@ private fun StockCountDialog(
 private fun StockHistory(movements: List<StockMovement>, products: List<Product>) {
     if (movements.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("No stock changes yet.")
+            Text(str(R.string.no_stock_changes))
         }
         return
     }

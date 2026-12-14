@@ -1,5 +1,7 @@
 package com.openpos.app.ui.products
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -61,10 +63,10 @@ fun ProductListScreen(
                 val product = vm.getProductByBarcode(code)
                 if (product != null) {
                     cartViewModel.addProduct(product)
-                    Toast.makeText(context, "Added ${product.name}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, str(R.string.added_product, product.name), Toast.LENGTH_SHORT).show()
                 } else {
                     vm.searchQuery = code
-                    Toast.makeText(context, "No product found for that barcode", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, str(R.string.no_product_for_barcode), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -76,28 +78,28 @@ fun ProductListScreen(
                 title = { Text("OpenPOS") },
                 actions = {
                     IconButton(onClick = scanToSell) {
-                        Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan barcode")
+                        Icon(Icons.Default.QrCodeScanner, contentDescription = str(R.string.scan_barcode))
                     }
                     IconButton(onClick = onOpenSalesHistory) {
-                        Icon(Icons.Default.History, contentDescription = "Sales history")
+                        Icon(Icons.Default.History, contentDescription = str(R.string.sales_history))
                     }
                     if (canManageProducts) {
                         IconButton(onClick = onOpenCategories) {
-                            Icon(Icons.Default.Sell, contentDescription = "Categories")
+                            Icon(Icons.Default.Sell, contentDescription = str(R.string.categories))
                         }
                     }
                     IconButton(onClick = onOpenQuotations) {
-                        Icon(Icons.Default.Description, contentDescription = "Saved quotations")
+                        Icon(Icons.Default.Description, contentDescription = str(R.string.saved_quotations))
                     }
                     IconButton(onClick = {
                         if (cartViewModel.exchange != null) {
-                            Toast.makeText(context, "Finish or cancel the exchange first", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, str(R.string.finish_exchange_first), Toast.LENGTH_SHORT).show()
                         } else {
                             cartViewModel.isQuotationMode = true
                             onOpenCart()
                         }
                     }) {
-                        Icon(Icons.Default.RequestQuote, contentDescription = "New quotation")
+                        Icon(Icons.Default.RequestQuote, contentDescription = str(R.string.new_quotation))
                     }
                 }
             )
@@ -105,7 +107,7 @@ fun ProductListScreen(
         floatingActionButton = {
             if (canManageProducts) {
                 FloatingActionButton(onClick = onAddProduct) {
-                    Icon(Icons.Default.Add, contentDescription = "Add product")
+                    Icon(Icons.Default.Add, contentDescription = str(R.string.add_product))
                 }
             }
         },
@@ -125,9 +127,9 @@ fun ProductListScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 if (cartViewModel.isQuotationMode)
-                                    "${cartViewModel.itemCount.toInt()} item(s) in quotation"
+                                    str(R.string.items_in_quotation, cartViewModel.itemCount.toInt())
                                 else
-                                    "${cartViewModel.itemCount.toInt()} item(s) in cart",
+                                    str(R.string.items_in_cart, cartViewModel.itemCount.toInt()),
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -144,7 +146,7 @@ fun ProductListScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
-                placeholder = { Text("Search product, SKU or barcode") },
+                placeholder = { Text(str(R.string.search_product)) },
                 singleLine = true
             )
             if (categories.isNotEmpty()) {
@@ -158,9 +160,9 @@ fun ProductListScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         when {
-                            allProducts.isNotEmpty() -> "No products match your search."
-                            canManageProducts -> "No products yet. Tap + to add your first product."
-                            else -> "No products yet. Ask an admin to add them."
+                            allProducts.isNotEmpty() -> str(R.string.no_products_match)
+                            canManageProducts -> str(R.string.no_products_add)
+                            else -> str(R.string.no_products_ask)
                         }
                     )
                 }
@@ -177,7 +179,7 @@ fun ProductListScreen(
                             onClick = { cartViewModel.addProduct(product) },
                             onLongClick = {
                                 if (canManageProducts) onEditProduct(product.id)
-                                else Toast.makeText(context, "Editing products needs admin permission", Toast.LENGTH_SHORT).show()
+                                else Toast.makeText(context, str(R.string.edit_needs_permission), Toast.LENGTH_SHORT).show()
                             }
                         )
                     }
@@ -198,7 +200,7 @@ private fun LazyRowCategoryChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text("All") })
+            FilterChip(selected = selected == null, onClick = { onSelect(null) }, label = { Text(str(R.string.all)) })
         }
         listItems(categories) { (id, name) ->
             FilterChip(selected = selected == id, onClick = { onSelect(id) }, label = { Text(name) })
@@ -237,7 +239,7 @@ private fun ProductTile(product: Product, onClick: () -> Unit, onLongClick: () -
                 Spacer(Modifier.height(4.dp))
                 val low = product.stockQty <= product.lowStockThreshold
                 Text(
-                    "Stock: ${product.stockQty} ${product.unit}",
+                    str(R.string.stock_qty, product.stockQty, product.unit),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                 )

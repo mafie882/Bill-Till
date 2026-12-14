@@ -1,5 +1,7 @@
 package com.openpos.app.ui.expenses
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,7 +27,7 @@ fun ExpensesTab(onAdd: () -> Unit, onEdit: (Long) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         if (expenses.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No expenses recorded yet. Tap + to add one.")
+                Text(str(R.string.no_expenses_tap))
             }
         } else {
             LazyColumn {
@@ -46,7 +48,7 @@ fun ExpensesTab(onAdd: () -> Unit, onEdit: (Long) -> Unit) {
             onClick = onAdd,
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Add expense")
+            Icon(Icons.Default.Add, contentDescription = str(R.string.add_expense))
         }
     }
 }

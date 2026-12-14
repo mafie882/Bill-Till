@@ -1,5 +1,9 @@
 package com.openpos.app.ui.sales
 
+import com.openpos.app.util.latinDigits
+import com.openpos.app.i18n.StoredText
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -44,7 +48,7 @@ private class ReturnBill(
         (item.quantity - (returnedBefore[item.id] ?: 0.0)).coerceAtLeast(0.0)
 }
 
-private fun typedNumber(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()
+private fun typedNumber(text: String): Double? = text.trim().latinDigits().replace(',', '.').toDoubleOrNull()
 
 /** A quantity as typed: every decimal it really has (1.255 kg), without float noise. */
 private fun quantityText(quantity: Double): String =
@@ -93,9 +97,9 @@ fun ReturnScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Return / Refund") },
+                title = { Text(str(R.string.return_refund_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 }
             )
         }
@@ -155,22 +159,22 @@ fun ReturnScreen(
 
         if (confirmFinish) {
             val back = b.items.filter { it.id in returning }.joinToString("\n") { item ->
-                val kept = if (item.id in b.tracked && notRestocked[item.id] == true) " (not back into stock)" else ""
+                val kept = if (item.id in b.tracked && notRestocked[item.id] == true) str(R.string.not_back_into_stock) else ""
                 "${quantityText(returning.getValue(item.id))} × ${item.productName}$kept"
             }
             val money = buildList {
-                if (split.dueCancelled > 0) add("Unpaid due reduced by ${Money.format(split.dueCancelled)}.")
+                if (split.dueCancelled > 0) add(str(R.string.unpaid_due_reduced, Money.format(split.dueCancelled)))
                 add(
                     if (split.cashBack > 0) {
                         val by = paymentLabel(method, if (method == "Bank transfer") bank else null)
-                        "Give the customer ${Money.format(split.cashBack)} ($by)."
-                    } else "No money to give back."
+                        str(R.string.give_customer_back, Money.format(split.cashBack), by)
+                    } else str(R.string.no_money_back)
                 )
             }.joinToString("\n")
             AlertDialog(
                 onDismissRequest = { confirmFinish = false },
-                title = { Text("Finish this return?") },
-                text = { Text("Coming back:\n$back\n\n$money\n\nThis can't be undone.") },
+                title = { Text(str(R.string.finish_return_q)) },
+                text = { Text(str(R.string.finish_return_body, back, money)) },
                 confirmButton = {
                     TextButton(
                         enabled = ready,
@@ -188,28 +192,28 @@ fun ReturnScreen(
                                     onBack()
                                 } else {
                                     saving = false
-                                    error = "This bill has changed. Go back and open the return again."
+                                    error = str(R.string.return_bill_changed)
                                 }
                             }
                         }
-                    ) { Text("Finish return") }
+                    ) { Text(str(R.string.finish_return)) }
                 },
-                dismissButton = { TextButton(onClick = { confirmFinish = false }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { confirmFinish = false }) { Text(str(R.string.cancel)) } }
             )
         }
 
         if (confirmClearCart) {
             AlertDialog(
                 onDismissRequest = { confirmClearCart = false },
-                title = { Text("Clear the cart?") },
-                text = { Text("The cart already has items in it. They will be removed so the exchange can start empty.") },
+                title = { Text(str(R.string.clear_cart_q)) },
+                text = { Text(str(R.string.clear_cart_exchange)) },
                 confirmButton = {
                     TextButton(onClick = {
                         confirmClearCart = false
                         startExchange()
-                    }) { Text("Clear and continue") }
+                    }) { Text(str(R.string.clear_and_continue)) }
                 },
-                dismissButton = { TextButton(onClick = { confirmClearCart = false }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { confirmClearCart = false }) { Text(str(R.string.cancel)) } }
             )
         }
 
@@ -222,9 +226,9 @@ fun ReturnScreen(
             Text(sale.invoiceNo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
                 listOfNotNull(
-                    "Total ${Money.format(sale.total)}",
+                    str(R.string.total_amount, Money.format(sale.total)),
                     sale.customerName?.takeIf { it.isNotBlank() },
-                    if (sale.dueAmount > 0) "Due ${Money.format(sale.dueAmount)}" else null
+                    if (sale.dueAmount > 0) str(R.string.due_amount_short, Money.format(sale.dueAmount)) else null
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall
             )
@@ -236,10 +240,10 @@ fun ReturnScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("What is coming back?", fontWeight = FontWeight.Bold)
+                Text(str(R.string.what_coming_back), fontWeight = FontWeight.Bold)
                 TextButton(onClick = {
                     b.items.forEach { if (b.remaining(it) > 0) quantities[it.id] = quantityText(b.remaining(it)) }
-                }) { Text("Everything") }
+                }) { Text(str(R.string.everything)) }
             }
             b.items.filter { b.remaining(it) > ReturnMath.QTY_EPSILON }.forEach { item ->
                 val remaining = b.remaining(item)
@@ -250,7 +254,7 @@ fun ReturnScreen(
                     Column(Modifier.weight(1f)) {
                         Text(item.productName)
                         Text(
-                            "Up to ${quantityText(remaining)} ${item.unit} × ${Money.format(item.unitPrice)}",
+                            str(R.string.up_to_line, quantityText(remaining), item.unit, Money.format(item.unitPrice)),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (tooMany) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -277,27 +281,27 @@ fun ReturnScreen(
                             checked = notRestocked[item.id] != true,
                             onCheckedChange = { notRestocked[item.id] = !it }
                         )
-                        Text("Put back into stock (untick if damaged)", style = MaterialTheme.typography.bodySmall)
+                        Text(str(R.string.put_back_stock), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
 
             // ---- 2. How much is given back ----
             Spacer(Modifier.height(16.dp))
-            Text("How much is refunded?", fontWeight = FontWeight.Bold)
+            Text(str(R.string.how_much_refunded), fontWeight = FontWeight.Bold)
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(selected = type == RefundType.FULL, onClick = { type = RefundType.FULL }, label = { Text("Full") })
-                FilterChip(selected = type == RefundType.PARTIAL, onClick = { type = RefundType.PARTIAL }, label = { Text("Partial amount") })
-                FilterChip(selected = type == RefundType.DEDUCT_PERCENT, onClick = { type = RefundType.DEDUCT_PERCENT }, label = { Text("Deduct %") })
+                FilterChip(selected = type == RefundType.FULL, onClick = { type = RefundType.FULL }, label = { Text(str(R.string.refund_full)) })
+                FilterChip(selected = type == RefundType.PARTIAL, onClick = { type = RefundType.PARTIAL }, label = { Text(str(R.string.refund_partial)) })
+                FilterChip(selected = type == RefundType.DEDUCT_PERCENT, onClick = { type = RefundType.DEDUCT_PERCENT }, label = { Text(str(R.string.refund_deduct)) })
             }
             if (type == RefundType.PARTIAL) {
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },
-                    label = { Text("Amount to refund (up to ${Money.format(value)})") },
+                    label = { Text(str(R.string.amount_to_refund, Money.format(value))) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     isError = amountText.isNotBlank() && !typedOk,
@@ -308,7 +312,7 @@ fun ReturnScreen(
                 OutlinedTextField(
                     value = percentText,
                     onValueChange = { percentText = it },
-                    label = { Text("Percent to deduct (0–100)") },
+                    label = { Text(str(R.string.percent_to_deduct)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     isError = percentText.isNotBlank() && !typedOk,
@@ -318,18 +322,18 @@ fun ReturnScreen(
             if (charges > 0) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = includeCharges, onCheckedChange = { includeCharges = it })
-                    Text("Also refund the extra charges (${Money.format(charges)} on this bill)")
+                    Text(str(R.string.refund_charges_too, Money.format(charges)))
                 }
             }
 
             Spacer(Modifier.height(8.dp))
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
-                    SummaryRow("Paid for what's coming back", value)
-                    if (typedOk && value - credit > 0.004) SummaryRow("Deducted", -(value - credit))
-                    SummaryRow("Refund", credit, bold = true)
-                    if (split.dueCancelled > 0) SummaryRow("Goes to the unpaid due", -split.dueCancelled)
-                    if (split.dueCancelled > 0) SummaryRow("Left for the customer", split.cashBack, bold = true)
+                    SummaryRow(str(R.string.paid_for_returned), value)
+                    if (typedOk && value - credit > 0.004) SummaryRow(str(R.string.deducted), -(value - credit))
+                    SummaryRow(str(R.string.refund), credit, bold = true)
+                    if (split.dueCancelled > 0) SummaryRow(str(R.string.goes_to_due), -split.dueCancelled)
+                    if (split.dueCancelled > 0) SummaryRow(str(R.string.left_for_customer), split.cashBack, bold = true)
                 }
             }
 
@@ -337,20 +341,20 @@ fun ReturnScreen(
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
-                label = { Text("Reason (optional)") },
+                label = { Text(str(R.string.reason_optional)) },
                 modifier = Modifier.fillMaxWidth()
             )
 
             // ---- 3. Finish, or sell something else ----
             if (split.cashBack > 0) {
                 Spacer(Modifier.height(16.dp))
-                Text("If you finish now, give the money back by", fontWeight = FontWeight.Bold)
+                Text(str(R.string.give_back_by_if_finish), fontWeight = FontWeight.Bold)
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     paymentMethods.forEach {
-                        FilterChip(selected = method == it, onClick = { chosenMethod = it }, label = { Text(it) })
+                        FilterChip(selected = method == it, onClick = { chosenMethod = it }, label = { Text(StoredText.paymentMethod(it)) })
                     }
                 }
                 if (method == "Bank transfer") {
@@ -365,7 +369,7 @@ fun ReturnScreen(
                     OutlinedTextField(
                         value = bank,
                         onValueChange = { chosenBank = it },
-                        label = { Text("Bank name") },
+                        label = { Text(str(R.string.bank_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -378,7 +382,7 @@ fun ReturnScreen(
             }
             Spacer(Modifier.height(20.dp))
             Button(onClick = { confirmFinish = true }, enabled = ready, modifier = Modifier.fillMaxWidth()) {
-                Text("Finish return")
+                Text(str(R.string.finish_return))
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
@@ -387,10 +391,9 @@ fun ReturnScreen(
                 },
                 enabled = ready,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Customer wants something else (exchange)") }
+            ) { Text(str(R.string.wants_exchange)) }
             Text(
-                "Exchange: add the new items and check out as usual. The refund is taken off the new bill. " +
-                    "Nothing is saved, and stock doesn't change, until you complete it.",
+                str(R.string.exchange_explain),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
