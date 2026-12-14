@@ -1,5 +1,7 @@
 package com.openpos.app.util
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -23,7 +25,7 @@ fun rememberBarcodeScanner(onResult: (String?) -> Unit): () -> Unit {
         {
             val options = ScanOptions().apply {
                 setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
-                setPrompt("Scan a barcode")
+                setPrompt(str(R.string.scan_a_barcode))
                 setBeepEnabled(true)
                 setOrientationLocked(false)
                 setCaptureActivity(com.journeyapps.barcodescanner.CaptureActivity::class.java)

@@ -1,5 +1,7 @@
 package com.openpos.app.data.outlets
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import android.content.Context
 import com.google.gson.Gson
 import java.io.ByteArrayOutputStream
@@ -46,30 +48,30 @@ object OutletStore {
         val bytes = try {
             readLimited(input)
         } catch (e: IOException) {
-            return ImportResult(false, "$label: couldn't be read (${e.message ?: "read error"}).")
-        } ?: return ImportResult(false, "$label: too big to be an OpenPOS day file.")
+            return ImportResult(false, str(R.string.import_read_error, label, e.message ?: "read error"))
+        } ?: return ImportResult(false, str(R.string.import_too_big, label))
 
         val file = parse(bytes)
         val code = file?.shopCode.orEmpty()
         val day = file?.day.orEmpty()
         when {
             file == null || file.kind != OutletDays.KIND ->
-                return ImportResult(false, "$label: not an OpenPOS day file.")
+                return ImportResult(false, str(R.string.import_not_day_file, label))
             (file.formatVersion ?: 0) < 1 || (file.formatVersion ?: 0) > OutletDays.FORMAT_VERSION ->
-                return ImportResult(false, "$label: made by a newer version of the app. Update OpenPOS here first.")
+                return ImportResult(false, str(R.string.import_newer_version, label))
             !CODE.matches(code) ->
-                return ImportResult(false, "$label: the file has no valid shop code.")
+                return ImportResult(false, str(R.string.import_no_code, label))
             !OutletDays.isValid(day) ->
-                return ImportResult(false, "$label: the file has no valid day.")
+                return ImportResult(false, str(R.string.import_no_day, label))
             code == ownCode ->
-                return ImportResult(false, "$label: this file is from this phone's own shop ($code).")
+                return ImportResult(false, str(R.string.import_own_shop, label, code))
         }
 
         val target = fileFor(context, code, day)
         val existing = if (target.isFile) load(context, code, day) else null
-        val summary = "$code $day (${file!!.sales.orEmpty().size} bills)"
+        val summary = str(R.string.import_summary, code, day, file!!.sales.orEmpty().size)
         if (existing != null && (existing.exportedAt ?: 0L) > (file.exportedAt ?: 0L)) {
-            return ImportResult(true, "$label: kept the newer copy you already have of $summary.")
+            return ImportResult(true, str(R.string.import_kept_newer, label, summary))
         }
 
         return try {
@@ -81,9 +83,9 @@ object OutletStore {
                 temp.copyTo(target, overwrite = true)
                 temp.delete()
             }
-            ImportResult(true, if (existing == null) "$label: added $summary." else "$label: updated $summary.")
+            ImportResult(true, if (existing == null) str(R.string.import_added, label, summary) else str(R.string.import_updated, label, summary))
         } catch (e: IOException) {
-            ImportResult(false, "$label: couldn't be saved (${e.message ?: "write error"}).")
+            ImportResult(false, str(R.string.import_save_error, label, e.message ?: "write error"))
         }
     }
 

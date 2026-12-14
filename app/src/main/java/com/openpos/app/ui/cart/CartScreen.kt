@@ -1,5 +1,8 @@
 package com.openpos.app.ui.cart
 
+import com.openpos.app.util.toAmountOrNull
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,20 +46,20 @@ fun CartScreen(
         var label by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showHoldDialog = false },
-            title = { Text("Hold this order") },
+            title = { Text(str(R.string.hold_order_title)) },
             text = {
                 Column {
                     OutlinedTextField(
                         value = label,
                         onValueChange = { label = it },
-                        label = { Text("Label (e.g. \"Table 4\")") },
+                        label = { Text(str(R.string.hold_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(10.dp))
                     CustomerNameField(
                         cartViewModel = cartViewModel,
-                        label = "Customer (optional)",
+                        label = str(R.string.customer_optional),
                         modifier = Modifier.fillMaxWidth(),
                         onPicked = { if (label.isBlank()) label = it.name }
                     )
@@ -66,10 +69,10 @@ fun CartScreen(
                 TextButton(onClick = {
                     showHoldDialog = false
                     cartViewModel.holdCurrentOrder(label, onDone = onBack)
-                }) { Text("Hold") }
+                }) { Text(str(R.string.hold)) }
             },
             dismissButton = {
-                TextButton(onClick = { showHoldDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showHoldDialog = false }) { Text(str(R.string.cancel)) }
             }
         )
     }
@@ -80,25 +83,25 @@ fun CartScreen(
             var text by remember(index) { mutableStateOf(line.quantity.trimZeros()) }
             AlertDialog(
                 onDismissRequest = { editingQtyIndex = null },
-                title = { Text("Quantity") },
+                title = { Text(str(R.string.quantity)) },
                 text = {
                     OutlinedTextField(
                         value = text,
                         onValueChange = { text = it },
-                        label = { Text("Quantity (${line.unit})") },
+                        label = { Text(str(R.string.quantity_unit, line.unit)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true
                     )
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        val qty = text.toDoubleOrNull()
+                        val qty = text.toAmountOrNull()
                         if (qty != null && qty > 0) cartViewModel.setQuantity(index, qty)
                         editingQtyIndex = null
-                    }) { Text("Set") }
+                    }) { Text(str(R.string.set)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { editingQtyIndex = null }) { Text("Cancel") }
+                    TextButton(onClick = { editingQtyIndex = null }) { Text(str(R.string.cancel)) }
                 }
             )
         }
@@ -109,19 +112,19 @@ fun CartScreen(
         var draft by remember { mutableStateOf(cartViewModel.note) }
         AlertDialog(
             onDismissRequest = { showBillNote = false },
-            title = { Text("Additional information") },
+            title = { Text(str(R.string.additional_info)) },
             text = {
                 Column {
                     Text(
-                        if (cartViewModel.isQuotationMode) "Printed on the quotation."
-                        else "Printed on the bill.",
+                        if (cartViewModel.isQuotationMode) str(R.string.printed_on_quotation)
+                        else str(R.string.printed_on_bill),
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = draft,
                         onValueChange = { draft = it },
-                        placeholder = { Text("Warranty, delivery address, serial number, …") },
+                        placeholder = { Text(str(R.string.additional_info_hint)) },
                         minLines = 3,
                         maxLines = 6,
                         modifier = Modifier.fillMaxWidth()
@@ -132,9 +135,9 @@ fun CartScreen(
                 TextButton(onClick = {
                     cartViewModel.note = draft.trim()
                     showBillNote = false
-                }) { Text("Save") }
+                }) { Text(str(R.string.save)) }
             },
-            dismissButton = { TextButton(onClick = { showBillNote = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showBillNote = false }) { Text(str(R.string.cancel)) } }
         )
     }
 
@@ -146,20 +149,20 @@ fun CartScreen(
             var costText by remember(index) { mutableStateOf(line.sourcedCost?.trimZeros() ?: "") }
             AlertDialog(
                 onDismissRequest = { editingNoteIndex = null },
-                title = { Text("Description for ${line.name}") },
+                title = { Text(str(R.string.description_for, line.name)) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         OutlinedTextField(
                             value = text,
                             onValueChange = { text = it },
-                            label = { Text("Shown on the printed/shared receipt") },
+                            label = { Text(str(R.string.shown_on_receipt)) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(
                             value = sourcedFrom,
                             onValueChange = { sourcedFrom = it },
-                            label = { Text("Sourced from another shop? (optional)") },
+                            label = { Text(str(R.string.sourced_from_q)) },
                             modifier = Modifier.fillMaxWidth()
                         )
                         if (sourcedFrom.isNotBlank()) {
@@ -167,16 +170,14 @@ fun CartScreen(
                             OutlinedTextField(
                                 value = costText,
                                 onValueChange = { costText = it },
-                                label = { Text("Amount we owe them for it (optional)") },
+                                label = { Text(str(R.string.amount_we_owe_optional)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
                         Text(
-                            "Fill this in if our stock ran out and this item came from a " +
-                                "nearby shop instead. It is never printed. After the sale it is listed " +
-                                "under Money → Borrow → Items from outside.",
+                            str(R.string.sourced_explain_new),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -184,12 +185,12 @@ fun CartScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         cartViewModel.setLineNote(index, text)
-                        cartViewModel.setLineSourcedFrom(index, sourcedFrom, costText.toDoubleOrNull())
+                        cartViewModel.setLineSourcedFrom(index, sourcedFrom, costText.toAmountOrNull())
                         editingNoteIndex = null
-                    }) { Text("Save") }
+                    }) { Text(str(R.string.save)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { editingNoteIndex = null }) { Text("Cancel") }
+                    TextButton(onClick = { editingNoteIndex = null }) { Text(str(R.string.cancel)) }
                 }
             )
         }
@@ -210,22 +211,22 @@ fun CartScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (quotationMode) "New quotation" else "Cart") },
+                title = { Text(if (quotationMode) str(R.string.new_quotation) else str(R.string.cart)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 },
                 actions = {
                     if (!quotationMode) {
                         IconButton(onClick = onOpenHeldOrders) {
-                            Icon(Icons.Default.PauseCircle, contentDescription = "Held orders")
+                            Icon(Icons.Default.PauseCircle, contentDescription = str(R.string.held_orders))
                         }
                     }
                     if (lines.isNotEmpty()) {
                         // A held order couldn't remember the return, so no holding mid-exchange.
                         if (!quotationMode && cartViewModel.exchange == null) {
-                            TextButton(onClick = { showHoldDialog = true }) { Text("Hold") }
+                            TextButton(onClick = { showHoldDialog = true }) { Text(str(R.string.hold)) }
                         }
-                        TextButton(onClick = { cartViewModel.clearCart() }) { Text("Clear") }
+                        TextButton(onClick = { cartViewModel.clearCart() }) { Text(str(R.string.clear)) }
                     }
                 }
             )
@@ -234,20 +235,20 @@ fun CartScreen(
             if (lines.isNotEmpty()) {
                 Surface(tonalElevation = 4.dp) {
                     Column(Modifier.padding(16.dp)) {
-                        TotalsRow("Subtotal", cartViewModel.subTotal)
-                        TotalsRow("Tax", cartViewModel.taxTotal)
-                        TotalsRow("Discount", -cartViewModel.orderDiscount)
+                        TotalsRow(str(R.string.subtotal), cartViewModel.subTotal)
+                        TotalsRow(str(R.string.tax), cartViewModel.taxTotal)
+                        TotalsRow(str(R.string.discount), -cartViewModel.orderDiscount)
                         if (cartViewModel.extraCharges.isNotEmpty()) {
-                            TotalsRow("Extra charges", cartViewModel.extraChargesTotal)
+                            TotalsRow(str(R.string.extra_charges), cartViewModel.extraChargesTotal)
                         }
                         HorizontalDivider(Modifier.padding(vertical = 6.dp))
-                        TotalsRow("Total", cartViewModel.rawTotal, bold = true)
+                        TotalsRow(str(R.string.total), cartViewModel.rawTotal, bold = true)
                         cartViewModel.exchange?.let { exchange ->
                             val total = cartViewModel.grandTotal
-                            TotalsRow("Returned (${exchange.invoiceNo})", -exchange.available)
+                            TotalsRow(str(R.string.returned_from, exchange.invoiceNo), -exchange.available)
                             val giveBack = exchange.giveBack(total)
-                            if (giveBack > 0) TotalsRow("To give back", giveBack, bold = true)
-                            else TotalsRow("To pay", exchange.toPay(total), bold = true)
+                            if (giveBack > 0) TotalsRow(str(R.string.to_give_back), giveBack, bold = true)
+                            else TotalsRow(str(R.string.to_pay), exchange.toPay(total), bold = true)
                         }
                         Spacer(Modifier.height(12.dp))
                         if (quotationMode) {
@@ -255,11 +256,11 @@ fun CartScreen(
                                 onClick = { cartViewModel.saveAsQuotation(onDone = onBack) },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Save quotation")
+                                Text(str(R.string.save_quotation))
                             }
                         } else {
                             Button(onClick = onCheckout, modifier = Modifier.fillMaxWidth()) {
-                                Text("Proceed to checkout")
+                                Text(str(R.string.proceed_checkout))
                             }
                         }
                     }
@@ -269,7 +270,7 @@ fun CartScreen(
     ) { padding ->
         if (lines.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("Cart is empty. Go back and tap a product to add it.")
+                Text(str(R.string.cart_empty_hint))
             }
         } else {
             LazyColumn(Modifier.padding(padding)) {
@@ -277,7 +278,7 @@ fun CartScreen(
                     item {
                         CustomerNameField(
                             cartViewModel = cartViewModel,
-                            label = "Quotation for (optional)",
+                            label = str(R.string.quotation_for_optional),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -309,7 +310,7 @@ fun CartScreen(
                                     IconButton(onClick = { editingNoteIndex = index }) {
                                         Icon(
                                             Icons.Default.EditNote,
-                                            contentDescription = "Add description",
+                                            contentDescription = str(R.string.add_description),
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -322,9 +323,9 @@ fun CartScreen(
                                     )
                                 }
                                 line.sourcedFromShop?.let { shop ->
-                                    val owe = line.sourcedCost?.let { " · we owe ${Money.format(it)}" } ?: ""
+                                    val owe = line.sourcedCost?.let { str(R.string.we_owe_suffix, Money.format(it)) } ?: ""
                                     Text(
-                                        "From outside: $shop$owe (not printed)",
+                                        str(R.string.from_outside_line, shop, owe),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.tertiary
                                     )
@@ -335,7 +336,7 @@ fun CartScreen(
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(Money.format(line.total), fontWeight = FontWeight.Bold)
                                 IconButton(onClick = { cartViewModel.removeLine(index) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Remove")
+                                    Icon(Icons.Default.Delete, contentDescription = str(R.string.remove))
                                 }
                             }
                         }
@@ -345,7 +346,7 @@ fun CartScreen(
 
                 item {
                     Column(Modifier.padding(16.dp)) {
-                        Text("Extra charges", style = MaterialTheme.typography.titleSmall)
+                        Text(str(R.string.extra_charges), style = MaterialTheme.typography.titleSmall)
                         cartViewModel.extraCharges.forEachIndexed { i, charge ->
                             Row(
                                 Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -361,17 +362,17 @@ fun CartScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(Money.format(charge.resolve(cartViewModel.subTotal)))
                                     IconButton(onClick = { cartViewModel.removeExtraCharge(i) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Remove charge")
+                                        Icon(Icons.Default.Delete, contentDescription = str(R.string.remove_charge))
                                     }
                                 }
                             }
                         }
                         TextButton(onClick = { showAddCharge = true }) {
-                            Text("+ Add charge (labour, delivery, VAT, …)")
+                            Text(str(R.string.add_charge_button))
                         }
                         if (cartViewModel.note.isBlank()) {
                             TextButton(onClick = { showBillNote = true }) {
-                                Text("+ Add additional information")
+                                Text(str(R.string.add_additional_info))
                             }
                         } else {
                             Column(
@@ -380,7 +381,7 @@ fun CartScreen(
                                     .clickable { showBillNote = true }
                                     .padding(vertical = 8.dp)
                             ) {
-                                Text("Additional information (tap to edit)", style = MaterialTheme.typography.titleSmall)
+                                Text(str(R.string.additional_info_edit), style = MaterialTheme.typography.titleSmall)
                                 Text(cartViewModel.note, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
@@ -402,23 +403,23 @@ private fun AddChargeDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add extra charge") },
+        title = { Text(str(R.string.add_extra_charge)) },
         text = {
             Column {
                 OutlinedTextField(
                     label, { label = it },
-                    label = { Text("Label (e.g. \"Labour\", \"Delivery\")") },
+                    label = { Text(str(R.string.charge_label_hint)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = type == ChargeType.FIXED, onClick = { type = ChargeType.FIXED }, label = { Text("Fixed amount") })
-                    FilterChip(selected = type == ChargeType.PERCENT, onClick = { type = ChargeType.PERCENT }, label = { Text("% of subtotal") })
+                    FilterChip(selected = type == ChargeType.FIXED, onClick = { type = ChargeType.FIXED }, label = { Text(str(R.string.amount_fixed)) })
+                    FilterChip(selected = type == ChargeType.PERCENT, onClick = { type = ChargeType.PERCENT }, label = { Text(str(R.string.percent_of_subtotal)) })
                 }
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value, { value = it },
-                    label = { Text(if (type == ChargeType.PERCENT) "Percent" else "Amount") },
+                    label = { Text(if (type == ChargeType.PERCENT) str(R.string.percent) else str(R.string.amount)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -426,14 +427,14 @@ private fun AddChargeDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = label.isNotBlank() && (value.toDoubleOrNull() ?: 0.0) > 0,
+                enabled = label.isNotBlank() && (value.toAmountOrNull() ?: 0.0) > 0,
                 onClick = {
-                    onAdd(ChargeLine(label.trim(), type, value.toDoubleOrNull() ?: 0.0))
+                    onAdd(ChargeLine(label.trim(), type, value.toAmountOrNull() ?: 0.0))
                 }
-            ) { Text("Add") }
+            ) { Text(str(R.string.add)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) }
         }
     )
 }

@@ -1,5 +1,7 @@
 package com.openpos.app.ui.customers
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,15 +57,15 @@ fun CustomerListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Customers") },
+                title = { Text(str(R.string.customers)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 }
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Add customer")
+                Icon(Icons.Default.Add, contentDescription = str(R.string.add_customer))
             }
         }
     ) { padding ->
@@ -72,7 +74,7 @@ fun CustomerListScreen(
                 OutlinedTextField(
                     value = searchText,
                     onValueChange = { searchText = it },
-                    label = { Text("Search by name, phone or email") },
+                    label = { Text(str(R.string.search_name_phone_email)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 4.dp)
@@ -80,11 +82,11 @@ fun CustomerListScreen(
             }
             if (customers.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No customers yet. Tap + to add one.")
+                    Text(str(R.string.no_customers_yet))
                 }
             } else if (filteredCustomers.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No customers match \"$searchText\".")
+                    Text(str(R.string.no_customers_match_search, searchText))
                 }
             } else {
                 LazyColumn(Modifier.weight(1f)) {
@@ -97,7 +99,7 @@ fun CustomerListScreen(
                             },
                             trailingContent = {
                                 IconButton(onClick = { vm.deleteCustomer(customer) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete")
+                                    Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
                                 }
                             },
                             modifier = Modifier.clickable { onOpenCustomer(customer.id) }
@@ -123,16 +125,16 @@ fun CustomerEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "New customer" else "Edit customer") },
+        title = { Text(if (initial == null) str(R.string.new_customer) else str(R.string.edit_customer)) },
         text = {
             Column {
-                OutlinedTextField(name, { name = it }, label = { Text("Name*") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text(str(R.string.name_required)) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(phone, { phone = it }, label = { Text(str(R.string.phone)) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(email, { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(email, { email = it }, label = { Text(str(R.string.email)) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(note, { note = it }, label = { Text("Note") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(note, { note = it }, label = { Text(str(R.string.note)) }, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
@@ -148,10 +150,10 @@ fun CustomerEditDialog(
                         )
                     )
                 }
-            ) { Text("Save") }
+            ) { Text(str(R.string.save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) }
         }
     )
 }

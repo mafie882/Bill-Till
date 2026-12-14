@@ -1,5 +1,7 @@
 package com.openpos.app.receipt
 
+import com.openpos.app.i18n.docStr
+import com.openpos.app.R
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -70,7 +72,7 @@ class BillData(
             fun clean(s: String?) = s.orEmpty().replace("||", "|")
             fun shown(on: Boolean, s: String?) = if (on) clean(s) else ""
 
-            val method = clean(paymentLabel(sale.paymentMethod, sale.bankName))
+            val method = clean(paymentLabel(sale.paymentMethod, sale.bankName, onBill = true))
             val showNotes = SettingsPrefs.showItemNotesOnBill(context)
             val shopName = clean(SettingsPrefs.businessName(context)).ifBlank { "OpenPOS" }
 
@@ -78,23 +80,24 @@ class BillData(
             val atSale = sale.moneyAtSale(duePayments)
             val showAtSale = atSale > 0.009 || exchanged <= 0
             val payments = buildList {
-                if (exchanged > 0) add("Exchange credit (${clean(sale.exchangeForInvoice)})||${Money.format(exchanged)}")
+                if (exchanged > 0) add(docStr(R.string.doc_exchange_credit, clean(sale.exchangeForInvoice)) + "||" + Money.format(exchanged))
                 if (duePayments.isEmpty()) {
-                    if (showAtSale) add("Paid ($method)||${Money.format(atSale)}")
+                    if (showAtSale) add(docStr(R.string.paid_method, method) + "||" + Money.format(atSale))
                 } else {
-                    if (showAtSale) add("Paid at sale ($method)||${Money.format(atSale)}")
-                    add("Due payments received:")
+                    if (showAtSale) add(docStr(R.string.paid_at_sale, method) + "||" + Money.format(atSale))
+                    add(docStr(R.string.due_payments_received) + ":")
                     duePayments.forEach { p ->
-                        add("  ${DateFmt.day(p.createdAt)}||${Money.format(p.amount)}")
+                        add("  ${DateFmt.billDay(p.createdAt)}||${Money.format(p.amount)}")
                         val by = listOfNotNull(
-                            paymentLabel(p.paymentMethod, p.bankName), p.receiptNo, p.staffName?.let { "by $it" }
+                            paymentLabel(p.paymentMethod, p.bankName, onBill = true), p.receiptNo,
+                            p.staffName?.let { docStr(R.string.received_by_name, it) }
                         )
                         add("    " + clean(by.joinToString(" ")))
                     }
-                    add("Total paid||${Money.format(sale.amountPaid)}")
+                    add(docStr(R.string.total_paid) + "||" + Money.format(sale.amountPaid))
                 }
                 if (sale.dueClearedByReturns() > 0) {
-                    add("Due cleared by return||-${Money.format(sale.dueClearedByReturns())}")
+                    add(docStr(R.string.due_cleared_return) + "||-" + Money.format(sale.dueClearedByReturns()))
                 }
             }.joinToString("\n")
 
@@ -103,11 +106,11 @@ class BillData(
                 "address" to shown(SettingsPrefs.showBusinessAddressOnBill(context), SettingsPrefs.businessAddress(context)),
                 "phone" to shown(SettingsPrefs.showBusinessPhoneOnBill(context), SettingsPrefs.businessPhone(context)),
                 "invoice_no" to sale.invoiceNo,
-                "date" to DateFmt.full(sale.createdAt),
+                "date" to DateFmt.billFull(sale.createdAt),
                 "customer_name" to shown(SettingsPrefs.showCustomerNameOnBill(context), sale.customerName),
                 "staff_name" to shown(SettingsPrefs.showStaffNameOnBill(context), sale.staffName),
                 "grand_total" to Money.format(sale.total),
-                "total_in_words" to shown(SettingsPrefs.showAmountInWordsOnBill(context), NumberToWords.amountInWords(sale.total)),
+                "total_in_words" to shown(SettingsPrefs.showAmountInWordsOnBill(context), NumberToWords.amountInWords(sale.total, onBill = true)),
                 "paid_amount" to Money.format(sale.amountPaid),
                 "due_amount" to if (sale.isPaid) "" else Money.format(sale.dueAmount),
                 "qr_payload" to qrPayload(shopName, sale),
@@ -115,18 +118,18 @@ class BillData(
                 "payment_method" to method,
                 "change" to if (sale.changeDue > 0) Money.format(sale.changeDue) else "",
                 "refunded" to if (sale.refundedAmount > 0) "-" + Money.format(sale.refundedAmount) else "",
-                "payment_status" to if (sale.isPaid) sale.settledLabel() else "",
+                "payment_status" to if (sale.isPaid) sale.settledLabel(onBill = true) else "",
                 "footer" to clean(SettingsPrefs.footerMessage(context))
             )
 
             val summary = buildList {
-                add("Subtotal" to Money.format(sale.subTotal))
-                if (sale.discountAmount > 0) add("Discount" to "-" + Money.format(sale.discountAmount))
-                add("Tax" to Money.format(sale.taxAmount))
+                add(docStr(R.string.subtotal) to Money.format(sale.subTotal))
+                if (sale.discountAmount > 0) add(docStr(R.string.discount) to "-" + Money.format(sale.discountAmount))
+                add(docStr(R.string.tax) to Money.format(sale.taxAmount))
                 ChargeCodec.decode(sale.extraChargesJson).forEach { add(clean(it.label) to Money.format(it.amount)) }
                 if (sale.roundOffAdjustment != 0.0) {
                     val sign = if (sale.roundOffAdjustment > 0) "+" else ""
-                    add("Round off" to sign + Money.format(sale.roundOffAdjustment))
+                    add(docStr(R.string.round_off) to sign + Money.format(sale.roundOffAdjustment))
                 }
             }
 
@@ -148,12 +151,12 @@ class BillData(
             Sale(
                 invoiceNo = "INV-000123-482", createdAt = System.currentTimeMillis(),
                 subTotal = 1250.0, discountAmount = 50.0, total = 1200.0, amountPaid = 1000.0,
-                dueAmount = 200.0, isPaid = false, customerName = "Sample Customer", staffName = "Staff",
-                note = "Additional information"
+                dueAmount = 200.0, isPaid = false, customerName = docStr(R.string.doc_sample_customer), staffName = docStr(R.string.doc_sample_staff),
+                note = docStr(R.string.additional_info)
             ),
             listOf(
-                SaleItem(saleId = 0, productId = null, productName = "Sample item", quantity = 2.0, unitPrice = 500.0, note = "Item note"),
-                SaleItem(saleId = 0, productId = null, productName = "Another item", quantity = 1.0, unitPrice = 250.0)
+                SaleItem(saleId = 0, productId = null, productName = docStr(R.string.doc_sample_item), quantity = 2.0, unitPrice = 500.0, note = docStr(R.string.doc_sample_item_note)),
+                SaleItem(saleId = 0, productId = null, productName = docStr(R.string.doc_sample_item_other), quantity = 1.0, unitPrice = 250.0)
             ),
             emptyList(),
             logo

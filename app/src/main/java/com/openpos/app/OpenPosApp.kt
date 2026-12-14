@@ -1,11 +1,13 @@
 package com.openpos.app
 
 import android.app.Application
+import android.content.res.Configuration
 import com.openpos.app.data.AppDatabase
 import com.openpos.app.data.BackupManager
 import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.data.ShopIdentity
 import com.openpos.app.data.repository.PosRepository
+import com.openpos.app.i18n.Lang
 import com.openpos.app.ui.theme.ThemeState
 import com.openpos.app.util.Money
 
@@ -20,6 +22,7 @@ class OpenPosApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Lang.init(this) // first: anything below may need text
         val db = AppDatabase.getInstance(this)
         repository = PosRepository(db)
         repository.invoicePrefix = { ShopIdentity.invoicePrefix(this) }
@@ -31,5 +34,10 @@ class OpenPosApp : Application() {
         // from the persisted setting here so it survives app restarts.
         ThemeState.mode = SettingsPrefs.themeMode(this)
         ThemeState.preset = SettingsPrefs.accentPreset(this)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        Lang.refresh() // the phone's language may have changed
     }
 }

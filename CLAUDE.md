@@ -157,6 +157,14 @@ on it.
   logs the difference as an `Adjustment` stock movement, behind the
   `ADJUST_STOCK` permission (separate from `RESTOCK`, since a lower count can
   hide missing stock).
+- English/Bangla: no user-visible text is written in Kotlin. Add it to both
+  `res/values/strings.xml` and `res/values-bn/strings.xml` and read it with
+  `str()` (screens) or `docStr()` (anything a customer is handed). Don't keep
+  their result in a top-level or `object` `val`, or it stays in the old
+  language. Stored values ("Cash", stock reasons, order status, roles) stay
+  English and are translated only on display (`i18n/StoredText.kt`). Don't
+  call `Locale.setDefault`: digits must stay 0-9. Read typed numbers with
+  `toAmountOrNull()`, which accepts Bangla digits.
 - Keep the README "Features" and "What's not included" sections in step with any
   feature change. The README's License section is the owner's own wording —
   leave it alone.

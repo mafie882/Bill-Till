@@ -1,5 +1,7 @@
 package com.openpos.app.ui.sales
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,25 +45,25 @@ fun SalesHistoryScreen(onOpenReceipt: (Long) -> Unit) {
         }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Sales history") }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(str(R.string.sales_history)) }) }) { padding ->
         Column(Modifier.padding(padding)) {
             if (sales.isNotEmpty()) {
                 HistorySearchBar(
                     state = search,
-                    placeholder = "Invoice no, customer, phone or date"
+                    placeholder = str(R.string.sales_search_hint)
                 )
             }
             when {
                 sales.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No sales yet.")
+                    Text(str(R.string.no_sales_yet))
                 }
                 shown.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No bills match your search.")
+                    Text(str(R.string.no_bills_match))
                 }
                 else -> {
                     if (!search.isEmpty) {
                         Text(
-                            "${shown.size} of ${sales.size} bills",
+                            str(R.string.bills_shown, shown.size, sales.size),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -81,8 +83,8 @@ fun SalesHistoryScreen(onOpenReceipt: (Long) -> Unit) {
                                         )
                                         if (who.isNotEmpty()) Text(who.joinToString(" · "))
                                         val extras = listOfNotNull(
-                                            sale.staffName?.let { "Sold by $it" },
-                                            if (!sale.isPaid) "Due: ${Money.format(sale.dueAmount)}" else null
+                                            sale.staffName?.let { str(R.string.sold_by, it) },
+                                            if (!sale.isPaid) str(R.string.due_amount_label, Money.format(sale.dueAmount)) else null
                                         )
                                         if (extras.isNotEmpty()) Text(extras.joinToString(" · "))
                                     }

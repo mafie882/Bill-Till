@@ -1,5 +1,8 @@
 package com.openpos.app.ui.cart
 
+import com.openpos.app.util.DateFmt
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,9 +26,6 @@ import com.openpos.app.ui.common.appViewModel
 import com.openpos.app.ui.common.openPosApp
 import com.openpos.app.util.Money
 import com.openpos.app.util.SearchUtil
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Orders parked mid-sale (e.g. to serve another customer) via the "Hold"
@@ -75,16 +75,16 @@ fun HeldOrdersScreen(
     pendingResume?.let { order ->
         AlertDialog(
             onDismissRequest = { pendingResume = null },
-            title = { Text("Replace current cart?") },
-            text = { Text("Your current cart isn't empty. Resuming \"${order.label}\" will replace it.") },
+            title = { Text(str(R.string.replace_cart_title)) },
+            text = { Text(str(R.string.replace_cart_text, order.label)) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingResume = null
                     cartViewModel.resumeHeldOrder(order, onDone = onResumed)
-                }) { Text("Replace") }
+                }) { Text(str(R.string.replace)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingResume = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingResume = null }) { Text(str(R.string.cancel)) }
             }
         )
     }
@@ -92,9 +92,9 @@ fun HeldOrdersScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Held orders") },
+                title = { Text(str(R.string.held_orders)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 }
             )
         }
@@ -103,20 +103,20 @@ fun HeldOrdersScreen(
             if (heldOrders.isNotEmpty()) {
                 HistorySearchBar(
                     state = search,
-                    placeholder = "Label, customer, phone, item or date"
+                    placeholder = str(R.string.held_search_hint)
                 )
             }
             when {
                 heldOrders.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No orders on hold. Park a cart with the Hold button from the Cart screen.")
+                    Text(str(R.string.no_held_orders))
                 }
                 shown.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No held orders match your search.")
+                    Text(str(R.string.no_held_match))
                 }
                 else -> {
                     if (!search.isEmpty) {
                         Text(
-                            "${shown.size} of ${heldOrders.size} held orders",
+                            str(R.string.held_shown, shown.size, heldOrders.size),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -130,7 +130,7 @@ fun HeldOrdersScreen(
                                 headlineContent = { Text(order.label, fontWeight = FontWeight.Medium) },
                                 supportingContent = {
                                     Column {
-                                        Text("${summary.lineCount} item(s) · ${formatTime(order.createdAt)}")
+                                        Text(str(R.string.held_line, summary.lineCount, DateFmt.short(order.createdAt)))
                                         val who = listOfNotNull(
                                             order.customerName?.takeIf { it.isNotBlank() },
                                             phone?.takeIf { it.isNotBlank() }
@@ -151,7 +151,7 @@ fun HeldOrdersScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(Money.format(summary.total), fontWeight = FontWeight.Bold)
                                         IconButton(onClick = { vm.delete(order) }) {
-                                            Icon(Icons.Default.Delete, contentDescription = "Discard")
+                                            Icon(Icons.Default.Delete, contentDescription = str(R.string.discard))
                                         }
                                     }
                                 },
@@ -186,6 +186,3 @@ private class HeldSummary(val lineCount: Int, val itemNames: List<String>, val t
         }
     }
 }
-
-private fun formatTime(epochMillis: Long): String =
-    SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(epochMillis))

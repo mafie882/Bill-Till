@@ -1,5 +1,9 @@
 package com.openpos.app.ui.products
 
+import com.openpos.app.util.latinDigits
+import com.openpos.app.util.toAmountOrNull
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -84,10 +88,10 @@ fun ProductEditScreen(
                         copyImage = { path -> ImageStore.duplicate(context, path) }
                     ) { newIds ->
                         if (newIds.size == 1) {
-                            Toast.makeText(context, "Copy created — edit it here", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, str(R.string.copy_created), Toast.LENGTH_SHORT).show()
                             onOpenProduct(newIds.first())
                         } else {
-                            Toast.makeText(context, "Created ${newIds.size} copies", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, str(R.string.copies_created, newIds.size), Toast.LENGTH_SHORT).show()
                             onDone()
                         }
                     }
@@ -121,22 +125,22 @@ fun ProductEditScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (productId == 0L) "New product" else "Edit product") },
+                title = { Text(if (productId == 0L) str(R.string.new_product) else str(R.string.edit_product)) },
                 navigationIcon = {
                     IconButton(onClick = onDone) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back))
                     }
                 },
                 actions = {
                     if (existing != null) {
                         IconButton(onClick = { showDuplicateDialog = true }) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Duplicate product")
+                            Icon(Icons.Default.ContentCopy, contentDescription = str(R.string.duplicate_product))
                         }
                         IconButton(onClick = {
                             existing?.let { vm.deleteProduct(it) }
                             onDone()
                         }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete")
+                            Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
                         }
                     }
                 }
@@ -176,7 +180,7 @@ fun ProductEditScreen(
                 ) {
                     Icon(
                         Icons.Default.PhotoCamera,
-                        contentDescription = "Change photo",
+                        contentDescription = str(R.string.change_photo),
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(16.dp)
                     )
@@ -184,19 +188,19 @@ fun ProductEditScreen(
             }
             Spacer(Modifier.height(16.dp))
 
-            OutlinedTextField(name, { name = it }, label = { Text("Product name*") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { name = it }, label = { Text(str(R.string.product_name)) }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
 
             val scanForBarcode = rememberBarcodeScanner { code ->
                 if (code != null) barcode = code
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(sku, { sku = it }, label = { Text("SKU") }, modifier = Modifier.weight(1f))
+                OutlinedTextField(sku, { sku = it }, label = { Text(str(R.string.sku)) }, modifier = Modifier.weight(1f))
                 OutlinedTextField(
-                    barcode, { barcode = it }, label = { Text("Barcode") },
+                    barcode, { barcode = it }, label = { Text(str(R.string.barcode)) },
                     trailingIcon = {
                         IconButton(onClick = scanForBarcode) {
-                            Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan barcode")
+                            Icon(Icons.Default.QrCodeScanner, contentDescription = str(R.string.scan_barcode))
                         }
                     },
                     modifier = Modifier.weight(1f)
@@ -206,19 +210,19 @@ fun ProductEditScreen(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
-                    sellPrice, { sellPrice = it }, label = { Text("Sell price*") },
+                    sellPrice, { sellPrice = it }, label = { Text(str(R.string.sell_price)) },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
-                    costPrice, { costPrice = it }, label = { Text("Cost price") },
+                    costPrice, { costPrice = it }, label = { Text(str(R.string.cost_price)) },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f)
                 )
             }
             Spacer(Modifier.height(10.dp))
 
-            Text("Unit of measurement", style = MaterialTheme.typography.labelLarge)
+            Text(str(R.string.unit_of_measure), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(6.dp))
             androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(commonUnits) { u ->
@@ -227,13 +231,13 @@ fun ProductEditScreen(
             }
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
-                unit, { unit = it }, label = { Text("Or type a custom unit") },
+                unit, { unit = it }, label = { Text(str(R.string.custom_unit)) },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))
 
             OutlinedTextField(
-                taxPercent, { taxPercent = it }, label = { Text("Tax %") },
+                taxPercent, { taxPercent = it }, label = { Text(str(R.string.tax_percent)) },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -242,19 +246,19 @@ fun ProductEditScreen(
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Switch(checked = trackStock, onCheckedChange = { trackStock = it })
                 Spacer(Modifier.width(8.dp))
-                Text("Track stock for this product")
+                Text(str(R.string.track_stock))
             }
 
             if (trackStock) {
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
-                        stockQty, { stockQty = it }, label = { Text("Stock on hand") },
+                        stockQty, { stockQty = it }, label = { Text(str(R.string.stock_on_hand)) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
-                        lowStockThreshold, { lowStockThreshold = it }, label = { Text("Low stock alert at") },
+                        lowStockThreshold, { lowStockThreshold = it }, label = { Text(str(R.string.low_stock_alert_at)) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
                     )
@@ -262,11 +266,11 @@ fun ProductEditScreen(
             }
 
             Spacer(Modifier.height(16.dp))
-            Text("Category", style = MaterialTheme.typography.labelLarge)
+            Text(str(R.string.category), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(6.dp))
             androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
-                    FilterChip(selected = categoryId == null, onClick = { categoryId = null }, label = { Text("None") })
+                    FilterChip(selected = categoryId == null, onClick = { categoryId = null }, label = { Text(str(R.string.none)) })
                 }
                 items(categories) { cat ->
                     FilterChip(selected = categoryId == cat.id, onClick = { categoryId = cat.id }, label = { Text(cat.name) })
@@ -282,12 +286,12 @@ fun ProductEditScreen(
                         sku = sku.trim().ifBlank { null },
                         barcode = barcode.trim().ifBlank { null },
                         categoryId = categoryId,
-                        sellPrice = sellPrice.toDoubleOrNull() ?: 0.0,
-                        costPrice = costPrice.toDoubleOrNull() ?: 0.0,
-                        taxPercent = taxPercent.toDoubleOrNull() ?: 0.0,
-                        stockQty = stockQty.toDoubleOrNull() ?: 0.0,
+                        sellPrice = sellPrice.toAmountOrNull() ?: 0.0,
+                        costPrice = costPrice.toAmountOrNull() ?: 0.0,
+                        taxPercent = taxPercent.toAmountOrNull() ?: 0.0,
+                        stockQty = stockQty.toAmountOrNull() ?: 0.0,
                         trackStock = trackStock,
-                        lowStockThreshold = lowStockThreshold.toDoubleOrNull() ?: 5.0,
+                        lowStockThreshold = lowStockThreshold.toAmountOrNull() ?: 5.0,
                         isActive = true,
                         imageUri = imageUri,
                         unit = unit.trim().ifBlank { "pcs" }
@@ -297,7 +301,7 @@ fun ProductEditScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Save product")
+                Text(str(R.string.save_product))
             }
         }
     }
@@ -316,20 +320,18 @@ private fun DuplicateProductDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Duplicate product") },
+        title = { Text(str(R.string.duplicate_product)) },
         text = {
             Column {
                 Text(
-                    "Makes copies of \"$productName\" with the same price, cost, tax, unit, " +
-                        "category and photo, so you don't have to type them again. SKU and barcode " +
-                        "are left empty on the copies, so scanning never finds two products.",
+                    str(R.string.duplicate_explain, productName),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = countText,
-                    onValueChange = { text -> countText = text.filter { c -> c.isDigit() }.take(3) },
-                    label = { Text("Number of copies (1–$MAX_PRODUCT_COPIES)") },
+                    onValueChange = { text -> countText = text.latinDigits().filter { c -> c.isDigit() }.take(3) },
+                    label = { Text(str(R.string.number_of_copies, MAX_PRODUCT_COPIES)) },
                     isError = countText.isNotEmpty() && !valid,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
@@ -339,12 +341,11 @@ private fun DuplicateProductDialog(
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Switch(checked = copyStock, onCheckedChange = { copyStock = it })
                     Spacer(Modifier.width(8.dp))
-                    Text("Also copy the stock quantity")
+                    Text(str(R.string.also_copy_stock))
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Copies are made from the saved product — save any edits first. " +
-                        "Without the switch, copies start with 0 stock.",
+                    str(R.string.copies_from_saved),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -353,10 +354,10 @@ private fun DuplicateProductDialog(
             TextButton(
                 enabled = valid,
                 onClick = { if (count != null) onConfirm(count, copyStock) }
-            ) { Text("Create copies") }
+            ) { Text(str(R.string.create_copies)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) }
         }
     )
 }

@@ -1,5 +1,8 @@
 package com.openpos.app.ui.theme
 
+import androidx.annotation.StringRes
+import com.openpos.app.i18n.str
+import com.openpos.app.R
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
@@ -10,16 +13,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode(@StringRes private val labelRes: Int) {
+    SYSTEM(R.string.theme_system), LIGHT(R.string.theme_light), DARK(R.string.theme_dark);
 
-enum class AccentPreset(val label: String, val swatch: Color) {
-    DYNAMIC("Dynamic (from wallpaper)", Color(0xFF1565C0)),
-    BLUE("Blue", Color(0xFF1565C0)),
-    GREEN("Green", Color(0xFF2E7D32)),
-    PURPLE("Purple", Color(0xFF6A1B9A)),
-    ORANGE("Orange", Color(0xFFE65100)),
-    RED("Red", Color(0xFFC62828)),
-    TEAL("Teal", Color(0xFF00695C))
+    val label: String get() = str(labelRes)
+}
+
+enum class AccentPreset(@StringRes private val labelRes: Int, val swatch: Color) {
+    DYNAMIC(R.string.accent_dynamic, Color(0xFF1565C0)),
+    BLUE(R.string.accent_blue, Color(0xFF1565C0)),
+    GREEN(R.string.accent_green, Color(0xFF2E7D32)),
+    PURPLE(R.string.accent_purple, Color(0xFF6A1B9A)),
+    ORANGE(R.string.accent_orange, Color(0xFFE65100)),
+    RED(R.string.accent_red, Color(0xFFC62828)),
+    TEAL(R.string.accent_teal, Color(0xFF00695C));
+
+    val label: String get() = str(labelRes)
 }
 
 /**

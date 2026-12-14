@@ -106,7 +106,7 @@ object ReportExport {
             rows.forEachIndexed { r, row ->
                 append("<w:tr>")
                 row.forEach { value ->
-                    val bold = if (r == 0) "<w:rPr><w:b/></w:rPr>" else ""
+                    val bold = if (r == 0) "<w:rPr><w:b/><w:bCs/></w:rPr>" else "" // bCs: bold for Bangla too
                     append("<w:tc><w:tcPr><w:tcBorders/></w:tcPr><w:p><w:r>$bold<w:t xml:space=\"preserve\">${xmlEscape(value)}</w:t></w:r></w:p></w:tc>")
                 }
                 append("</w:tr>")
@@ -116,7 +116,7 @@ object ReportExport {
         val documentXml = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
             |<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
             |<w:body>
-            |<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:sz w:val="32"/></w:rPr><w:t>${xmlEscape(title)}</w:t></w:r></w:p>
+            |<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr><w:t>${xmlEscape(title)}</w:t></w:r></w:p>
             |<w:p/>
             |<w:tbl>
             |<w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblBorders>

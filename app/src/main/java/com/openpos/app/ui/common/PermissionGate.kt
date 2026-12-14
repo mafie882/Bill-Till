@@ -1,5 +1,7 @@
 package com.openpos.app.ui.common
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,12 +48,12 @@ fun RequiresPermission(
                 Icon(Icons.Default.Lock, contentDescription = null)
                 Spacer(Modifier.padding(4.dp))
                 Text(
-                    "This needs permission from an admin.",
+                    str(R.string.needs_admin),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    "Ask an admin to grant it from Settings > Manage staff.",
+                    str(R.string.ask_admin),
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center
                 )

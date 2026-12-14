@@ -1,5 +1,8 @@
 package com.openpos.app.data
 
+import com.openpos.app.i18n.str
+import com.openpos.app.i18n.docStr
+import com.openpos.app.R
 import com.openpos.app.data.entity.DuePayment
 import com.openpos.app.data.entity.Sale
 import com.openpos.app.data.entity.SaleItem
@@ -12,8 +15,11 @@ fun Sale.dueClearedByReturns(): Double =
 fun Sale.moneyAtSale(duePayments: List<DuePayment>): Double =
     (amountPaid - duePayments.sumOf { it.amount } - (exchangeCredit ?: 0.0)).coerceAtLeast(0.0)
 
-/** The bill's closing word once nothing is owed. */
-fun Sale.settledLabel(): String = if (dueClearedByReturns() > 0.0) "NOTHING DUE" else "PAID IN FULL"
+/** The bill's closing word once nothing is owed, in the screen's language or the bill's when [onBill]. */
+fun Sale.settledLabel(onBill: Boolean): String {
+    val id = if (dueClearedByReturns() > 0.0) R.string.doc_nothing_due else R.string.doc_paid_full
+    return if (onBill) docStr(id) else str(id)
+}
 
 /** What the customer paid for the units in [returningNow], of this bill's [items]. See [ReturnMath.returnValue]. */
 fun Sale.returnValueOf(

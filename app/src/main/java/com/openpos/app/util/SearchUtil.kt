@@ -1,6 +1,7 @@
 package com.openpos.app.util
 
 import com.openpos.app.data.entity.Customer
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -14,6 +15,7 @@ import java.util.Locale
  * contains 0171. A word can match a text field (invoice number, name), a
  * phone number (digits only, so "0171-123" still finds "01711 23…"), or the
  * date the bill/quote was made ("dec", "09 dec 2026", "09/12/2026", "2026-12").
+ * Bangla digits and Bangla month names are understood too.
  */
 object SearchUtil {
 
@@ -24,14 +26,18 @@ object SearchUtil {
         SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH),
         SimpleDateFormat("dd/MM/yyyy", Locale.US),
         SimpleDateFormat("dd-MM-yyyy", Locale.US),
-        SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        SimpleDateFormat("yyyy-MM-dd", Locale.US),
+        // Bangla month names, with the 0-9 the screens show.
+        SimpleDateFormat("dd MMM yyyy", Locale("bn")).apply {
+            numberFormat = NumberFormat.getIntegerInstance(Locale.US).apply { isGroupingUsed = false }
+        }
     )
 
     private val whitespace = Regex("\\s+")
 
     private fun dateStrings(millis: Long): List<String> {
         val date = Date(millis)
-        return dateFormats.map { it.format(date).lowercase() }
+        return dateFormats.map { it.format(date).latinDigits().lowercase() }
     }
 
     private fun looksLikePhoneWord(word: String): Boolean =
@@ -48,11 +54,11 @@ object SearchUtil {
         phone: String? = null,
         millis: Long? = null
     ): Boolean {
-        val words = query.trim().lowercase().split(whitespace).filter { it.isNotEmpty() }
+        val words = query.latinDigits().trim().lowercase().split(whitespace).filter { it.isNotEmpty() }
         if (words.isEmpty()) return true
 
-        val texts = textFields.filterNotNull().map { it.lowercase() }
-        val phoneDigits = phone?.filter { it.isDigit() }.orEmpty()
+        val texts = textFields.filterNotNull().map { it.latinDigits().lowercase() }
+        val phoneDigits = phone?.latinDigits()?.filter { it.isDigit() }.orEmpty()
         val dates = if (millis != null) dateStrings(millis) else emptyList()
 
         return words.all { word ->

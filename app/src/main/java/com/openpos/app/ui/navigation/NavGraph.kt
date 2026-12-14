@@ -1,5 +1,7 @@
 package com.openpos.app.ui.navigation
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,11 +57,11 @@ import com.openpos.app.util.Money
 import androidx.compose.ui.platform.LocalContext
 
 private val bottomDestinations = listOf(
-    BottomDestination(Screen.Products, "Sell", Icons.Default.Storefront),
-    BottomDestination(Screen.Inventory, "Inventory", Icons.Default.Inventory2),
-    BottomDestination(Screen.Money, "Money", Icons.Default.AccountBalanceWallet),
-    BottomDestination(Screen.Reports, "Reports", Icons.Default.ListAlt),
-    BottomDestination(Screen.Settings, "Settings", Icons.Default.Settings),
+    BottomDestination(Screen.Products, R.string.nav_sell, Icons.Default.Storefront),
+    BottomDestination(Screen.Inventory, R.string.nav_inventory, Icons.Default.Inventory2),
+    BottomDestination(Screen.Money, R.string.money, Icons.Default.AccountBalanceWallet),
+    BottomDestination(Screen.Reports, R.string.nav_reports, Icons.Default.ListAlt),
+    BottomDestination(Screen.Settings, R.string.nav_settings, Icons.Default.Settings),
 )
 
 @Composable
@@ -302,12 +304,11 @@ private fun ExchangeBanner(exchange: PendingExchange, onCancel: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Exchange for ${exchange.invoiceNo} · ${Money.format(exchange.available)} to spend. " +
-                    "Add the new items and check out.",
+                str(R.string.exchange_banner, exchange.invoiceNo, Money.format(exchange.available)),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp)
             )
-            TextButton(onClick = onCancel) { Text("Cancel") }
+            TextButton(onClick = onCancel) { Text(str(R.string.cancel)) }
         }
     }
 }

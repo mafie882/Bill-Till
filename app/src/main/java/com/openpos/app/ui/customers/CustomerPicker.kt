@@ -1,5 +1,7 @@
 package com.openpos.app.ui.customers
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -50,7 +52,7 @@ fun CustomerPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pick a customer") },
+        title = { Text(str(R.string.pick_customer)) },
         text = {
             Column {
                 if (customers.isNotEmpty()) {
@@ -58,12 +60,12 @@ fun CustomerPickerDialog(
                         value = query,
                         onValueChange = { query = it },
                         singleLine = true,
-                        placeholder = { Text("Search name or phone") },
+                        placeholder = { Text(str(R.string.search_name_phone)) },
                         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                         trailingIcon = {
                             if (query.isNotEmpty()) {
                                 IconButton(onClick = { query = "" }) {
-                                    Icon(Icons.Default.Clear, contentDescription = "Clear search")
+                                    Icon(Icons.Default.Clear, contentDescription = str(R.string.clear_search))
                                 }
                             }
                         },
@@ -73,9 +75,9 @@ fun CustomerPickerDialog(
                 }
                 when {
                     customers.isEmpty() ->
-                        Text("No saved customers yet. Add one from the Customers screen, or just type a name.")
+                        Text(str(R.string.no_saved_customers))
                     matches.isEmpty() ->
-                        Text("No customers match \"${query.trim()}\".")
+                        Text(str(R.string.no_customers_match, query.trim()))
                     else ->
                         LazyColumn(Modifier.heightIn(max = 320.dp)) {
                             items(matches, key = { it.id }) { c ->
@@ -96,7 +98,7 @@ fun CustomerPickerDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text(str(R.string.close)) }
         }
     )
 }
@@ -144,13 +146,13 @@ fun CustomerNameField(
         label = { Text(label) },
         singleLine = true,
         supportingText = if (!linkedPhone.isNullOrBlank()) {
-            { Text("Saved customer · $linkedPhone") }
+            { Text(str(R.string.saved_customer_phone, linkedPhone)) }
         } else {
             null
         },
         trailingIcon = {
             IconButton(onClick = { showPicker = true }) {
-                Icon(Icons.Default.Search, contentDescription = "Search saved customers")
+                Icon(Icons.Default.Search, contentDescription = str(R.string.search_saved_customers))
             }
         },
         modifier = modifier

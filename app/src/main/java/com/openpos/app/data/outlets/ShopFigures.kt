@@ -1,5 +1,7 @@
 package com.openpos.app.data.outlets
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import com.openpos.app.data.entity.DuePayment
 import com.openpos.app.data.entity.Expense
 import com.openpos.app.data.entity.Refund
@@ -82,7 +84,7 @@ class ShopFigures(
                 dueCollected = duePayments.sumOf { it.amount },
                 payments = payments.filterValues { it > TINY },
                 products = items
-                    .groupBy { it.productName.orEmpty().ifBlank { "(no name)" } }
+                    .groupBy { it.productName.orEmpty().ifBlank { str(R.string.no_name_item) } }
                     .mapValues { (_, list) -> list.sumOf { it.quantity * it.unitPrice - it.lineDiscount } },
                 owedNow = owedNow,
                 owedCount = owedCount

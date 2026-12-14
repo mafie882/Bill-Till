@@ -1,5 +1,8 @@
 package com.openpos.app.ui.outlets
 
+import com.openpos.app.i18n.StoredText
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
@@ -51,7 +54,7 @@ fun OutletsScreen(onBack: () -> Unit) {
             title = { Text(title) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (dialogLines.isEmpty()) Text("Nothing to show.")
+                    if (dialogLines.isEmpty()) Text(str(R.string.nothing_to_show))
                     dialogLines.forEach { line ->
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 3.dp),
@@ -72,16 +75,16 @@ fun OutletsScreen(onBack: () -> Unit) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { dialogTitle = null }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { dialogTitle = null }) { Text(str(R.string.close)) } }
         )
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Outlets") },
+                title = { Text(str(R.string.outlets)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 }
             )
         }
@@ -96,11 +99,10 @@ fun OutletsScreen(onBack: () -> Unit) {
                     onClick = { picker.launch(arrayOf("*/*")) },
                     enabled = !vm.importing,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Import day files from outlets") }
+                ) { Text(str(R.string.import_day_files)) }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Each outlet sends one file at the end of its day (Settings > Shops > Send day to main shop). " +
-                        "Pick the files here. Importing a day again replaces it, so nothing is counted twice.",
+                    str(R.string.import_day_explain),
                     style = MaterialTheme.typography.bodySmall
                 )
                 if (vm.importing) {
@@ -137,60 +139,60 @@ fun OutletsScreen(onBack: () -> Unit) {
             if (vm.outlets.isEmpty() && !vm.loading) {
                 item {
                     Text(
-                        "No outlet files yet. The figures below are this shop's own until you import some.",
+                        str(R.string.no_outlet_files),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }
             vm.allShops?.let { all ->
                 if (vm.outlets.isNotEmpty()) {
-                    item { ShopCard("All shops together", "This shop and ${vm.outlets.size} outlet(s)", all) {} }
+                    item { ShopCard(str(R.string.all_shops), str(R.string.this_and_outlets, vm.outlets.size), all) {} }
                 }
             }
             vm.thisShop?.let { own ->
-                item { ShopCard(ShopIdentity.displayName(context) + " (main shop)", null, own) {} }
+                item { ShopCard(ShopIdentity.displayName(context) + str(R.string.main_shop_suffix), null, own) {} }
             }
             items(vm.outlets.size) { index ->
                 val outlet = vm.outlets[index]
                 ShopCard("${outlet.name} (${outlet.code})", null, outlet.figures) {
                     Text(
-                        "Files received for ${outlet.daysReceived} of ${outlet.periodDays} day(s).",
+                        str(R.string.files_received, outlet.daysReceived, outlet.periodDays),
                         style = MaterialTheme.typography.bodySmall
                     )
                     if (outlet.missingDays.isNotEmpty()) {
                         Text(
-                            "Not received yet: " + outlet.missingDays.joinToString(", ") { day ->
+                            str(R.string.not_received_yet) + outlet.missingDays.joinToString(", ") { day ->
                                 OutletDays.startOf(day)?.let { DateFmt.day(it) } ?: day
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
                     }
-                    val asOf = outlet.latestExportedAt?.let { "as of " + DateFmt.full(it) } ?: "no file yet"
+                    val asOf = outlet.latestExportedAt?.let { str(R.string.as_of) + DateFmt.full(it) } ?: str(R.string.no_file_yet)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
-                            dialogTitle = "Customers who owe ${outlet.code}, $asOf"
+                            dialogTitle = str(R.string.customers_who_owe, outlet.code, asOf)
                             dialogLines = outlet.dues.map {
                                 DialogLine(
-                                    listOf(it.customerName?.takeIf { n -> n.isNotBlank() } ?: "No name", it.invoiceNo.orEmpty())
+                                    listOf(it.customerName?.takeIf { n -> n.isNotBlank() } ?: str(R.string.no_name_person), it.invoiceNo.orEmpty())
                                         .filter { part -> part.isNotBlank() }.joinToString(" · "),
                                     Money.format(it.dueAmount ?: 0.0)
                                 )
                             }
-                        }) { Text("Who owes") }
+                        }) { Text(str(R.string.who_owes)) }
                         OutlinedButton(onClick = {
-                            dialogTitle = "Stock at ${outlet.code}, $asOf"
+                            dialogTitle = str(R.string.stock_at, outlet.code, asOf)
                             dialogLines = outlet.stock
                                 .sortedBy { it.name.orEmpty().lowercase() }
                                 .map {
                                     val qty = it.qty ?: 0.0
                                     DialogLine(
-                                        it.name.orEmpty().ifBlank { "(no name)" },
+                                        it.name.orEmpty().ifBlank { str(R.string.no_name_item) },
                                         qty.trimZeros() + " " + it.unit.orEmpty(),
                                         warn = qty <= (it.lowAt ?: 0.0)
                                     )
                                 }
-                        }) { Text("Stock") }
+                        }) { Text(str(R.string.stock)) }
                     }
                 }
             }
@@ -211,30 +213,30 @@ private fun ShopCard(
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Spacer(Modifier.height(4.dp))
-            FigureRow("Bills", figures.saleCount.toString())
-            FigureRow("Sales", Money.format(figures.totalSales))
-            FigureRow("Cost of goods", Money.format(figures.cost))
-            FigureRow("Gross profit", Money.format(figures.grossProfit))
-            FigureRow("Expenses", Money.format(figures.expenses))
-            FigureRow("Net profit", Money.format(figures.netProfit), bold = true)
+            FigureRow(str(R.string.bills), figures.saleCount.toString())
+            FigureRow(str(R.string.sales), Money.format(figures.totalSales))
+            FigureRow(str(R.string.cost_of_goods), Money.format(figures.cost))
+            FigureRow(str(R.string.gross_profit), Money.format(figures.grossProfit))
+            FigureRow(str(R.string.expenses), Money.format(figures.expenses))
+            FigureRow(str(R.string.net_profit), Money.format(figures.netProfit), bold = true)
             Spacer(Modifier.height(4.dp))
-            FigureRow("Discounts given", Money.format(figures.discounts))
-            FigureRow("Refunds given", Money.format(figures.refunds))
-            FigureRow("Due payments received", Money.format(figures.dueCollected))
+            FigureRow(str(R.string.discounts_given), Money.format(figures.discounts))
+            FigureRow(str(R.string.refunds_given), Money.format(figures.refunds))
+            FigureRow(str(R.string.due_payments_received), Money.format(figures.dueCollected))
             FigureRow(
-                "Customers owe now",
-                Money.format(figures.owedNow) + if (figures.owedCount > 0) " (${figures.owedCount} bills)" else ""
+                str(R.string.customers_owe_now),
+                Money.format(figures.owedNow) + if (figures.owedCount > 0) str(R.string.bills_in_brackets, figures.owedCount) else ""
             )
             val payments = figures.paymentList()
             if (payments.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text("Money taken at the till", style = MaterialTheme.typography.labelLarge)
-                payments.forEach { (method, amount) -> FigureRow(method, Money.format(amount)) }
+                Text(str(R.string.money_at_till), style = MaterialTheme.typography.labelLarge)
+                payments.forEach { (method, amount) -> FigureRow(StoredText.paymentKey(method), Money.format(amount)) }
             }
             val top = figures.topProducts()
             if (top.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text("Top products", style = MaterialTheme.typography.labelLarge)
+                Text(str(R.string.top_products), style = MaterialTheme.typography.labelLarge)
                 top.forEach { (name, amount) -> FigureRow(name, Money.format(amount)) }
             }
             Spacer(Modifier.height(4.dp))

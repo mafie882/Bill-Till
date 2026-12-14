@@ -1,5 +1,9 @@
 package com.openpos.app.ui.money
 
+import com.openpos.app.util.toAmountOrNull
+import com.openpos.app.i18n.StoredText
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -63,7 +67,7 @@ internal fun MoneyInTab(staffName: String?) {
                     val id = repository.saveMoneyIn(entry)
                     // A new one goes straight to its receipt, to print or share for the payer.
                     if (existing == null) {
-                        receiptToShow = MoneyReceipts.moneyIn(entry.copy(id = id)) to "Money saved"
+                        receiptToShow = MoneyReceipts.moneyIn(entry.copy(id = id)) to str(R.string.money_saved)
                     }
                 }
             },
@@ -82,7 +86,7 @@ internal fun MoneyInTab(staffName: String?) {
                         Modifier.fillMaxWidth().padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("${entries.size} record(s)", fontWeight = FontWeight.Medium)
+                        Text(str(R.string.records_count, entries.size), fontWeight = FontWeight.Medium)
                         Text(Money.format(entries.sumOf { it.amount }), fontWeight = FontWeight.Bold)
                     }
                 }
@@ -90,7 +94,7 @@ internal fun MoneyInTab(staffName: String?) {
             }
             if (entries.isEmpty()) {
                 Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text("Nothing recorded yet. Tap + when money comes in without a bill or sale.")
+                    Text(str(R.string.money_in_empty))
                 }
             } else {
                 LazyColumn {
@@ -100,12 +104,12 @@ internal fun MoneyInTab(staffName: String?) {
                             supportingContent = {
                                 Column {
                                     val from = listOfNotNull(entry.receivedFrom, entry.phone).joinToString(" · ")
-                                    if (from.isNotBlank()) Text("From $from")
+                                    if (from.isNotBlank()) Text(str(R.string.from_name, from))
                                     Text(DateFmt.full(entry.createdAt))
                                     Text(
                                         listOfNotNull(
                                             paymentLabel(entry.paymentMethod, entry.bankName),
-                                            entry.staffName?.let { "by $it" }
+                                            entry.staffName?.let { str(R.string.received_by_name, it) }
                                         ).joinToString(" · ")
                                     )
                                     if (!entry.note.isNullOrBlank()) Text(entry.note)
@@ -119,7 +123,7 @@ internal fun MoneyInTab(staffName: String?) {
                                         color = MaterialTheme.colorScheme.primary
                                     )
                                     IconButton(onClick = { receiptToShow = MoneyReceipts.moneyIn(entry) to null }) {
-                                        Icon(Icons.Default.Print, contentDescription = "Print or share receipt")
+                                        Icon(Icons.Default.Print, contentDescription = str(R.string.print_or_share_receipt))
                                     }
                                 }
                             },
@@ -134,7 +138,7 @@ internal fun MoneyInTab(staffName: String?) {
             onClick = { showAdd = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Add money received")
+            Icon(Icons.Default.Add, contentDescription = str(R.string.add_money_received))
         }
     }
 }
@@ -160,7 +164,7 @@ private fun MoneyInDialog(
     var receivedAt by remember { mutableStateOf(existing?.createdAt ?: System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    val amount = amountText.toDoubleOrNull() ?: 0.0
+    val amount = amountText.toAmountOrNull() ?: 0.0
 
     if (showDatePicker) {
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = DateFmt.utcDayFromLocal(receivedAt))
@@ -175,9 +179,9 @@ private fun MoneyInDialog(
                             .coerceAtMost(System.currentTimeMillis())
                     }
                     showDatePicker = false
-                }) { Text("OK") }
+                }) { Text(str(R.string.ok)) }
             },
-            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text(str(R.string.cancel)) } }
         ) {
             DatePicker(state = pickerState)
         }
@@ -186,39 +190,38 @@ private fun MoneyInDialog(
     if (confirmDelete && existing != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this record?") },
+            title = { Text(str(R.string.delete_record_q)) },
             text = { Text("${Money.format(existing.amount)} · ${existing.reason.orEmpty()}") },
-            confirmButton = { TextButton(onClick = { onDelete(existing) }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+            confirmButton = { TextButton(onClick = { onDelete(existing) }) { Text(str(R.string.delete)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(str(R.string.cancel)) } }
         )
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "Money received" else "Edit record") },
+        title = { Text(if (existing == null) str(R.string.money_received_title) else str(R.string.edit_record)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "For money that isn't from a bill or sale. A payment against a due bill " +
-                        "goes under Due instead.",
+                    str(R.string.money_in_explain),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     amountText, { amountText = it },
-                    label = { Text("Amount*") },
+                    label = { Text(str(R.string.amount_required)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(reason, { reason = it }, label = { Text("What is it for?*") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(reason, { reason = it }, label = { Text(str(R.string.what_for_required)) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(from, { from = it }, label = { Text("Received from") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(from, { from = it }, label = { Text(str(R.string.received_from)) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     phone, { phone = it },
-                    label = { Text("Phone") },
+                    label = { Text(str(R.string.phone)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -227,16 +230,16 @@ private fun MoneyInDialog(
                 OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.DateRange, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Date: ${DateFmt.day(receivedAt)}")
+                    Text(str(R.string.date_is, DateFmt.day(receivedAt)))
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Received by", style = MaterialTheme.typography.labelLarge)
+                Text(str(R.string.received_via), style = MaterialTheme.typography.labelLarge)
                 Row(
                     modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     paymentMethods.forEach { m ->
-                        FilterChip(selected = method == m, onClick = { method = m }, label = { Text(m) })
+                        FilterChip(selected = method == m, onClick = { method = m }, label = { Text(StoredText.paymentMethod(m)) })
                     }
                 }
                 if (method == "Bank transfer") {
@@ -250,16 +253,16 @@ private fun MoneyInDialog(
                     }
                     OutlinedTextField(
                         bankName, { bankName = it },
-                        label = { Text("Bank name") },
+                        label = { Text(str(R.string.bank_name)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(note, { note = it }, label = { Text("More details / note") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(note, { note = it }, label = { Text(str(R.string.more_details_note)) }, modifier = Modifier.fillMaxWidth())
                 if (existing != null) {
                     TextButton(onClick = { confirmDelete = true }) {
-                        Text("Delete record", color = MaterialTheme.colorScheme.error)
+                        Text(str(R.string.delete_record), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -283,8 +286,8 @@ private fun MoneyInDialog(
                         )
                     )
                 }
-            ) { Text("Save") }
+            ) { Text(str(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } }
     )
 }
