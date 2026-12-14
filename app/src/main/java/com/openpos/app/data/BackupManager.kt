@@ -1,5 +1,8 @@
 package com.openpos.app.data
 
+import androidx.annotation.StringRes
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -47,21 +50,24 @@ class BackupManager(private val repository: PosRepository) {
      * linked by a foreign key are always in the same part), so restoring a
      * file that holds only some parts can safely leave the rest alone.
      */
-    enum class BackupPart(val label: String, val detail: String) {
-        SALES("Sales & bills", "Every bill with its items, refunds and due payments received, incl. credit/due, bank transfer and round-off details"),
-        PRODUCTS("Products & stock", "Products, categories, units, prices and the stock history"),
-        PHOTOS("Product photos & shop logo", "The picture files themselves, so they come back on a new phone"),
-        CUSTOMERS("Customers", "Names, phone numbers, emails and notes"),
-        EXPENSES("Expenses", "Expenses and your expense categories"),
-        HELD_ORDERS("Held orders", "Carts parked to finish later"),
-        QUOTATIONS("Quotations", "Saved price quotes"),
-        ADVANCE_ORDERS("Advance orders", "Deposits taken for stock that isn't in yet"),
-        PAYABLES("Borrowed money (we owe others)", "Money owed to suppliers, landlords or other shops"),
-        BORROWED_ITEMS("Items borrowed from outside", "Items taken from other shops, and what is paid or still owed"),
-        MONEY_IN("Money in (without a bill)", "Money received that no bill or sale covers"),
-        STAFF("Staff accounts", "Names, PINs, roles and cashier permissions"),
-        OUTLET_FILES("Outlet day files", "The end-of-day files received from the outlets (main shop only)"),
-        SETTINGS("Settings", "Currency, business details, bank list, bill layout, printer, theme and PIN lock")
+    enum class BackupPart(@StringRes private val labelRes: Int, @StringRes private val detailRes: Int) {
+        SALES(R.string.part_sales, R.string.part_sales_detail),
+        PRODUCTS(R.string.part_products, R.string.part_products_detail),
+        PHOTOS(R.string.part_photos, R.string.part_photos_detail),
+        CUSTOMERS(R.string.customers, R.string.part_customers_detail),
+        EXPENSES(R.string.expenses, R.string.part_expenses_detail),
+        HELD_ORDERS(R.string.held_orders, R.string.part_held_detail),
+        QUOTATIONS(R.string.quotations, R.string.part_quotations_detail),
+        ADVANCE_ORDERS(R.string.part_advance, R.string.part_advance_detail),
+        PAYABLES(R.string.part_payables, R.string.part_payables_detail),
+        BORROWED_ITEMS(R.string.part_borrowed_items, R.string.part_borrowed_items_detail),
+        MONEY_IN(R.string.part_money_in, R.string.part_money_in_detail),
+        STAFF(R.string.staff_accounts, R.string.part_staff_detail),
+        OUTLET_FILES(R.string.part_outlet_files, R.string.part_outlet_files_detail),
+        SETTINGS(R.string.nav_settings, R.string.part_settings_detail);
+
+        val label: String get() = str(labelRes)
+        val detail: String get() = str(detailRes)
     }
 
     /**
@@ -213,7 +219,7 @@ class BackupManager(private val repository: PosRepository) {
         outletEntries: List<Pair<String, File>>
     ) {
         val out = context.contentResolver.openOutputStream(uri)
-            ?: throw BackupException("Couldn't open that location to save the backup.")
+            ?: throw BackupException(str(R.string.cant_open_save_location))
         out.use { raw ->
             ZipOutputStream(BufferedOutputStream(raw)).use { zip ->
                 // The data goes first, so a restore can show what's in the
@@ -289,7 +295,7 @@ class BackupManager(private val repository: PosRepository) {
                         newPaths[original] = target.absolutePath
                     }
                     val missing = listed.size - newPaths.size
-                    if (missing > 0) notes += "$missing photo file(s) listed in the backup were missing from it."
+                    if (missing > 0) notes += str(R.string.missing_photos, missing)
                 }
 
                 // 2. Database, in one transaction: all of it lands or none of it does.
@@ -331,7 +337,7 @@ class BackupManager(private val repository: PosRepository) {
                         ThemeState.preset = SettingsPrefs.accentPreset(context)
                     }
                 } catch (e: Exception) {
-                    notes += "Settings couldn't be restored (${e.message ?: e.javaClass.simpleName}). Everything else was."
+                    notes += str(R.string.settings_not_restored, e.message ?: e.javaClass.simpleName)
                 }
 
                 // 4. Outlet day files: plain files, so after the database. A
@@ -341,12 +347,12 @@ class BackupManager(private val repository: PosRepository) {
                         val listed = data.outletFiles.orEmpty()
                         val restored = OutletStore.replaceAll(context, staging, listed)
                         if (restored < 0) {
-                            notes += "The ${listed.size} outlet day file(s) listed in the backup were missing from it, so the ones on this phone were kept."
+                            notes += str(R.string.outlet_files_all_missing, listed.size)
                         } else if (restored < listed.size) {
-                            notes += "${listed.size - restored} outlet day file(s) listed in the backup were missing from it."
+                            notes += str(R.string.outlet_files_missing, listed.size - restored)
                         }
                     } catch (e: Exception) {
-                        notes += "Outlet day files couldn't be restored (${e.message ?: e.javaClass.simpleName}). Everything else was."
+                        notes += str(R.string.outlet_files_not_restored, e.message ?: e.javaClass.simpleName)
                     }
                 }
 
@@ -396,19 +402,18 @@ class BackupManager(private val repository: PosRepository) {
         val hasAdmin = repository.allStaff().any { it.isActiveAdmin() }
         if (hasAdmin) return null
         SettingsPrefs.setRequireStaffPin(context, false)
-        return "The staff PIN lock was switched off, because there's no active admin account " +
-            "to unlock it. Turn it back on in Settings once an admin account exists."
+        return str(R.string.pin_lock_switched_off)
     }
 
     private fun readBackup(context: Context, uri: Uri, stageInto: File?): BackupFile {
         val data = try {
             val input = context.contentResolver.openInputStream(uri)
-                ?: throw BackupException("Couldn't open that file.")
+                ?: throw BackupException(str(R.string.cant_open_file))
             BufferedInputStream(input).use { stream ->
                 if (looksLikeZip(stream)) readZip(stream, stageInto) else parseJson(stream)
             }
         } catch (e: IOException) {
-            throw BackupException("Couldn't read that file (${e.message ?: e.javaClass.simpleName}).")
+            throw BackupException(str(R.string.cant_read_file, e.message ?: e.javaClass.simpleName))
         }
         // A new backup lists its parts; an older one always had these two tables.
         if (data == null || (data.parts == null && (data.products == null || data.sales == null))) {
@@ -473,23 +478,23 @@ class BackupManager(private val repository: PosRepository) {
     private fun describe(data: BackupFile, parts: Set<BackupPart>): List<String> {
         fun n(list: List<*>?) = NumberFormat.getIntegerInstance(Locale.US).format(list.orEmpty().size)
         return BackupPart.entries.filter { it in parts }.map { part ->
-            when (part) {
-                BackupPart.SALES -> "Sales & bills: ${n(data.sales)} bills, ${n(data.refunds)} refunds, " +
-                    "${n(data.duePayments)} due payments"
-                BackupPart.PRODUCTS -> "Products & stock: ${n(data.products)} products, ${n(data.categories)} categories"
-                BackupPart.PHOTOS -> "Product photos & shop logo: ${n(data.files)} pictures"
-                BackupPart.CUSTOMERS -> "Customers: ${n(data.customers)}"
-                BackupPart.EXPENSES -> "Expenses: ${n(data.expenses)}"
-                BackupPart.HELD_ORDERS -> "Held orders: ${n(data.heldOrders)}"
-                BackupPart.QUOTATIONS -> "Quotations: ${n(data.quotations)}"
-                BackupPart.ADVANCE_ORDERS -> "Advance orders: ${n(data.advanceOrders)}"
-                BackupPart.PAYABLES -> "Borrowed money: ${n(data.payables)}"
-                BackupPart.BORROWED_ITEMS -> "Items borrowed from outside: ${n(data.borrowedItems)}"
-                BackupPart.MONEY_IN -> "Money in: ${n(data.moneyIn)}"
-                BackupPart.STAFF -> "Staff accounts: ${n(data.staff)}"
-                BackupPart.OUTLET_FILES -> "Outlet day files: ${n(data.outletFiles)}"
-                BackupPart.SETTINGS -> "Settings: currency, business details, bill layout and the rest"
+            val count = when (part) {
+                BackupPart.SALES -> str(R.string.backup_count_sales, n(data.sales), n(data.refunds), n(data.duePayments))
+                BackupPart.PRODUCTS -> str(R.string.backup_count_products, n(data.products), n(data.categories))
+                BackupPart.PHOTOS -> str(R.string.backup_count_pictures, n(data.files))
+                BackupPart.CUSTOMERS -> n(data.customers)
+                BackupPart.EXPENSES -> n(data.expenses)
+                BackupPart.HELD_ORDERS -> n(data.heldOrders)
+                BackupPart.QUOTATIONS -> n(data.quotations)
+                BackupPart.ADVANCE_ORDERS -> n(data.advanceOrders)
+                BackupPart.PAYABLES -> n(data.payables)
+                BackupPart.BORROWED_ITEMS -> n(data.borrowedItems)
+                BackupPart.MONEY_IN -> n(data.moneyIn)
+                BackupPart.STAFF -> n(data.staff)
+                BackupPart.OUTLET_FILES -> n(data.outletFiles)
+                BackupPart.SETTINGS -> str(R.string.backup_count_settings)
             }
+            "${part.label}: $count"
         }
     }
 
@@ -535,7 +540,7 @@ class BackupManager(private val repository: PosRepository) {
         /** Only these paths are ever written from a zip, so a crafted file can't touch anything else. */
         private val PHOTO_ENTRY = Regex("^files/(product_images|business_logo)/[A-Za-z0-9_-][A-Za-z0-9._-]*$")
 
-        private const val NOT_A_BACKUP = "That file isn't an OpenPOS backup."
+        private val NOT_A_BACKUP: String get() = str(R.string.not_a_backup)
 
         /**
          * Older .json backups held every table of their time, but no settings and

@@ -1,5 +1,6 @@
 package com.openpos.app.ui.money
 
+import com.openpos.app.util.toAmountOrNull
 import com.openpos.app.i18n.StoredText
 import com.openpos.app.R
 import com.openpos.app.i18n.str
@@ -163,7 +164,7 @@ private fun MoneyInDialog(
     var receivedAt by remember { mutableStateOf(existing?.createdAt ?: System.currentTimeMillis()) }
     var showDatePicker by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
-    val amount = amountText.toDoubleOrNull() ?: 0.0
+    val amount = amountText.toAmountOrNull() ?: 0.0
 
     if (showDatePicker) {
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = DateFmt.utcDayFromLocal(receivedAt))

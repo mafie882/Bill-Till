@@ -1,5 +1,6 @@
 package com.openpos.app.data
 
+import com.openpos.app.util.latinDigits
 import androidx.annotation.StringRes
 import com.openpos.app.i18n.str
 import com.openpos.app.R
@@ -39,7 +40,7 @@ object ShopIdentity {
 
     /** Upper-case letters and digits only, at most 6: what a typed code is cleaned to. */
     fun cleanCode(typed: String): String =
-        typed.uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }.take(6)
+        typed.latinDigits().uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }.take(6)
 
     fun save(context: Context, mode: ShopMode, code: String, name: String) {
         SettingsPrefs.setShop(context, mode.name, if (mode == ShopMode.SINGLE) "" else code, name.trim())

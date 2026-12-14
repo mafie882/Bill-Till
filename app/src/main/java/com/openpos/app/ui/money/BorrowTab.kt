@@ -1,5 +1,6 @@
 package com.openpos.app.ui.money
 
+import com.openpos.app.util.toAmountOrNull
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import android.widget.Toast
@@ -200,9 +201,9 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
                         modifier = Modifier.fillMaxWidth()
                     )
                     TextButton(
-                        enabled = (priceText.toDoubleOrNull() ?: 0.0) > 0.0,
+                        enabled = (priceText.toAmountOrNull() ?: 0.0) > 0.0,
                         onClick = {
-                            val amount = priceText.toDoubleOrNull() ?: return@TextButton
+                            val amount = priceText.toAmountOrNull() ?: return@TextButton
                             scope.launch { repository.setBorrowedAmount(item.id, amount) }
                         }
                     ) { Text(str(R.string.save_amount)) }
@@ -217,9 +218,9 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
                             modifier = Modifier.fillMaxWidth()
                         )
                         TextButton(
-                            enabled = (payText.toDoubleOrNull() ?: 0.0) > 0.0,
+                            enabled = (payText.toAmountOrNull() ?: 0.0) > 0.0,
                             onClick = {
-                                val amount = payText.toDoubleOrNull() ?: return@TextButton
+                                val amount = payText.toAmountOrNull() ?: return@TextButton
                                 payText = ""
                                 scope.launch { repository.payBorrowedItem(item.id, amount) }
                             }
@@ -262,7 +263,7 @@ private fun AddBorrowedItemDialog(onDismiss: () -> Unit, onSave: (BorrowedItem) 
     var unit by remember { mutableStateOf("pcs") }
     var amountText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    val quantity = quantityText.toDoubleOrNull() ?: 0.0
+    val quantity = quantityText.toAmountOrNull() ?: 0.0
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -310,7 +311,7 @@ private fun AddBorrowedItemDialog(onDismiss: () -> Unit, onSave: (BorrowedItem) 
                             itemName = itemName.trim(),
                             quantity = quantity,
                             unit = unit.trim().ifBlank { "pcs" },
-                            amountOwed = (amountText.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0),
+                            amountOwed = (amountText.toAmountOrNull() ?: 0.0).coerceAtLeast(0.0),
                             note = note.trim().ifBlank { null },
                             createdAt = System.currentTimeMillis()
                         )

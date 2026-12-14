@@ -1,5 +1,6 @@
 package com.openpos.app.ui.cart
 
+import com.openpos.app.util.toAmountOrNull
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
@@ -94,7 +95,7 @@ fun CartScreen(
                 },
                 confirmButton = {
                     TextButton(onClick = {
-                        val qty = text.toDoubleOrNull()
+                        val qty = text.toAmountOrNull()
                         if (qty != null && qty > 0) cartViewModel.setQuantity(index, qty)
                         editingQtyIndex = null
                     }) { Text(str(R.string.set)) }
@@ -184,7 +185,7 @@ fun CartScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         cartViewModel.setLineNote(index, text)
-                        cartViewModel.setLineSourcedFrom(index, sourcedFrom, costText.toDoubleOrNull())
+                        cartViewModel.setLineSourcedFrom(index, sourcedFrom, costText.toAmountOrNull())
                         editingNoteIndex = null
                     }) { Text(str(R.string.save)) }
                 },
@@ -426,9 +427,9 @@ private fun AddChargeDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = label.isNotBlank() && (value.toDoubleOrNull() ?: 0.0) > 0,
+                enabled = label.isNotBlank() && (value.toAmountOrNull() ?: 0.0) > 0,
                 onClick = {
-                    onAdd(ChargeLine(label.trim(), type, value.toDoubleOrNull() ?: 0.0))
+                    onAdd(ChargeLine(label.trim(), type, value.toAmountOrNull() ?: 0.0))
                 }
             ) { Text(str(R.string.add)) }
         },

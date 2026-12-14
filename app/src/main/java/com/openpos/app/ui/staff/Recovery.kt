@@ -1,5 +1,6 @@
 package com.openpos.app.ui.staff
 
+import com.openpos.app.util.latinDigits
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
@@ -147,7 +148,7 @@ fun ForgotAdminPinDialog(
                         }
                         OutlinedTextField(
                             value = newPin,
-                            onValueChange = { newPin = it.filter { c -> c.isDigit() }.take(8) },
+                            onValueChange = { newPin = it.latinDigits().filter { c -> c.isDigit() }.take(8) },
                             label = { Text(str(R.string.new_pin_label)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),

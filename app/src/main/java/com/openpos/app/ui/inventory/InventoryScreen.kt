@@ -1,5 +1,7 @@
 package com.openpos.app.ui.inventory
 
+import com.openpos.app.util.toAmountOrNull
+import com.openpos.app.i18n.StoredText
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import androidx.compose.foundation.layout.*
@@ -16,7 +18,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.openpos.app.data.entity.Product
 import com.openpos.app.data.entity.StockMovement
-import com.openpos.app.data.repository.STOCK_REASON_ADJUSTMENT
 import com.openpos.app.ui.common.appViewModel
 import com.openpos.app.ui.products.ProductViewModel
 import com.openpos.app.util.DateFmt
@@ -146,7 +147,7 @@ private fun RestockDialog(
         },
         confirmButton = {
             TextButton(onClick = {
-                val qty = qtyText.toDoubleOrNull() ?: 0.0
+                val qty = qtyText.toAmountOrNull() ?: 0.0
                 if (qty > 0) onConfirm(qty, note.ifBlank { null })
             }) { Text(str(R.string.add_stock)) }
         },
@@ -175,7 +176,7 @@ private fun StockCountDialog(
     var reason by remember { mutableStateOf(COUNT_REASONS.first()) }
     var note by remember { mutableStateOf("") }
 
-    val counted = countText.trim().toDoubleOrNull()
+    val counted = countText.trim().toAmountOrNull()
     val valid = counted != null && counted >= 0
     val change = if (valid) counted!! - product.stockQty else 0.0
     val unchanged = valid && abs(change) < 0.0005
@@ -218,7 +219,7 @@ private fun StockCountDialog(
                         FilterChip(
                             selected = reason == r,
                             onClick = { reason = r },
-                            label = { Text(r) }
+                            label = { Text(StoredText.countReason(r)) }
                         )
                     }
                 }
@@ -263,9 +264,10 @@ private fun StockHistory(movements: List<StockMovement>, products: List<Product>
             ListItem(
                 headlineContent = { Text(m.productName) },
                 supportingContent = {
-                    val reason = if (m.reason == STOCK_REASON_ADJUSTMENT) "Count correction" else m.reason
+                    val reason = StoredText.stockReason(m.reason)
+                    val note = m.note?.takeIf { it.isNotBlank() }?.let { StoredText.movementNote(m.reason, it) }
                     Text(
-                        listOfNotNull(reason, m.note?.takeIf { it.isNotBlank() }, DateFmt.full(m.createdAt))
+                        listOfNotNull(reason, note, DateFmt.full(m.createdAt))
                             .joinToString(" · ")
                     )
                 },

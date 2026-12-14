@@ -1,5 +1,7 @@
 package com.openpos.app.ui.cart
 
+import com.openpos.app.i18n.StoredText
+import com.openpos.app.util.toAmountOrNull
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import androidx.compose.foundation.horizontalScroll
@@ -40,7 +42,7 @@ fun CheckoutScreen(
     var bankName by remember { mutableStateOf("") }
     var isDueSale by remember { mutableStateOf(false) }
 
-    val discount = discountText.toDoubleOrNull() ?: 0.0
+    val discount = discountText.toAmountOrNull() ?: 0.0
     LaunchedEffect(discount) { cartViewModel.orderDiscount = discount }
 
     val rawTotal = cartViewModel.rawTotal
@@ -53,13 +55,13 @@ fun CheckoutScreen(
     val toPay = exchange?.toPay(total) ?: total
     val giveBack = exchange?.giveBack(total) ?: 0.0
     val takingPayment = exchange == null || toPay > 0
-    val amountPaid = amountPaidText.toDoubleOrNull() ?: 0.0
+    val amountPaid = amountPaidText.toAmountOrNull() ?: 0.0
     val change = (amountPaid - toPay).coerceAtLeast(0.0)
     LaunchedEffect(Unit) { cartViewModel.refreshExchange() }
 
     fun applyAmountDue(text: String) {
         amountDueText = text
-        val entered = text.toDoubleOrNull()
+        val entered = text.toAmountOrNull()
         cartViewModel.roundOffAdjustment = if (entered != null) entered - rawTotal else 0.0
     }
 
@@ -189,7 +191,7 @@ fun CheckoutScreen(
                         FilterChip(
                             selected = selectedMethod == method,
                             onClick = { selectedMethod = method },
-                            label = { Text(method) }
+                            label = { Text(StoredText.paymentMethod(method)) }
                         )
                     }
                 }

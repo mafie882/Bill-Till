@@ -1,5 +1,7 @@
 package com.openpos.app.ui.sales
 
+import com.openpos.app.i18n.StoredText
+import com.openpos.app.util.toAmountOrNull
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
@@ -242,13 +244,13 @@ internal fun PayablesTab() {
             },
             confirmButton = {
                 TextButton(
-                    enabled = payeeName.isNotBlank() && (amountText.toDoubleOrNull() ?: 0.0) > 0,
+                    enabled = payeeName.isNotBlank() && (amountText.toAmountOrNull() ?: 0.0) > 0,
                     onClick = {
                         scope.launch {
                             repository.savePayable(
                                 Payable(
                                     payeeName = payeeName.trim(),
-                                    totalAmount = amountText.toDoubleOrNull() ?: 0.0,
+                                    totalAmount = amountText.toAmountOrNull() ?: 0.0,
                                     note = note.trim().ifBlank { null }
                                 )
                             )
@@ -284,7 +286,7 @@ internal fun PayablesTab() {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    val amount = amountText.toDoubleOrNull() ?: 0.0
+                    val amount = amountText.toAmountOrNull() ?: 0.0
                     if (amount > 0) {
                         scope.launch {
                             repository.payTowardPayable(payable, amount)
@@ -414,7 +416,7 @@ internal fun AdvanceOrdersTab() {
             },
             confirmButton = {
                 TextButton(
-                    enabled = customerName.isNotBlank() && itemsDescription.isNotBlank() && (advanceText.toDoubleOrNull() ?: 0.0) > 0,
+                    enabled = customerName.isNotBlank() && itemsDescription.isNotBlank() && (advanceText.toAmountOrNull() ?: 0.0) > 0,
                     onClick = {
                         scope.launch {
                             val count = repository.rawDb().advanceOrderDao().getAll().size
@@ -422,8 +424,8 @@ internal fun AdvanceOrdersTab() {
                                 orderNo = "ADV-${(count + 1).toString().padStart(4, '0')}",
                                 customerName = customerName.trim(),
                                 itemsDescription = itemsDescription.trim(),
-                                totalEstimate = totalText.toDoubleOrNull() ?: 0.0,
-                                advanceAmount = advanceText.toDoubleOrNull() ?: 0.0,
+                                totalEstimate = totalText.toAmountOrNull() ?: 0.0,
+                                advanceAmount = advanceText.toAmountOrNull() ?: 0.0,
                                 note = note.trim().ifBlank { null }
                             )
                             val id = repository.saveAdvanceOrder(order)
@@ -455,7 +457,7 @@ internal fun AdvanceOrdersTab() {
                             Column {
                                 Text(order.itemsDescription)
                                 Text(DateFmt.full(order.createdAt))
-                                Text(str(R.string.advance_line, Money.format(order.advanceAmount), Money.format(balance), order.status))
+                                Text(str(R.string.advance_line, Money.format(order.advanceAmount), Money.format(balance), StoredText.orderStatus(order.status)))
                             }
                         },
                         trailingContent = {

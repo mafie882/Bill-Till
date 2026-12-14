@@ -1,5 +1,7 @@
 package com.openpos.app.data
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import com.openpos.app.data.entity.StaffUser
 
 /**
@@ -19,16 +21,18 @@ object Permission {
     const val ADJUST_STOCK = "ADJUST_STOCK"
     const val MANAGE_EXPENSES = "MANAGE_EXPENSES"
 
-    val all = listOf(
-        VIEW_REPORTS to "View sales reports",
-        GIVE_DISCOUNTS to "Give discounts and change the amount due at checkout",
-        PROCESS_REFUNDS to "Process refunds",
-        MANAGE_CREDIT_DUE to "Manage money: due, borrow, advance orders and money in",
-        MANAGE_PRODUCTS to "Add, edit and duplicate products, and manage categories",
-        RESTOCK to "Restock inventory",
-        ADJUST_STOCK to "Correct stock counts (after a count, or for damaged or lost stock)",
-        MANAGE_EXPENSES to "View and record expenses"
-    )
+    /** Each key with what it allows, in the app's current language. */
+    val all: List<Pair<String, String>>
+        get() = listOf(
+            VIEW_REPORTS to str(R.string.perm_view_reports),
+            GIVE_DISCOUNTS to str(R.string.perm_discounts),
+            PROCESS_REFUNDS to str(R.string.perm_refunds),
+            MANAGE_CREDIT_DUE to str(R.string.perm_money),
+            MANAGE_PRODUCTS to str(R.string.perm_products),
+            RESTOCK to str(R.string.perm_restock),
+            ADJUST_STOCK to str(R.string.perm_adjust_stock),
+            MANAGE_EXPENSES to str(R.string.perm_expenses)
+        )
 }
 
 /** True if this account is an active admin: the only kind that can open the PIN lock's admin areas. */
@@ -54,11 +58,9 @@ fun lastAdminProblem(
     val otherAdmins = allStaff.count { it.id != original.id && it.isActiveAdmin() }
     if (otherAdmins > 0) return null
     return if (changed == null) {
-        "${original.name} is the only active admin. With the PIN lock on, deleting this account " +
-            "would lock everyone out of Settings. Add another admin first, or turn the PIN lock off."
+        str(R.string.last_admin_delete, original.name)
     } else {
-        "${original.name} is the only active admin. With the PIN lock on, it must stay an active " +
-            "admin, or nobody could open Settings. Add another admin first, or turn the PIN lock off."
+        str(R.string.last_admin_change, original.name)
     }
 }
 

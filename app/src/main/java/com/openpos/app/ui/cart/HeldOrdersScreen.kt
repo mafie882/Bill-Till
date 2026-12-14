@@ -1,5 +1,6 @@
 package com.openpos.app.ui.cart
 
+import com.openpos.app.util.DateFmt
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
@@ -25,9 +26,6 @@ import com.openpos.app.ui.common.appViewModel
 import com.openpos.app.ui.common.openPosApp
 import com.openpos.app.util.Money
 import com.openpos.app.util.SearchUtil
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Orders parked mid-sale (e.g. to serve another customer) via the "Hold"
@@ -132,7 +130,7 @@ fun HeldOrdersScreen(
                                 headlineContent = { Text(order.label, fontWeight = FontWeight.Medium) },
                                 supportingContent = {
                                     Column {
-                                        Text(str(R.string.held_line, summary.lineCount, formatTime(order.createdAt)))
+                                        Text(str(R.string.held_line, summary.lineCount, DateFmt.short(order.createdAt)))
                                         val who = listOfNotNull(
                                             order.customerName?.takeIf { it.isNotBlank() },
                                             phone?.takeIf { it.isNotBlank() }
@@ -188,6 +186,3 @@ private class HeldSummary(val lineCount: Int, val itemNames: List<String>, val t
         }
     }
 }
-
-private fun formatTime(epochMillis: Long): String =
-    SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(epochMillis))

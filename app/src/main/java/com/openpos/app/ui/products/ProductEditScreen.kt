@@ -1,5 +1,7 @@
 package com.openpos.app.ui.products
 
+import com.openpos.app.util.latinDigits
+import com.openpos.app.util.toAmountOrNull
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import androidx.activity.result.PickVisualMediaRequest
@@ -284,12 +286,12 @@ fun ProductEditScreen(
                         sku = sku.trim().ifBlank { null },
                         barcode = barcode.trim().ifBlank { null },
                         categoryId = categoryId,
-                        sellPrice = sellPrice.toDoubleOrNull() ?: 0.0,
-                        costPrice = costPrice.toDoubleOrNull() ?: 0.0,
-                        taxPercent = taxPercent.toDoubleOrNull() ?: 0.0,
-                        stockQty = stockQty.toDoubleOrNull() ?: 0.0,
+                        sellPrice = sellPrice.toAmountOrNull() ?: 0.0,
+                        costPrice = costPrice.toAmountOrNull() ?: 0.0,
+                        taxPercent = taxPercent.toAmountOrNull() ?: 0.0,
+                        stockQty = stockQty.toAmountOrNull() ?: 0.0,
                         trackStock = trackStock,
-                        lowStockThreshold = lowStockThreshold.toDoubleOrNull() ?: 5.0,
+                        lowStockThreshold = lowStockThreshold.toAmountOrNull() ?: 5.0,
                         isActive = true,
                         imageUri = imageUri,
                         unit = unit.trim().ifBlank { "pcs" }
@@ -328,7 +330,7 @@ private fun DuplicateProductDialog(
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = countText,
-                    onValueChange = { text -> countText = text.filter { c -> c.isDigit() }.take(3) },
+                    onValueChange = { text -> countText = text.latinDigits().filter { c -> c.isDigit() }.take(3) },
                     label = { Text(str(R.string.number_of_copies, MAX_PRODUCT_COPIES)) },
                     isError = countText.isNotEmpty() && !valid,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),

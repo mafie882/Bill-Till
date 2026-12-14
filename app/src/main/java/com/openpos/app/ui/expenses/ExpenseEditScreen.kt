@@ -1,5 +1,6 @@
 package com.openpos.app.ui.expenses
 
+import com.openpos.app.util.toAmountOrNull
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import androidx.compose.foundation.layout.*
@@ -93,7 +94,7 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
             Spacer(Modifier.height(24.dp))
             Button(
                 onClick = {
-                    val amount = amountText.toDoubleOrNull() ?: 0.0
+                    val amount = amountText.toAmountOrNull() ?: 0.0
                     if (amount <= 0.0 || categoryName.isBlank()) return@Button
                     vm.save(
                         Expense(

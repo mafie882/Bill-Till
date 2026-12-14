@@ -1,5 +1,7 @@
 package com.openpos.app.ui.common
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -34,7 +36,7 @@ fun LocalProductImage(path: String?, modifier: Modifier = Modifier) {
     if (bitmap != null) {
         Image(
             bitmap = bitmap,
-            contentDescription = "Product photo",
+            contentDescription = str(R.string.product_photo),
             modifier = modifier,
             contentScale = ContentScale.Crop
         )

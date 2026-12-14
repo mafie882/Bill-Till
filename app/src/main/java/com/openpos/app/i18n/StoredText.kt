@@ -1,5 +1,6 @@
 package com.openpos.app.i18n
 
+import com.openpos.app.i18n.str
 import com.openpos.app.R
 import com.openpos.app.data.repository.STOCK_REASON_ADJUSTMENT
 
@@ -49,12 +50,15 @@ object StoredText {
     }
 
     /**
-     * A stock movement's note. The app writes "Invoice X", "Refund of X" and
+     * A stock movement's note. The app writes "Invoice X", "Return on X" and
      * "<count reason>: what was typed"; a restock note is the person's own words.
      */
     fun movementNote(reason: String, note: String): String = when {
         reason == "Sale" && note.startsWith("Invoice ") ->
             str(R.string.note_invoice, note.removePrefix("Invoice "))
+        reason == "Return" && note.startsWith("Return on ") ->
+            str(R.string.note_return_on, note.removePrefix("Return on "))
+        // What returns wrote before they could be partial or exchanged.
         reason == "Return" && note.startsWith("Refund of ") ->
             str(R.string.note_refund_of, note.removePrefix("Refund of "))
         reason == STOCK_REASON_ADJUSTMENT -> {

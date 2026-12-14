@@ -200,6 +200,21 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
   from the main shop's own sales and stock, and are part of its backup
 - Restoring a backup never changes which shop a phone is
 
+### Languages (English / বাংলা)
+
+- **Language** (Settings → Appearance; anyone can change it) — the app's screens
+  in English or Bangla, or following the phone's language (the default)
+- **Bill language** (Settings, admin only) — what customers get: bills,
+  receipts, shared messages and the total in words. It follows the app by
+  default, or can be fixed to English or Bangla, so a shop can run the app in
+  one language and print in the other
+- Digits are 0-9 in both languages. Bangla digits typed into amount, quantity,
+  PIN and search fields are understood
+- A money receipt with any Bangla on it prints on the thermal printer as a
+  picture, because the printer's built-in font has no Bangla
+- A bill design you saved keeps its own wording. Tap *Reset to default* in the
+  bill designer to get the standard labels in the bill language
+
 ### Settings & customization
 
 - **Currency symbol** — defaults to ৳; change it to whatever you need
@@ -242,6 +257,9 @@ built:
 - Money received without a bill is not in an outlet's day file or on the
   Outlets screen
 - Per-line discounts in the cart (discounts are at order level)
+- Languages other than English and Bangla. What you type yourself (product,
+  category and customer names, notes, the footer message) is shown as typed,
+  and unit names (pcs, kg, …) and bank names are not translated
 
 The architecture (Room database + repository pattern) is set up so any of
 these can be added later without a rewrite.
@@ -320,6 +338,8 @@ app/src/main/java/com/openpos/app/
     navigation/      Bottom nav + NavHost wiring
     common/          Shared pieces (search bar, permission gate, images)
     theme/           Material 3 theme
+  i18n/              English / Bangla: which language, and how stored
+                     English values are shown (text is in res/values*/strings.xml)
   util/              Printing (ESC/POS, Bluetooth, A4, money receipts),
                      barcode scanner, report export, search, formatters
   MainActivity.kt

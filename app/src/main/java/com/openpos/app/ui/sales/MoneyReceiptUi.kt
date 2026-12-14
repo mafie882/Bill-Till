@@ -1,5 +1,6 @@
 package com.openpos.app.ui.sales
 
+import com.openpos.app.util.toAmountOrNull
 import com.openpos.app.i18n.docStr
 import com.openpos.app.i18n.StoredText
 import com.openpos.app.R
@@ -179,7 +180,7 @@ fun ReceiveDuePaymentDialog(
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val amount = amountText.toDoubleOrNull() ?: 0.0
+    val amount = amountText.toAmountOrNull() ?: 0.0
     val tooMuch = amount > sale.dueAmount + 0.009
     val remainingAfter = (sale.dueAmount - amount).coerceAtLeast(0.0)
 

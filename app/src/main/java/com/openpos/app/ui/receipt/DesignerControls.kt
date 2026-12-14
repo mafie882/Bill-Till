@@ -1,5 +1,8 @@
 package com.openpos.app.ui.receipt
 
+import com.openpos.app.R
+import com.openpos.app.i18n.docStr
+import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -21,7 +24,45 @@ import com.openpos.app.receipt.BillFontStyle
 import com.openpos.app.receipt.ElementShape
 import com.openpos.app.receipt.ElementType
 
-private fun Enum<*>.label() = name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
+private fun ElementType.label() = str(
+    when (this) {
+        ElementType.LOGO -> R.string.logo
+        ElementType.TEXT -> R.string.el_text
+        ElementType.DYNAMIC_FIELD -> R.string.el_dynamic_field
+        ElementType.ITEMS_TABLE -> R.string.block_items
+        ElementType.DIVIDER -> R.string.block_divider
+        ElementType.QR_CODE -> R.string.block_qr
+    }
+)
+
+private fun BillFontStyle.label() = str(
+    when (this) {
+        BillFontStyle.NORMAL -> R.string.font_normal
+        BillFontStyle.BOLD -> R.string.font_bold
+        BillFontStyle.ITALIC -> R.string.font_italic
+        BillFontStyle.BOLD_ITALIC -> R.string.font_bold_italic
+        BillFontStyle.MONOSPACE -> R.string.font_monospace
+    }
+)
+
+private fun BillAlign.label() = str(
+    when (this) {
+        BillAlign.LEFT -> R.string.align_left
+        BillAlign.CENTER -> R.string.align_center
+        BillAlign.RIGHT -> R.string.align_right
+    }
+)
+
+private fun ElementShape.label() = str(
+    when (this) {
+        ElementShape.NONE -> R.string.shape_none
+        ElementShape.RECTANGLE -> R.string.shape_rectangle
+        ElementShape.ROUNDED_RECT -> R.string.shape_rounded
+        ElementShape.PILL -> R.string.shape_pill
+        ElementShape.CIRCLE -> R.string.shape_circle
+        ElementShape.DASHED_BOX -> R.string.shape_dashed
+    }
+)
 
 private inline fun <reified T : Enum<T>> T.next(): T = enumValues<T>().let { it[(ordinal + 1) % it.size] }
 
@@ -43,7 +84,7 @@ fun PropertyBar(
         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
             Row(Modifier.height(52.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (e != null && sized) {
-                    Text("Size ${e.fontSize.toInt()}", style = MaterialTheme.typography.labelMedium)
+                    Text(str(R.string.size_n, e.fontSize.toInt()), style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.width(8.dp))
                     Slider(
                         value = e.fontSize,
@@ -54,13 +95,13 @@ fun PropertyBar(
                     )
                 } else {
                     Text(
-                        e?.type?.label() ?: "${vm.template?.paperWidthMm ?: 58}mm paper. Tap a block, then drag it.",
+                        e?.type?.label() ?: str(R.string.tap_a_block, vm.template?.paperWidthMm ?: 58),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = onAddBlock) { Text("Add block") }
+                Button(onClick = onAddBlock) { Text(str(R.string.add_block)) }
             }
             Row(
                 Modifier.fillMaxWidth().height(48.dp).horizontalScroll(rememberScrollState()),
@@ -73,24 +114,24 @@ fun PropertyBar(
                         AssistChip(onClick = onClick, label = { Text(label) })
 
                     val isText = e.type == ElementType.TEXT || e.type == ElementType.DYNAMIC_FIELD
-                    if (isText || e.type == ElementType.QR_CODE) chip("Edit text", onEditText)
+                    if (isText || e.type == ElementType.QR_CODE) chip(str(R.string.edit_text), onEditText)
                     if (isText || e.type == ElementType.ITEMS_TABLE) {
-                        chip("Font: ${e.fontStyle.label()}") { vm.update(e.copy(fontStyle = e.fontStyle.next<BillFontStyle>())) }
+                        chip(str(R.string.font_x, e.fontStyle.label())) { vm.update(e.copy(fontStyle = e.fontStyle.next<BillFontStyle>())) }
                     }
                     if (isText) {
-                        chip("Align: ${e.textAlign.label()}") { vm.update(e.copy(textAlign = e.textAlign.next<BillAlign>())) }
+                        chip(str(R.string.align_x, e.textAlign.label())) { vm.update(e.copy(textAlign = e.textAlign.next<BillAlign>())) }
                     }
                     if (e.type == ElementType.LOGO) {
-                        chip("Choose image", onPickLogo)
-                        chip("Remove image", onRemoveLogo)
+                        chip(str(R.string.choose_image), onPickLogo)
+                        chip(str(R.string.remove_image), onRemoveLogo)
                     }
                     if (e.type == ElementType.DIVIDER) {
                         val dashed = e.shape == ElementShape.DASHED_BOX
-                        chip(if (dashed) "Line: Dashed" else "Line: Solid") {
+                        chip(if (dashed) str(R.string.line_dashed) else str(R.string.line_solid)) {
                             vm.update(e.copy(shape = if (dashed) ElementShape.NONE else ElementShape.DASHED_BOX))
                         }
                     } else {
-                        chip("Shape: ${e.shape.label()}") {
+                        chip(str(R.string.shape_x, e.shape.label())) {
                             var next = e.shape.next<ElementShape>()
                             // Round outlines would cut through a tall list of items.
                             while (e.type == ElementType.ITEMS_TABLE && (next == ElementShape.PILL || next == ElementShape.CIRCLE)) {
@@ -100,13 +141,13 @@ fun PropertyBar(
                         }
                     }
                     if (e.type == ElementType.DIVIDER || e.shape != ElementShape.NONE) {
-                        chip("Line ${e.borderWidth.toInt()}") { vm.update(e.copy(borderWidth = e.borderWidth.toInt() % 4 + 1f)) }
+                        chip(str(R.string.line_width_n, e.borderWidth.toInt())) { vm.update(e.copy(borderWidth = e.borderWidth.toInt() % 4 + 1f)) }
                     }
                     if (e.type != ElementType.DIVIDER && e.type != ElementType.LOGO) {
                         FilterChip(
                             selected = e.invertedColors,
                             onClick = { vm.update(e.copy(invertedColors = !e.invertedColors)) },
-                            label = { Text("Inverted") }
+                            label = { Text(str(R.string.inverted)) }
                         )
                     }
                     if (e.type == ElementType.ITEMS_TABLE) {
@@ -118,7 +159,7 @@ fun PropertyBar(
                                 SettingsPrefs.setShowItemNotesOnBill(context, notes)
                                 vm.refresh(context)
                             },
-                            label = { Text("Item notes") }
+                            label = { Text(str(R.string.item_notes)) }
                         )
                     }
                 }
@@ -148,22 +189,22 @@ fun AddBlockSheet(vm: BillDesignerViewModel, onPickLogo: () -> Unit, onDismiss: 
                 modifier = Modifier.clickable { onDismiss(); onClick() }
             )
 
-            option("Custom text", "Your own words, with or without placeholders") {
-                vm.add(text("Your text", align = BillAlign.CENTER))
+            option(str(R.string.block_custom_text), str(R.string.block_custom_text_detail)) {
+                vm.add(text(docStr(R.string.block_your_text), align = BillAlign.CENTER))
             }
-            option("Logo", "The shop logo") {
+            option(str(R.string.logo), str(R.string.block_logo_detail)) {
                 vm.add(BillElement(type = ElementType.LOGO, x = (template.widthDp - 128f) / 2, y = 0f, width = 128f, height = 96f))
                 if (SettingsPrefs.businessLogoPath(context) == null) onPickLogo()
             }
-            option("Customer info", "Customer name on the bill") {
+            option(str(R.string.block_customer), str(R.string.block_customer_detail)) {
                 SettingsPrefs.setShowCustomerNameOnBill(context, true)
                 vm.refresh(context)
-                vm.add(text("Customer: {{customer_name}}"))
+                vm.add(text(docStr(R.string.block_customer_text)))
             }
-            option("Payment / due", "Amount paid, amount due, payment status") {
-                vm.add(text("{{payments}}\nDUE||{{due_amount}}\n{{payment_status}}", height = 62f))
+            option(str(R.string.block_payment), str(R.string.block_payment_detail)) {
+                vm.add(text(docStr(R.string.block_payment_text), height = 62f))
             }
-            option("QR code", "Invoice number, date and total; editable") {
+            option(str(R.string.block_qr), str(R.string.block_qr_detail)) {
                 vm.add(
                     BillElement(
                         type = ElementType.QR_CODE, content = "{{qr_payload}}",
@@ -171,11 +212,11 @@ fun AddBlockSheet(vm: BillDesignerViewModel, onPickLogo: () -> Unit, onDismiss: 
                     )
                 )
             }
-            option("Divider", "A solid or dashed line") {
+            option(str(R.string.block_divider), str(R.string.block_divider_detail)) {
                 vm.add(BillElement(type = ElementType.DIVIDER, x = 8f, y = 0f, width = full, height = 10f))
             }
             if (template.elements.none { it.type == ElementType.ITEMS_TABLE }) {
-                option("Items table", "Items, subtotal, tax and charges") {
+                option(str(R.string.block_items), str(R.string.block_items_detail)) {
                     vm.add(BillElement(type = ElementType.ITEMS_TABLE, x = 8f, y = 0f, width = full, height = 100f))
                 }
             }
@@ -190,8 +231,8 @@ fun FieldsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
-            Text("Fields on the bill", style = MaterialTheme.typography.titleMedium)
-            Text("Applies at once, to money receipts too.", style = MaterialTheme.typography.bodySmall)
+            Text(str(R.string.fields_on_bill), style = MaterialTheme.typography.titleMedium)
+            Text(str(R.string.applies_at_once), style = MaterialTheme.typography.bodySmall)
 
             @Composable
             fun field(label: String, read: (android.content.Context) -> Boolean, write: (android.content.Context, Boolean) -> Unit) {
@@ -202,12 +243,12 @@ fun FieldsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
                 }
             }
 
-            field("Business address", SettingsPrefs::showBusinessAddressOnBill, SettingsPrefs::setShowBusinessAddressOnBill)
-            field("Business phone", SettingsPrefs::showBusinessPhoneOnBill, SettingsPrefs::setShowBusinessPhoneOnBill)
-            field("Customer name", SettingsPrefs::showCustomerNameOnBill, SettingsPrefs::setShowCustomerNameOnBill)
-            field("Staff name", SettingsPrefs::showStaffNameOnBill, SettingsPrefs::setShowStaffNameOnBill)
-            field("Item notes", SettingsPrefs::showItemNotesOnBill, SettingsPrefs::setShowItemNotesOnBill)
-            field("Total in words", SettingsPrefs::showAmountInWordsOnBill, SettingsPrefs::setShowAmountInWordsOnBill)
+            field(str(R.string.field_business_address), SettingsPrefs::showBusinessAddressOnBill, SettingsPrefs::setShowBusinessAddressOnBill)
+            field(str(R.string.field_business_phone), SettingsPrefs::showBusinessPhoneOnBill, SettingsPrefs::setShowBusinessPhoneOnBill)
+            field(str(R.string.field_customer_name), SettingsPrefs::showCustomerNameOnBill, SettingsPrefs::setShowCustomerNameOnBill)
+            field(str(R.string.field_staff_name), SettingsPrefs::showStaffNameOnBill, SettingsPrefs::setShowStaffNameOnBill)
+            field(str(R.string.item_notes), SettingsPrefs::showItemNotesOnBill, SettingsPrefs::setShowItemNotesOnBill)
+            field(str(R.string.field_total_words), SettingsPrefs::showAmountInWordsOnBill, SettingsPrefs::setShowAmountInWordsOnBill)
 
             Spacer(Modifier.height(8.dp))
             var footer by remember { mutableStateOf(SettingsPrefs.footerMessage(context)) }
@@ -218,7 +259,7 @@ fun FieldsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
                     SettingsPrefs.setFooterMessage(context, it)
                     vm.refresh(context)
                 },
-                label = { Text("Footer message") },
+                label = { Text(str(R.string.footer_message)) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -230,11 +271,11 @@ fun TextEditorDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String)
     var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit text") },
+        title = { Text(str(R.string.edit_text)) },
         text = {
             Column {
                 OutlinedTextField(value = value, onValueChange = { value = it }, modifier = Modifier.fillMaxWidth(), maxLines = 6)
-                Text("Use || to push the rest of a line to the right.", style = MaterialTheme.typography.bodySmall)
+                Text(str(R.string.split_hint), style = MaterialTheme.typography.bodySmall)
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -254,7 +295,7 @@ fun TextEditorDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(value.text) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = { TextButton(onClick = { onConfirm(value.text) }) { Text(str(R.string.ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } }
     )
 }

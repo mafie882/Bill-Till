@@ -1,5 +1,7 @@
 package com.openpos.app.ui.receipt
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -50,24 +52,24 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Bill design") },
+                title = { Text(str(R.string.bill_design)) },
                 navigationIcon = {
-                    IconButton(onClick = { leave() }) { Icon(Icons.Default.ArrowBack, contentDescription = "Back") }
+                    IconButton(onClick = { leave() }) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 },
                 actions = {
                     IconButton(onClick = { showFields = true }) {
-                        Icon(Icons.Default.Tune, contentDescription = "Fields and footer")
+                        Icon(Icons.Default.Tune, contentDescription = str(R.string.fields_and_footer))
                     }
                     IconButton(onClick = { confirmReset = true }) {
-                        Icon(Icons.Default.RestartAlt, contentDescription = "Reset to default")
+                        Icon(Icons.Default.RestartAlt, contentDescription = str(R.string.reset_to_default))
                     }
                     TextButton(
                         enabled = vm.dirty,
                         onClick = {
                             vm.save(context)
-                            android.widget.Toast.makeText(context, "Design saved", android.widget.Toast.LENGTH_SHORT).show()
+                            android.widget.Toast.makeText(context, str(R.string.design_saved), android.widget.Toast.LENGTH_SHORT).show()
                         }
-                    ) { Text("Save") }
+                    ) { Text(str(R.string.save)) }
                 }
             )
         },
@@ -108,24 +110,24 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Reset to default?") },
-            text = { Text("Your saved design is replaced by the default layout right away.") },
+            title = { Text(str(R.string.reset_to_default_q)) },
+            text = { Text(str(R.string.reset_design_warning)) },
             confirmButton = {
-                TextButton(onClick = { confirmReset = false; vm.reset(context) }) { Text("Reset") }
+                TextButton(onClick = { confirmReset = false; vm.reset(context) }) { Text(str(R.string.reset)) }
             },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(str(R.string.cancel)) } }
         )
     }
 
     if (confirmDiscard) {
         AlertDialog(
             onDismissRequest = { confirmDiscard = false },
-            title = { Text("Discard changes?") },
-            text = { Text("The design has changes that aren't saved.") },
+            title = { Text(str(R.string.discard_changes_q)) },
+            text = { Text(str(R.string.design_unsaved)) },
             confirmButton = {
-                TextButton(onClick = { confirmDiscard = false; onBack() }) { Text("Discard") }
+                TextButton(onClick = { confirmDiscard = false; onBack() }) { Text(str(R.string.discard)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text("Keep editing") } }
+            dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(str(R.string.keep_editing)) } }
         )
     }
 }

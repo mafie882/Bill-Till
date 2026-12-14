@@ -1,5 +1,6 @@
 package com.openpos.app.ui.staff
 
+import com.openpos.app.util.latinDigits
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import androidx.compose.foundation.layout.*
@@ -184,7 +185,7 @@ private fun StaffEditDialog(
                 OutlinedTextField(name, { name = it }, label = { Text(str(R.string.name_required)) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
-                    pin, { pin = it.filter { c -> c.isDigit() }.take(8) },
+                    pin, { pin = it.latinDigits().filter { c -> c.isDigit() }.take(8) },
                     label = { Text(str(R.string.pin_label)) },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.fillMaxWidth()

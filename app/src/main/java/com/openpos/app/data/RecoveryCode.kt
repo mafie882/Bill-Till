@@ -1,5 +1,6 @@
 package com.openpos.app.data
 
+import com.openpos.app.util.latinDigits
 import android.content.Context
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -38,7 +39,7 @@ object RecoveryCode {
         return MessageDigest.isEqual(expected, digest(salt, normalize(typed)))
     }
 
-    private fun normalize(typed: String): String = typed.uppercase().filter { it in ALPHABET }
+    private fun normalize(typed: String): String = typed.latinDigits().uppercase().filter { it in ALPHABET }
 
     private fun digest(salt: ByteArray, code: String): ByteArray =
         MessageDigest.getInstance("SHA-256").run {
