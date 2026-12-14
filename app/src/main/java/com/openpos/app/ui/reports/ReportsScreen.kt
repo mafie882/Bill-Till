@@ -1,5 +1,9 @@
 package com.openpos.app.ui.reports
 
+import com.openpos.app.util.latinDigits
+import com.openpos.app.i18n.StoredText
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -66,29 +70,29 @@ fun ReportsScreen() {
         var password by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { if (!exporting) showExportDialog = false },
-            title = { Text("Export sales report") },
+            title = { Text(str(R.string.export_sales_report)) },
             text = {
                 Column {
-                    Text("Covers the currently selected period: ${vm.periodLabel}.")
+                    Text(str(R.string.covers_period, vm.periodLabel))
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = format == "xlsx", onClick = { format = "xlsx" }, label = { Text("Excel") })
-                        FilterChip(selected = format == "docx", onClick = { format = "docx" }, label = { Text("Word") })
+                        FilterChip(selected = format == "xlsx", onClick = { format = "xlsx" }, label = { Text(str(R.string.fixed_excel)) })
+                        FilterChip(selected = format == "docx", onClick = { format = "docx" }, label = { Text(str(R.string.fixed_word)) })
                     }
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text("Password (optional)") },
+                        label = { Text(str(R.string.password_optional)) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         if (password.isBlank())
-                            "No password: file opens normally in Excel/Word."
+                            str(R.string.no_password_note)
                         else
-                            "A password-protected .zip will be created — share that, not the file inside it. Whoever opens it needs this exact password.",
+                            str(R.string.password_zip_note),
                         style = MaterialTheme.typography.bodySmall
                     )
                     if (exporting) {
@@ -104,9 +108,9 @@ fun ReportsScreen() {
                         exporting = true
                         scope.launch {
                             val rows = vm.buildReportRows()
-                            val title = "Sales report (${vm.periodLabel})"
+                            val title = str(R.string.sales_report_title, vm.periodLabel)
                             val rawBytes = if (format == "xlsx") {
-                                ReportExport.buildXlsx("Sales", rows)
+                                ReportExport.buildXlsx(str(R.string.sales), rows)
                             } else {
                                 ReportExport.buildDocx(title, rows)
                             }
@@ -128,10 +132,10 @@ fun ReportsScreen() {
                             exportLauncher.launch(suggestedName)
                         }
                     }
-                ) { Text("Export") }
+                ) { Text(str(R.string.export)) }
             },
             dismissButton = {
-                TextButton(enabled = !exporting, onClick = { showExportDialog = false }) { Text("Cancel") }
+                TextButton(enabled = !exporting, onClick = { showExportDialog = false }) { Text(str(R.string.cancel)) }
             }
         )
     }
@@ -139,9 +143,9 @@ fun ReportsScreen() {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Reports") },
+                title = { Text(str(R.string.nav_reports)) },
                 actions = {
-                    TextButton(onClick = { showExportDialog = true }) { Text("Export") }
+                    TextButton(onClick = { showExportDialog = true }) { Text(str(R.string.export)) }
                 }
             )
         }
@@ -169,8 +173,8 @@ fun ReportsScreen() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = customDaysText,
-                    onValueChange = { customDaysText = it.filter { c -> c.isDigit() }.take(3) },
-                    label = { Text("Custom days (1-365)") },
+                    onValueChange = { customDaysText = it.latinDigits().filter { c -> c.isDigit() }.take(3) },
+                    label = { Text(str(R.string.custom_days)) },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.weight(1f)
@@ -178,11 +182,11 @@ fun ReportsScreen() {
                 Spacer(Modifier.width(8.dp))
                 TextButton(onClick = {
                     customDaysText.toIntOrNull()?.let { vm.selectCustomDays(it) }
-                }) { Text("Apply") }
+                }) { Text(str(R.string.apply)) }
             }
 
             Spacer(Modifier.height(20.dp))
-            Text("Sales vs expenses", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(str(R.string.sales_vs_expenses), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             BarChart(summary.points, modifier = Modifier.fillMaxWidth().height(180.dp))
 
@@ -195,24 +199,24 @@ fun ReportsScreen() {
                 summary.moneyInCount > 0
             ) {
                 Spacer(Modifier.height(24.dp))
-                Text("Transaction Details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(str(R.string.transaction_details), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 ElevatedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         summary.paymentBreakdown.forEach { (label, amount) ->
-                            StatRow(label, amount)
+                            StatRow(StoredText.paymentKey(label), amount)
                         }
                         if (summary.totalAdvanceReceived > 0) {
-                            StatRow("Advance payments received", summary.totalAdvanceReceived)
+                            StatRow(str(R.string.advance_payments_received), summary.totalAdvanceReceived)
                         }
                         // Which bills they were is under Money → Due.
                         if (summary.dueCollectedCount > 0) {
-                            StatRow("Due payments received (${summary.dueCollectedCount})", summary.totalDueCollected)
+                            StatRow(str(R.string.due_payments_count, summary.dueCollectedCount), summary.totalDueCollected)
                         }
                         if (summary.moneyInCount > 0) {
                             HorizontalDivider(Modifier.padding(vertical = 6.dp))
                             StatRow(
-                                "Money in without a bill (${summary.moneyInCount})",
+                                str(R.string.money_in_count, summary.moneyInCount),
                                 summary.moneyInBreakdown.sumOf { it.second },
                                 bold = true
                             )
@@ -226,21 +230,21 @@ fun ReportsScreen() {
                                 }
                             }
                             Text(
-                                "Not counted in sales or profit.",
+                                str(R.string.not_in_sales),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         if (summary.refundBreakdown.isNotEmpty()) {
                             HorizontalDivider(Modifier.padding(vertical = 6.dp))
-                            Text("Money given back for returns", fontWeight = FontWeight.Bold)
+                            Text(str(R.string.money_back_returns), fontWeight = FontWeight.Bold)
                             summary.refundBreakdown.forEach { (label, amount) ->
                                 StatRow(label, -amount)
                             }
                         }
                         if (summary.extraCharges.isNotEmpty()) {
                             HorizontalDivider(Modifier.padding(vertical = 6.dp))
-                            StatRow("Extra charges", summary.extraCharges.sumOf { it.second }, bold = true)
+                            StatRow(str(R.string.extra_charges), summary.extraCharges.sumOf { it.second }, bold = true)
                             summary.extraCharges.forEach { (label, amount) ->
                                 Row(
                                     Modifier.fillMaxWidth().padding(start = 12.dp, top = 2.dp, bottom = 2.dp),
@@ -251,7 +255,7 @@ fun ReportsScreen() {
                                 }
                             }
                             Text(
-                                "Already included in this period's sales.",
+                                str(R.string.included_in_sales),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -259,7 +263,7 @@ fun ReportsScreen() {
                         if (summary.outstandingDue > 0) {
                             HorizontalDivider(Modifier.padding(vertical = 6.dp))
                             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Due / credit", fontWeight = FontWeight.Bold)
+                                Text(str(R.string.due_credit), fontWeight = FontWeight.Bold)
                                 Text(Money.format(summary.outstandingDue), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                             }
                         }
@@ -269,7 +273,7 @@ fun ReportsScreen() {
 
             if (summary.topProducts.isNotEmpty()) {
                 Spacer(Modifier.height(24.dp))
-                Text("Top products", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(str(R.string.top_products), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 summary.topProducts.forEach { (name, revenue) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -287,16 +291,16 @@ fun ReportsScreen() {
 private fun SummaryCard(summary: ReportSummary) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            StatRow("Sales", summary.totalSales)
-            StatRow("Discounts", -summary.totalDiscounts)
-            StatRow("Cost of goods sold", -summary.totalCostOfGoods)
+            StatRow(str(R.string.sales), summary.totalSales)
+            StatRow(str(R.string.discounts), -summary.totalDiscounts)
+            StatRow(str(R.string.cost_of_goods_sold), -summary.totalCostOfGoods)
             HorizontalDivider(Modifier.padding(vertical = 6.dp))
-            StatRow("Gross", summary.grossProfit, bold = true)
-            StatRow("Expenses", -summary.totalExpenses)
+            StatRow(str(R.string.gross), summary.grossProfit, bold = true)
+            StatRow(str(R.string.expenses), -summary.totalExpenses)
             HorizontalDivider(Modifier.padding(vertical = 6.dp))
-            StatRow("Total", summary.netProfit, bold = true, highlight = true)
+            StatRow(str(R.string.net_total), summary.netProfit, bold = true, highlight = true)
             Spacer(Modifier.height(8.dp))
-            Text("${summary.saleCount} sale(s) in this period", style = MaterialTheme.typography.bodySmall)
+            Text(str(R.string.sales_in_period, summary.saleCount), style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -320,7 +324,7 @@ private fun StatRow(label: String, amount: Double, bold: Boolean = false, highli
 @Composable
 private fun BarChart(points: List<DayPoint>, modifier: Modifier = Modifier) {
     if (points.isEmpty()) {
-        Box(modifier) { Text("No data for this period yet.") }
+        Box(modifier) { Text(str(R.string.no_data_period)) }
         return
     }
     val maxValue = (points.maxOfOrNull { maxOf(it.sales, it.expenses) } ?: 0.0).coerceAtLeast(1.0)
@@ -352,9 +356,9 @@ private fun BarChart(points: List<DayPoint>, modifier: Modifier = Modifier) {
     }
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        LegendDot(salesColor, "Sales")
+        LegendDot(salesColor, str(R.string.sales))
         Spacer(Modifier.width(16.dp))
-        LegendDot(expenseColor, "Expenses")
+        LegendDot(expenseColor, str(R.string.expenses))
     }
 }
 

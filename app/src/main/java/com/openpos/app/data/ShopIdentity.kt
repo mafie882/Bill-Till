@@ -1,17 +1,22 @@
 package com.openpos.app.data
 
+import androidx.annotation.StringRes
+import com.openpos.app.i18n.str
+import com.openpos.app.R
 import android.content.Context
 
 /** What this phone is in a business with more than one shop. */
-enum class ShopMode(val label: String) {
+enum class ShopMode(@StringRes private val labelRes: Int) {
     /** One shop, one phone: how the app always worked. Invoices start with "INV". */
-    SINGLE("Single shop"),
+    SINGLE(R.string.shop_single),
 
     /** Receives the outlets' end-of-day files and shows every shop's figures. */
-    MAIN("Main shop"),
+    MAIN(R.string.shop_main),
 
     /** Sends its day to the main shop. */
-    OUTLET("Outlet")
+    OUTLET(R.string.shop_outlet);
+
+    val label: String get() = str(labelRes)
 }
 
 /**
@@ -48,5 +53,5 @@ object ShopIdentity {
 
     /** What to call this shop on screen and in files: its name, else its code. */
     fun displayName(context: Context): String =
-        name(context).ifBlank { code(context) }.ifBlank { "This shop" }
+        name(context).ifBlank { code(context) }.ifBlank { str(R.string.this_shop) }
 }

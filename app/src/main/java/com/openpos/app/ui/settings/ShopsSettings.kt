@@ -1,5 +1,7 @@
 package com.openpos.app.ui.settings
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import android.content.Intent
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -66,7 +68,7 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
                             val today = OutletDays.dayString(DateFmt.daysAgo(0) + HALF_DAY)
                             if (chosen > today) {
                                 sendFailed = true
-                                sendStatus = "That day hasn't happened yet."
+                                sendStatus = str(R.string.day_not_yet)
                             } else {
                                 day = chosen
                                 sendStatus = null
@@ -74,21 +76,18 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
                         }
                         showPicker = false
                     }
-                ) { Text("Use this day") }
+                ) { Text(str(R.string.use_this_day)) }
             },
-            dismissButton = { TextButton(onClick = { showPicker = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showPicker = false }) { Text(str(R.string.cancel)) } }
         ) {
             DatePicker(state = pickerState)
         }
     }
 
-    Text("Shops", style = MaterialTheme.typography.titleMedium)
+    Text(str(R.string.shops), style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(4.dp))
     Text(
-        "For a business with a main shop and outlets. Each outlet sends its day to the main " +
-            "shop as a file you move yourself (WhatsApp, Bluetooth, a cable or a cloud folder); " +
-            "the app never sends anything. The shop's code starts its bill numbers, like OUT1-000123, " +
-            "so bills from different shops never clash. Leave this on \"Single shop\" if you have one shop.",
+        str(R.string.shops_explain),
         style = MaterialTheme.typography.bodySmall
     )
     Spacer(Modifier.height(8.dp))
@@ -109,7 +108,7 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
         OutlinedTextField(
             value = code,
             onValueChange = { code = ShopIdentity.cleanCode(it); message = null },
-            label = { Text("Shop code (2-6 letters or digits)") },
+            label = { Text(str(R.string.shop_code)) },
             placeholder = { Text(if (mode == ShopMode.MAIN) "MAIN" else "OUT1") },
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
@@ -119,12 +118,12 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
         OutlinedTextField(
             value = name,
             onValueChange = { name = it; message = null },
-            label = { Text("Shop name (shown on the main shop's screen)") },
+            label = { Text(str(R.string.shop_name_field)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         Text(
-            "Give each shop its own code. Two shops with the same code would overwrite each other's files at the main shop.",
+            str(R.string.shop_code_unique),
             style = MaterialTheme.typography.bodySmall
         )
     }
@@ -137,13 +136,13 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
             ShopIdentity.save(context, mode, code, name)
             savedMode = mode
             message = if (mode == ShopMode.SINGLE) {
-                "Saved. New bills start with INV again."
+                str(R.string.saved_inv_again)
             } else {
-                "Saved. New bills start with $code-. Bills already made keep their numbers."
+                str(R.string.saved_code_prefix, code)
             }
             onChanged()
         }
-    ) { Text("Save shop") }
+    ) { Text(str(R.string.save_shop)) }
     message?.let {
         Spacer(Modifier.height(4.dp))
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
@@ -152,12 +151,10 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
     when (savedMode) {
         ShopMode.OUTLET -> {
             Spacer(Modifier.height(20.dp))
-            Text("Send day to main shop", style = MaterialTheme.typography.labelLarge)
+            Text(str(R.string.send_day_title), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(4.dp))
             Text(
-                "At the end of the day: one file with that day's bills, refunds, due payments, expenses " +
-                    "and new customers, plus what customers owe and what's in stock right now. " +
-                    "Send it even on a day with no sales, so the main shop can see it wasn't missed.",
+                str(R.string.send_day_explain),
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(Modifier.height(8.dp))
@@ -167,17 +164,17 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
             ) {
                 val today = OutletDays.dayString(DateFmt.daysAgo(0) + HALF_DAY)
                 val yesterday = OutletDays.dayString(DateFmt.daysAgo(1) + HALF_DAY)
-                FilterChip(selected = day == today, onClick = { day = today; sendStatus = null }, label = { Text("Today") })
-                FilterChip(selected = day == yesterday, onClick = { day = yesterday; sendStatus = null }, label = { Text("Yesterday") })
+                FilterChip(selected = day == today, onClick = { day = today; sendStatus = null }, label = { Text(str(R.string.today_chip)) })
+                FilterChip(selected = day == yesterday, onClick = { day = yesterday; sendStatus = null }, label = { Text(str(R.string.yesterday_chip)) })
                 FilterChip(
                     selected = day != today && day != yesterday,
                     onClick = { showPicker = true },
-                    label = { Text("Other day") }
+                    label = { Text(str(R.string.other_day)) }
                 )
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                "Day: " + (OutletDays.startOf(day)?.let { DateFmt.day(it) } ?: day),
+                str(R.string.day_is) + (OutletDays.startOf(day)?.let { DateFmt.day(it) } ?: day),
                 style = MaterialTheme.typography.bodyMedium
             )
             Spacer(Modifier.height(8.dp))
@@ -198,20 +195,18 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
                                 putExtra(Intent.EXTRA_SUBJECT, "OpenPOS ${built.shopCode} ${built.day}")
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
-                            context.startActivity(Intent.createChooser(intent, "Send day to main shop"))
+                            context.startActivity(Intent.createChooser(intent, str(R.string.send_day_title)))
                             sendFailed = false
-                            sendStatus = "File made: ${built.sales.orEmpty().size} bills, " +
-                                "${built.expenses.orEmpty().size} expenses, ${built.duePayments.orEmpty().size} due payments, " +
-                                "${built.stock.orEmpty().size} products in stock."
+                            sendStatus = str(R.string.day_file_made, built.sales.orEmpty().size, built.expenses.orEmpty().size, built.duePayments.orEmpty().size, built.stock.orEmpty().size)
                         } catch (e: Exception) {
                             sendFailed = true
-                            sendStatus = "Couldn't make the file: ${e.message ?: e.javaClass.simpleName}"
+                            sendStatus = str(R.string.day_file_failed, e.message ?: e.javaClass.simpleName)
                         } finally {
                             sending = false
                         }
                     }
                 }
-            ) { Text("Make the file and send it") }
+            ) { Text(str(R.string.make_and_send)) }
             if (sending) {
                 Spacer(Modifier.height(8.dp))
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -228,8 +223,7 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
         ShopMode.MAIN -> {
             Spacer(Modifier.height(8.dp))
             Text(
-                "This is the main shop. Open \"Outlets\" higher up in Settings to import the outlets' " +
-                    "day files and see every shop's figures.",
+                str(R.string.main_shop_note),
                 style = MaterialTheme.typography.bodySmall
             )
         }

@@ -113,7 +113,7 @@ object EscPos {
         out.line(receipt.title)
         out.bold(false)
         out.line(receipt.number)
-        out.line(DateFmt.full(receipt.createdAt))
+        out.line(DateFmt.billFull(receipt.createdAt))
         out.align(false)
         fieldOrder.forEach { key ->
             when (key) {
@@ -129,7 +129,7 @@ object EscPos {
             if (line.bold) out.bold(false)
         }
         out.line("-".repeat(lineWidth))
-        if (showAmountInWords) out.line("(${NumberToWords.amountInWords(receipt.amountReceived)})")
+        if (showAmountInWords) out.line("(${NumberToWords.amountInWords(receipt.amountReceived, onBill = true)})")
         receipt.status?.let {
             out.bold(true)
             out.line(if (receipt.statusIsDue) it else "** $it **")

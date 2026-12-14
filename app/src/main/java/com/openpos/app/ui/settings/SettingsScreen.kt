@@ -1,5 +1,13 @@
 package com.openpos.app.ui.settings
 
+import com.openpos.app.util.latinDigits
+import com.openpos.app.i18n.Lang
+import com.openpos.app.i18n.BillLanguage
+import com.openpos.app.i18n.AppLanguage
+import androidx.compose.runtime.saveable.rememberSaveable
+import android.app.Activity
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -75,8 +83,10 @@ fun SettingsScreen(
     var businessName by remember(settingsVersion) { mutableStateOf(SettingsPrefs.businessName(context)) }
     var businessAddress by remember(settingsVersion) { mutableStateOf(SettingsPrefs.businessAddress(context)) }
     var businessPhone by remember(settingsVersion) { mutableStateOf(SettingsPrefs.businessPhone(context)) }
-    var statusMessage by remember { mutableStateOf<String?>(null) }
-    var statusIsError by remember { mutableStateOf(false) }
+    // Saveable: restoring a backup that changes the language rebuilds the screen.
+    var statusMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var statusIsError by rememberSaveable { mutableStateOf(false) }
+    var billLanguage by remember(settingsVersion) { mutableStateOf(SettingsPrefs.billLanguage(context)) }
     // Live: follows the setting even when a restore changes it.
     val requireStaffPin = cartViewModel.requireStaffPin
     val staffList by staffVm.staff.collectAsState()
@@ -104,15 +114,15 @@ fun SettingsScreen(
         var pin by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAdminPinDialog = false },
-            title = { Text("Admin PIN required") },
+            title = { Text(str(R.string.admin_pin_required)) },
             text = {
                 Column {
-                    Text("These settings are restricted to admins. Ask an admin to enter their PIN.")
+                    Text(str(R.string.admin_only_explain))
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
                         value = pin,
-                        onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8); adminPinError = null },
-                        label = { Text("Admin PIN") },
+                        onValueChange = { pin = it.latinDigits().filter { c -> c.isDigit() }.take(8); adminPinError = null },
+                        label = { Text(str(R.string.admin_pin)) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -130,13 +140,13 @@ fun SettingsScreen(
                             adminUnlockedThisVisit = true
                             showAdminPinDialog = false
                         } else {
-                            adminPinError = "Incorrect PIN, or that PIN isn't an admin account."
+                            adminPinError = str(R.string.wrong_admin_pin)
                         }
                     }
-                }) { Text("Unlock") }
+                }) { Text(str(R.string.unlock)) }
             },
             dismissButton = {
-                TextButton(onClick = { showAdminPinDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showAdminPinDialog = false }) { Text(str(R.string.cancel)) }
             }
         )
     }
@@ -150,25 +160,22 @@ fun SettingsScreen(
         var error by remember { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { showEnableLockDialog = false },
-            title = { Text(if (hasAdmin) "Turn on the PIN lock" else "Add an admin first") },
+            title = { Text(if (hasAdmin) str(R.string.turn_on_pin_lock) else str(R.string.add_admin_first)) },
             text = {
                 Column {
                     if (!hasAdmin) {
                         Text(
-                            "The PIN lock needs at least one active admin account, or nobody could " +
-                                "open Settings to turn it off again. Tap \"Manage staff\", add an " +
-                                "account for yourself and choose Admin."
+                            str(R.string.pin_lock_needs_admin)
                         )
                     } else {
                         Text(
-                            "Enter an admin PIN. You'll stay logged in as that admin; after that, " +
-                                "everyone needs their own PIN to use the app."
+                            str(R.string.enter_admin_pin_explain)
                         )
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(
                             value = pin,
-                            onValueChange = { pin = it.filter { c -> c.isDigit() }.take(8); error = null },
-                            label = { Text("Admin PIN") },
+                            onValueChange = { pin = it.latinDigits().filter { c -> c.isDigit() }.take(8); error = null },
+                            label = { Text(str(R.string.admin_pin)) },
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -181,7 +188,7 @@ fun SettingsScreen(
             },
             confirmButton = {
                 if (!hasAdmin) {
-                    TextButton(onClick = { showEnableLockDialog = false; onOpenStaff() }) { Text("Manage staff") }
+                    TextButton(onClick = { showEnableLockDialog = false; onOpenStaff() }) { Text(str(R.string.manage_staff)) }
                 } else {
                     TextButton(
                         enabled = pin.length >= 4,
@@ -199,15 +206,15 @@ fun SettingsScreen(
                                         hasRecoveryCode = true
                                     }
                                 } else {
-                                    error = "Incorrect PIN, or that PIN isn't an active admin account."
+                                    error = str(R.string.wrong_active_admin_pin)
                                 }
                             }
                         }
-                    ) { Text("Turn on") }
+                    ) { Text(str(R.string.turn_on)) }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showEnableLockDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showEnableLockDialog = false }) { Text(str(R.string.cancel)) }
             }
         )
     }
@@ -219,17 +226,17 @@ fun SettingsScreen(
     if (confirmReplaceRecovery) {
         AlertDialog(
             onDismissRequest = { confirmReplaceRecovery = false },
-            title = { Text("Make a new recovery code?") },
-            text = { Text("The old code stops working as soon as the new one is made. Throw away the paper it's on.") },
+            title = { Text(str(R.string.new_recovery_q)) },
+            text = { Text(str(R.string.new_recovery_explain)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmReplaceRecovery = false
                     newRecoveryCode = RecoveryCode.createNew(context)
                     hasRecoveryCode = true
-                }) { Text("Make new code") }
+                }) { Text(str(R.string.make_new_code)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmReplaceRecovery = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmReplaceRecovery = false }) { Text(str(R.string.cancel)) }
             }
         )
     }
@@ -255,7 +262,7 @@ fun SettingsScreen(
         val parts = pendingExportParts
         pendingExportParts = null
         if (uri != null && parts != null) {
-            backupBusy = "Saving backup…"
+            backupBusy = str(R.string.saving_backup)
             statusMessage = null
             // Read before saving: a failed export deletes the file.
             val fileName = BackupHistory.displayName(context, uri)
@@ -263,7 +270,7 @@ fun SettingsScreen(
                 try {
                     val lines = app.backupManager.exportTo(context, uri, parts)
                     statusIsError = false
-                    statusMessage = "Backup saved. It holds:\n" + lines.joinToString("\n") { "• $it" }
+                    statusMessage = str(R.string.backup_saved_holds) + lines.joinToString("\n") { "• $it" }
                     logBackup(
                         BackupHistory.Entry(
                             kind = BackupHistory.EXPORT, at = System.currentTimeMillis(),
@@ -272,7 +279,7 @@ fun SettingsScreen(
                     )
                 } catch (e: Exception) {
                     statusIsError = true
-                    statusMessage = "The backup could not be saved: ${e.message ?: e.javaClass.simpleName}"
+                    statusMessage = str(R.string.backup_save_failed, e.message ?: e.javaClass.simpleName)
                     logBackup(
                         BackupHistory.Entry(
                             kind = BackupHistory.EXPORT, at = System.currentTimeMillis(),
@@ -291,19 +298,19 @@ fun SettingsScreen(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            backupBusy = "Reading backup…"
+            backupBusy = str(R.string.reading_backup)
             statusMessage = null
             scope.launch {
                 try {
                     pendingRestore = uri to app.backupManager.preview(context, uri)
                 } catch (e: Exception) {
                     statusIsError = true
-                    statusMessage = e.message ?: "Couldn't read that file."
+                    statusMessage = e.message ?: str(R.string.couldnt_read_file)
                     logBackup(
                         BackupHistory.Entry(
                             kind = BackupHistory.IMPORT, at = System.currentTimeMillis(),
                             fileName = BackupHistory.displayName(context, uri), success = false,
-                            error = "Not restored: " + (e.message ?: "couldn't read that file.")
+                            error = str(R.string.not_restored_prefix) + (e.message ?: str(R.string.couldnt_read_file_lower))
                         )
                     )
                 } finally {
@@ -313,14 +320,14 @@ fun SettingsScreen(
         }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Settings") }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text(str(R.string.nav_settings)) }) }) { padding ->
         Column(
             Modifier
                 .padding(padding)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState())
         ) {
-            Text("Appearance", style = MaterialTheme.typography.titleMedium)
+            Text(str(R.string.appearance), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ThemeMode.entries.forEach { mode ->
@@ -330,12 +337,12 @@ fun SettingsScreen(
                             ThemeState.mode = mode
                             SettingsPrefs.setThemeMode(context, mode)
                         },
-                        label = { Text(mode.name.lowercase().replaceFirstChar { it.uppercase() }) }
+                        label = { Text(mode.label) }
                     )
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text("Accent color", style = MaterialTheme.typography.labelLarge)
+            Text(str(R.string.accent_color), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -374,16 +381,49 @@ fun SettingsScreen(
                 }
             }
 
+            Spacer(Modifier.height(16.dp))
+            Text(str(R.string.language), style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.height(4.dp))
+            Text(str(R.string.language_hint), style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val current = SettingsPrefs.appLanguage(context)
+                AppLanguage.entries.forEach { option ->
+                    FilterChip(
+                        selected = current == option,
+                        onClick = {
+                            if (option != current) {
+                                SettingsPrefs.setAppLanguage(context, option)
+                                Lang.refresh()
+                                // Rebuilds every screen in the new language.
+                                (context as? Activity)?.recreate()
+                            }
+                        },
+                        label = {
+                            Text(
+                                when (option) {
+                                    AppLanguage.PHONE -> str(R.string.language_phone)
+                                    // Each language by its own name, so it can be found from either.
+                                    AppLanguage.ENGLISH -> str(R.string.fixed_english)
+                                    AppLanguage.BANGLA -> str(R.string.fixed_bangla)
+                                }
+                            )
+                        }
+                    )
+                }
+            }
+
             Spacer(Modifier.height(32.dp))
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
 
-            Text("Printer", style = MaterialTheme.typography.titleMedium)
+            Text(str(R.string.printer), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Thermal paper width, for the Bluetooth receipt printer button. " +
-                    "Printing a full page on regular A4 paper (any Wi-Fi/USB printer, " +
-                    "or \"Save as PDF\") is offered separately on each receipt and doesn't need this.",
+                str(R.string.printer_explain),
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(Modifier.height(8.dp))
@@ -391,12 +431,12 @@ fun SettingsScreen(
                 FilterChip(
                     selected = paperWidthMm == 58,
                     onClick = { paperWidthMm = 58; SettingsPrefs.setPaperWidthMm(context, 58) },
-                    label = { Text("58mm (narrow)") }
+                    label = { Text(str(R.string.paper_58)) }
                 )
                 FilterChip(
                     selected = paperWidthMm == 80,
                     onClick = { paperWidthMm = 80; SettingsPrefs.setPaperWidthMm(context, 80) },
-                    label = { Text("80mm (wide)") }
+                    label = { Text(str(R.string.paper_80)) }
                 )
             }
 
@@ -404,10 +444,10 @@ fun SettingsScreen(
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
 
-            Text("Customers", style = MaterialTheme.typography.titleMedium)
+            Text(str(R.string.customers), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onOpenCustomers, modifier = Modifier.fillMaxWidth()) {
-                Text("Manage customers")
+                Text(str(R.string.manage_customers))
             }
 
             Spacer(Modifier.height(32.dp))
@@ -415,16 +455,15 @@ fun SettingsScreen(
             Spacer(Modifier.height(16.dp))
 
             if (shopMode == ShopMode.MAIN) {
-                Text("Outlets", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.outlets), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Import the outlets' end-of-day files and see every shop's sales, profit, " +
-                        "dues and stock.",
+                    str(R.string.outlets_explain),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = onOpenOutlets, modifier = Modifier.fillMaxWidth()) {
-                    Text("Outlets: day files & reports")
+                    Text(str(R.string.outlets_open))
                 }
 
                 Spacer(Modifier.height(32.dp))
@@ -437,21 +476,20 @@ fun SettingsScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Lock, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Admin settings are locked", style = MaterialTheme.typography.titleMedium)
+                    Text(str(R.string.admin_locked), style = MaterialTheme.typography.titleMedium)
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Currency, business details, staff accounts, and backup/restore " +
-                        "need an admin PIN.",
+                    str(R.string.admin_locked_explain),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton(onClick = { showAdminPinDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Unlock with admin PIN")
+                    Text(str(R.string.unlock_with_admin_pin))
                 }
                 Spacer(Modifier.height(16.dp))
             } else {
-                Text("Currency symbol", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.currency_symbol), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = currencySymbol,
@@ -467,31 +505,31 @@ fun SettingsScreen(
                 HorizontalDivider()
                 Spacer(Modifier.height(16.dp))
 
-                Text("Business details", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.business_details), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Printed on the header of every bill.",
+                    str(R.string.business_details_explain),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = businessName,
                     onValueChange = { businessName = it; SettingsPrefs.setBusinessName(context, it) },
-                    label = { Text("Business name") },
+                    label = { Text(str(R.string.business_name)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = businessAddress,
                     onValueChange = { businessAddress = it; SettingsPrefs.setBusinessAddress(context, it) },
-                    label = { Text("Address") },
+                    label = { Text(str(R.string.address)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = businessPhone,
                     onValueChange = { businessPhone = it; SettingsPrefs.setBusinessPhone(context, it) },
-                    label = { Text("Phone") },
+                    label = { Text(str(R.string.phone)) },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -505,11 +543,10 @@ fun SettingsScreen(
                 HorizontalDivider()
                 Spacer(Modifier.height(16.dp))
 
-                Text("Bank names", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.bank_names), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Shown as quick-pick buttons at checkout when payment is \"Bank transfer\". " +
-                        "Edit this list to match the banks you actually deal with.",
+                    str(R.string.bank_names_explain),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
@@ -525,7 +562,7 @@ fun SettingsScreen(
                     OutlinedTextField(
                         value = newBankText,
                         onValueChange = { newBankText = it },
-                        label = { Text("Add a bank") },
+                        label = { Text(str(R.string.add_bank)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -536,37 +573,65 @@ fun SettingsScreen(
                             SettingsPrefs.setBankNames(context, bankNames)
                             newBankText = ""
                         }
-                    }) { Text("Add") }
+                    }) { Text(str(R.string.add)) }
                 }
 
                 Spacer(Modifier.height(32.dp))
                 HorizontalDivider()
                 Spacer(Modifier.height(16.dp))
 
-                Text("Bill design", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.bill_language), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Text(str(R.string.bill_language_hint), style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    BillLanguage.entries.forEach { option ->
+                        FilterChip(
+                            selected = billLanguage == option,
+                            onClick = {
+                                billLanguage = option
+                                SettingsPrefs.setBillLanguage(context, option)
+                                Lang.refresh()
+                            },
+                            label = {
+                                Text(
+                                    when (option) {
+                                        BillLanguage.SAME_AS_APP -> str(R.string.bill_language_same)
+                                        BillLanguage.ENGLISH -> str(R.string.fixed_english)
+                                        BillLanguage.BANGLA -> str(R.string.fixed_bangla)
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(32.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(16.dp))
+
+                Text(str(R.string.bill_design), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Arrange the logo, text, fields and QR code on your thermal and PDF bills, " +
-                        "and choose what they show.",
+                    str(R.string.bill_design_explain),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = onOpenBillDesigner, modifier = Modifier.fillMaxWidth()) {
-                    Text("Open bill designer")
+                    Text(str(R.string.open_bill_designer))
                 }
 
                 Spacer(Modifier.height(32.dp))
                 HorizontalDivider()
                 Spacer(Modifier.height(16.dp))
 
-                Text("Staff accounts", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.staff_accounts), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Optional, off by default. A local PIN only — there is no " +
-                        "internet login involved. Admins can do everything. Cashiers " +
-                        "can sell; anything more (reports, discounts, refunds, products, " +
-                        "stock, expenses, credit) is a permission an admin switches on " +
-                        "per cashier in Manage staff.",
+                    str(R.string.staff_accounts_explain),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
@@ -579,37 +644,34 @@ fun SettingsScreen(
                         }
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Require staff PIN to use this app")
+                    Text(str(R.string.require_pin))
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = onOpenStaff, modifier = Modifier.fillMaxWidth()) {
-                    Text("Manage staff")
+                    Text(str(R.string.manage_staff))
                 }
                 if (requireStaffPin) {
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(onClick = onLockNow, modifier = Modifier.fillMaxWidth()) {
-                        Text("Lock now / switch user")
+                        Text(str(R.string.lock_now))
                     }
                 }
                 if (requireStaffPin || hasRecoveryCode) {
                     Spacer(Modifier.height(16.dp))
-                    Text("Recovery code", style = MaterialTheme.typography.labelLarge)
+                    Text(str(R.string.recovery_code), style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.height(4.dp))
                     if (hasRecoveryCode) {
                         Text(
-                            "If every admin PIN is forgotten, \"Forgot admin PIN?\" on the lock " +
-                                "screen takes this code and lets you set a new one. Lost the paper? " +
-                                "Make a new code; the old one stops working.",
+                            str(R.string.recovery_explain),
                             style = MaterialTheme.typography.bodySmall
                         )
                         Spacer(Modifier.height(8.dp))
                         OutlinedButton(onClick = { confirmReplaceRecovery = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Make a new recovery code")
+                            Text(str(R.string.make_new_recovery))
                         }
                     } else {
                         Text(
-                            "No recovery code yet. If every admin PIN is forgotten, the lock " +
-                                "can't be opened. Make one now and write it down.",
+                            str(R.string.no_recovery_yet),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -620,7 +682,7 @@ fun SettingsScreen(
                                 hasRecoveryCode = true
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Make a recovery code") }
+                        ) { Text(str(R.string.make_recovery)) }
                     }
                 }
 
@@ -628,24 +690,19 @@ fun SettingsScreen(
                 HorizontalDivider()
                 Spacer(Modifier.height(16.dp))
 
-                Text("Backup & restore", style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.backup_restore), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "This app has no account and no cloud sync. Everything is stored only " +
-                        "on this device. A backup saves all of it — sales, products and their " +
-                        "photos, customers, staff, money records and every setting — into one " +
-                        ".zip file you keep somewhere safe (a computer, a memory card, a cloud " +
-                        "folder). If this phone is lost or broken, install OpenPOS on another " +
-                        "phone and import that file to get everything back.",
+                    str(R.string.backup_explain),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
                 val lastExportAt = backupHistory.firstOrNull { it.isExport && it.ok }?.at
                 Text(
                     if (lastExportAt != null) {
-                        "Last backup exported: ${DateFmt.full(lastExportAt)} (${daysAgoLabel(lastExportAt)})"
+                        str(R.string.last_backup, DateFmt.full(lastExportAt), daysAgoLabel(lastExportAt))
                     } else {
-                        "No backup has been exported from this phone yet."
+                        str(R.string.no_backup_yet)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
@@ -657,7 +714,7 @@ fun SettingsScreen(
                     onClick = { showBackupPartsDialog = true },
                     enabled = backupBusy == null,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Export backup file") }
+                ) { Text(str(R.string.export_backup)) }
 
                 Spacer(Modifier.height(10.dp))
 
@@ -667,14 +724,14 @@ fun SettingsScreen(
                     onClick = { importLauncher.launch(arrayOf("*/*")) },
                     enabled = backupBusy == null,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Import backup file") }
+                ) { Text(str(R.string.import_backup)) }
 
                 Spacer(Modifier.height(4.dp))
                 TextButton(onClick = { showBackupHistory = true }) {
                     Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        if (backupHistory.isEmpty()) "Backup history" else "Backup history (${backupHistory.size})"
+                        if (backupHistory.isEmpty()) str(R.string.backup_history) else str(R.string.backup_history_count, backupHistory.size)
                     )
                 }
 
@@ -698,8 +755,7 @@ fun SettingsScreen(
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
             Text(
-                "OpenPOS is free, open-source point-of-sale software. " +
-                    "No login, no subscription, no feature is ever locked behind payment.",
+                str(R.string.about_line),
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(Modifier.height(24.dp))
@@ -709,7 +765,7 @@ fun SettingsScreen(
     if (showBackupPartsDialog) {
         AlertDialog(
             onDismissRequest = { showBackupPartsDialog = false },
-            title = { Text("What to include in this backup?") },
+            title = { Text(str(R.string.backup_what_q)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     val everything = selectedBackupParts == allBackupParts
@@ -729,7 +785,7 @@ fun SettingsScreen(
                             onClick = { selectedBackupParts = if (everything) emptySet() else allBackupParts }
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("Everything (recommended)", fontWeight = FontWeight.SemiBold)
+                        Text(str(R.string.everything_recommended), fontWeight = FontWeight.SemiBold)
                     }
                     HorizontalDivider(Modifier.padding(vertical = 4.dp))
                     allBackupParts.forEach { part ->
@@ -762,7 +818,7 @@ fun SettingsScreen(
                     if (!everything && selectedBackupParts.isNotEmpty()) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "Restoring this file will replace only the ticked parts and leave the rest alone.",
+                            str(R.string.partial_restore_note),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -777,10 +833,10 @@ fun SettingsScreen(
                         val stamp = SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date())
                         exportLauncher.launch("OpenPOS-backup-$stamp.zip")
                     }
-                ) { Text("Export") }
+                ) { Text(str(R.string.export)) }
             },
             dismissButton = {
-                TextButton(onClick = { showBackupPartsDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { showBackupPartsDialog = false }) { Text(str(R.string.cancel)) }
             }
         )
     }
@@ -799,33 +855,29 @@ fun SettingsScreen(
     pendingRestore?.let { (uri, preview) ->
         AlertDialog(
             onDismissRequest = { pendingRestore = null },
-            title = { Text("Restore this backup?") },
+            title = { Text(str(R.string.restore_q)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     preview.exportedAt?.let {
-                        Text("Saved ${DateFmt.full(it)}", style = MaterialTheme.typography.bodySmall)
+                        Text(str(R.string.saved_at, DateFmt.full(it)), style = MaterialTheme.typography.bodySmall)
                         Spacer(Modifier.height(8.dp))
                     }
-                    Text("This file holds:", style = MaterialTheme.typography.labelLarge)
+                    Text(str(R.string.file_holds), style = MaterialTheme.typography.labelLarge)
                     preview.lines.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
                     Spacer(Modifier.height(12.dp))
                     Text(
                         when {
                             preview.isOldFormat ->
-                                "This is an older backup file. Restoring it replaces all sales, products, " +
-                                    "customers, expenses, staff and other records on this phone. Older " +
-                                    "backups don't hold settings or photos, so those stay as they are here."
+                                str(R.string.restore_old_format)
                             preview.parts == allBackupParts ->
-                                "Restoring replaces everything on this phone with the copy in this file."
+                                str(R.string.restore_replaces_all)
                             else ->
-                                "Restoring replaces only the parts listed above. Everything else on this " +
-                                    "phone stays as it is."
+                                str(R.string.restore_replaces_parts)
                         }
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "This can't be undone. If you might still need what's on this phone now, " +
-                            "export a backup of it first.",
+                        str(R.string.restore_no_undo),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -834,15 +886,17 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     pendingRestore = null
-                    backupBusy = "Restoring…"
+                    backupBusy = str(R.string.restoring)
                     statusMessage = null
                     val fileName = BackupHistory.displayName(context, uri)
                     scope.launch {
+                        val languageBefore = SettingsPrefs.appLanguage(context)
                         try {
                             val lines = app.backupManager.restoreFrom(context, uri)
+                            Lang.refresh()
                             settingsVersion++
                             statusIsError = false
-                            statusMessage = "Backup restored:\n" + lines.joinToString("\n") { "• $it" }
+                            statusMessage = str(R.string.backup_restored) + lines.joinToString("\n") { "• $it" }
                             logBackup(
                                 BackupHistory.Entry(
                                     kind = BackupHistory.IMPORT, at = System.currentTimeMillis(),
@@ -852,24 +906,27 @@ fun SettingsScreen(
                             )
                         } catch (e: Exception) {
                             statusIsError = true
-                            statusMessage = "Restore failed, so nothing on this phone was replaced. " +
+                            statusMessage = str(R.string.restore_failed_screen) +
                                 (e.message ?: e.javaClass.simpleName)
                             logBackup(
                                 BackupHistory.Entry(
                                     kind = BackupHistory.IMPORT, at = System.currentTimeMillis(),
                                     fileName = fileName, success = false,
-                                    error = "Restore failed, nothing was replaced. " + (e.message ?: e.javaClass.simpleName),
+                                    error = str(R.string.restore_failed_log) + (e.message ?: e.javaClass.simpleName),
                                     backupMadeAt = preview.exportedAt
                                 )
                             )
                         } finally {
                             backupBusy = null
                         }
+                        if (SettingsPrefs.appLanguage(context) != languageBefore) {
+                            (context as? Activity)?.recreate()
+                        }
                     }
-                }) { Text("Restore") }
+                }) { Text(str(R.string.restore)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingRestore = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingRestore = null }) { Text(str(R.string.cancel)) }
             }
         )
     }
@@ -879,9 +936,9 @@ fun SettingsScreen(
 private fun daysAgoLabel(millis: Long): String {
     val days = ((DateFmt.startOfDay() - DateFmt.startOfDay(millis)) / (24L * 60 * 60 * 1000)).toInt()
     return when {
-        days <= 0 -> "today"
-        days == 1 -> "yesterday"
-        else -> "$days days ago"
+        days <= 0 -> str(R.string.today)
+        days == 1 -> str(R.string.yesterday)
+        else -> str(R.string.days_ago, days)
     }
 }
 
@@ -900,23 +957,23 @@ private fun BackupHistoryDialog(
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("Clear backup history?") },
-            text = { Text("This only clears the list. No backup file and no shop data is deleted.") },
+            title = { Text(str(R.string.clear_history_q)) },
+            text = { Text(str(R.string.clear_history_explain)) },
             confirmButton = {
-                TextButton(onClick = { confirmClear = false; onClear() }) { Text("Clear") }
+                TextButton(onClick = { confirmClear = false; onClear() }) { Text(str(R.string.clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClear = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmClear = false }) { Text(str(R.string.cancel)) }
             }
         )
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Backup history") },
+        title = { Text(str(R.string.backup_history)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (entries.isEmpty()) {
-                    Text("No backups exported or imported on this phone yet.")
+                    Text(str(R.string.no_backups_yet))
                 }
                 entries.forEachIndexed { index, entry ->
                     if (index > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
@@ -935,10 +992,10 @@ private fun BackupHistoryDialog(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 when {
-                                    entry.isExport && entry.ok -> "Exported"
-                                    entry.isExport -> "Export failed"
-                                    entry.ok -> "Imported (restored)"
-                                    else -> "Import failed"
+                                    entry.isExport && entry.ok -> str(R.string.exported)
+                                    entry.isExport -> str(R.string.export_failed)
+                                    entry.ok -> str(R.string.imported_restored)
+                                    else -> str(R.string.import_failed)
                                 },
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (entry.ok) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error
@@ -953,7 +1010,7 @@ private fun BackupHistoryDialog(
                             }
                             entry.backupMadeAt?.let {
                                 Text(
-                                    "Backup made ${DateFmt.full(it)}",
+                                    str(R.string.backup_made, DateFmt.full(it)),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -970,7 +1027,7 @@ private fun BackupHistoryDialog(
                 if (entries.isNotEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "Kept on this phone only (the last 50), and not changed by restoring a backup.",
+                        str(R.string.history_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -978,11 +1035,11 @@ private fun BackupHistoryDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text(str(R.string.close)) }
         },
         dismissButton = {
             if (entries.isNotEmpty()) {
-                TextButton(onClick = { confirmClear = true }) { Text("Clear history") }
+                TextButton(onClick = { confirmClear = true }) { Text(str(R.string.clear_history)) }
             }
         }
     )
@@ -991,7 +1048,7 @@ private fun BackupHistoryDialog(
 @Composable
 private fun FlowRowBanks(banks: List<String>, onRemove: (String) -> Unit) {
     if (banks.isEmpty()) {
-        Text("No banks added yet.", style = MaterialTheme.typography.bodySmall)
+        Text(str(R.string.no_banks_yet), style = MaterialTheme.typography.bodySmall)
         return
     }
     Row(
@@ -1007,7 +1064,7 @@ private fun FlowRowBanks(banks: List<String>, onRemove: (String) -> Unit) {
                 label = { Text(bank) },
                 trailingIcon = {
                     IconButton(onClick = { onRemove(bank) }, modifier = Modifier.size(18.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Remove $bank", modifier = Modifier.size(14.dp))
+                        Icon(Icons.Default.Close, contentDescription = str(R.string.remove_bank, bank), modifier = Modifier.size(14.dp))
                     }
                 }
             )

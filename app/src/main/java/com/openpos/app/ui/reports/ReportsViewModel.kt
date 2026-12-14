@@ -1,5 +1,9 @@
 package com.openpos.app.ui.reports
 
+import androidx.annotation.StringRes
+import com.openpos.app.i18n.StoredText
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,12 +17,14 @@ import com.openpos.app.util.paymentLabel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-enum class ReportRange(val label: String, val days: Int) {
-    DAY("Today", 1),
-    WEEK("7 days", 7),
-    MONTH("30 days", 30),
-    QUARTER("90 days", 90),
-    YEAR("365 days", 365)
+enum class ReportRange(@StringRes private val labelRes: Int, val days: Int) {
+    DAY(R.string.range_today, 1),
+    WEEK(R.string.range_7, 7),
+    MONTH(R.string.range_30, 30),
+    QUARTER(R.string.range_90, 90),
+    YEAR(R.string.range_365, 365);
+
+    val label: String get() = str(labelRes)
 }
 
 data class DayPoint(val label: String, val sales: Double, val expenses: Double)
@@ -72,7 +78,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
         private set
 
     val periodLabel: String
-        get() = customDays?.let { "$it days" } ?: range.label
+        get() = customDays?.let { str(R.string.days_count, it) } ?: range.label
 
     private fun activeDays(): Int = customDays ?: range.days
 
@@ -105,9 +111,9 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
         val sales = repository.salesBetween(from, to)
 
         val header = listOf(
-            "Invoice", "Date", "Customer", "Staff", "Payment method", "Bank",
-            "Subtotal", "Discount", "Tax", "Extra charges", "Round off",
-            "Total", "Paid", "Of which exchanged goods", "Due", "Returned", "Status"
+            str(R.string.rep_invoice), str(R.string.rep_date), str(R.string.rep_customer), str(R.string.rep_staff), str(R.string.payment_method), str(R.string.rep_bank),
+            str(R.string.subtotal), str(R.string.discount), str(R.string.tax), str(R.string.extra_charges), str(R.string.round_off),
+            str(R.string.total), str(R.string.rep_paid), str(R.string.rep_exchanged_goods), str(R.string.rep_due), str(R.string.rep_returned), str(R.string.rep_status)
         )
         val rows = mutableListOf(header)
         sales.forEach { s ->
@@ -118,7 +124,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                     DateFmt.full(s.createdAt),
                     s.customerName ?: "",
                     s.staffName ?: "",
-                    s.paymentMethod,
+                    StoredText.paymentMethod(s.paymentMethod),
                     s.bankName ?: "",
                     Money.format(s.subTotal),
                     Money.format(s.discountAmount),
@@ -130,7 +136,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                     Money.format(s.exchangeCredit ?: 0.0),
                     Money.format(s.dueAmount),
                     Money.format(s.refundedAmount),
-                    if (s.isPaid) "Paid" else "Due"
+                    if (s.isPaid) str(R.string.rep_paid) else str(R.string.rep_due)
                 )
             )
         }
@@ -204,7 +210,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
             // Refunds made before v8 didn't record how (or whether) the money went back.
             val refundBreakdown = repository.refundsBetween(from, to)
                 .groupBy { refund ->
-                    if (refund.cashBack == null) "Method not recorded"
+                    if (refund.cashBack == null) str(R.string.method_not_recorded)
                     else paymentLabel(refund.paymentMethod, refund.bankName)
                 }
                 .mapValues { (_, list) -> list.sumOf { it.cashBack ?: it.amount } }

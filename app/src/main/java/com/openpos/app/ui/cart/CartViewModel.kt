@@ -547,7 +547,6 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     }
 
     private companion object {
-        const val EXCHANGE_CHANGED =
-            str(R.string.exchange_bill_changed)
+        val EXCHANGE_CHANGED: String get() = str(R.string.exchange_bill_changed)
     }
 }

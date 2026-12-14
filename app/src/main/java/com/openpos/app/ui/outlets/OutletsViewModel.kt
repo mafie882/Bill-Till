@@ -1,5 +1,8 @@
 package com.openpos.app.ui.outlets
 
+import androidx.annotation.StringRes
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -20,11 +23,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The periods the Outlets screen can show. Days are counted back from today. */
-enum class OutletPeriod(val label: String, val fromDaysAgo: Int, val toDaysAgo: Int) {
-    TODAY("Today", 0, 0),
-    YESTERDAY("Yesterday", 1, 1),
-    WEEK("7 days", 6, 0),
-    MONTH("30 days", 29, 0)
+enum class OutletPeriod(@StringRes private val labelRes: Int, val fromDaysAgo: Int, val toDaysAgo: Int) {
+    TODAY(R.string.range_today, 0, 0),
+    YESTERDAY(R.string.yesterday_chip, 1, 1),
+    WEEK(R.string.range_7, 6, 0),
+    MONTH(R.string.range_30, 29, 0);
+
+    val label: String get() = str(labelRes)
 }
 
 /** One outlet as the screen shows it. */
@@ -79,16 +84,16 @@ class OutletsViewModel(
             val ownCode = ShopIdentity.code(appContext)
             importLines = withContext(Dispatchers.IO) {
                 uris.map { uri ->
-                    val label = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: "A file"
+                    val label = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: str(R.string.a_file)
                     try {
                         val input = appContext.contentResolver.openInputStream(uri)
                         if (input == null) {
-                            "$label: couldn't be opened."
+                            str(R.string.couldnt_open, label)
                         } else {
                             input.use { OutletStore.importFrom(appContext, label, it, ownCode).message }
                         }
                     } catch (e: Exception) {
-                        "$label: couldn't be read."
+                        str(R.string.couldnt_read, label)
                     }
                 }
             }
