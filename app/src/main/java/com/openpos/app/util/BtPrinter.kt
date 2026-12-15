@@ -1,10 +1,14 @@
 package com.openpos.app.util
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -39,6 +43,25 @@ object BtPrinter {
         }
     }
 
+    /**
+     * Stops a Bluetooth scan that is running, so it can't slow the connection
+     * down. On Android 12+ that needs BLUETOOTH_SCAN, which the app never asks
+     * for (it doesn't scan; printers are paired in Android's own settings).
+     * Without it the scan is left alone: asking anyway throws, and used to make
+     * every print fail.
+     */
+    @SuppressLint("MissingPermission")
+    private fun stopScan(context: Context, adapter: BluetoothAdapter) {
+        if (Build.VERSION.SDK_INT >= 31 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_SCAN) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        try {
+            adapter.cancelDiscovery()
+        } catch (_: SecurityException) {
+        }
+    }
+
     @SuppressLint("MissingPermission")
     suspend fun print(context: Context, address: String, bytes: ByteArray): Result<Unit> =
         withContext(Dispatchers.IO) {
@@ -47,7 +70,7 @@ object BtPrinter {
                 val adapter = BluetoothAdapter.getDefaultAdapter()
                     ?: return@withContext Result.failure(IOException("No Bluetooth adapter on this device"))
                 val device: BluetoothDevice = adapter.getRemoteDevice(address)
-                adapter.cancelDiscovery()
+                stopScan(context, adapter)
                 socket = device.createRfcommSocketToServiceRecord(SPP_UUID)
                 socket.connect()
                 socket.outputStream.use { out ->

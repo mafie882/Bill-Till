@@ -239,7 +239,9 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
   you can untick parts for a smaller file. Importing first shows what the file
   holds and when it was saved, then replaces only the parts that are in the
   file, all at once (if anything fails, nothing is changed). Older .json
-  backups still import. This is the only "sync" the app has — it's a file you
+  backups still import, with paid bills staying paid; an older file only
+  replaces the parts it holds records of, so one saved with parts left out
+  doesn't empty them on this phone. This is the only "sync" the app has — it's a file you
   move yourself, never a server
 - **Backup history** — Settings shows when the last backup was exported, and
   *Backup history* lists every export and import made on this phone (newest
