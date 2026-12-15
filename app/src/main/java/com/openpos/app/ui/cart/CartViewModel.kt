@@ -23,6 +23,7 @@ import com.openpos.app.data.entity.StaffUser
 import com.openpos.app.data.permissionSet
 import com.openpos.app.data.repository.PosRepository
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 data class CartLineUi(
     val product: Product?,
@@ -134,9 +135,18 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     /**
      * The difference between the computed total and what the customer is
      * actually being charged — e.g. rounding ৳328 down to ৳325, or
-     * accepting a few taka less. Set directly, or via [roundTo].
+     * accepting a few taka less. Set directly, or via [roundTo]. It belongs
+     * to the total it was typed or rounded against: while the cart comes to
+     * something else it doesn't apply.
      */
-    var roundOffAdjustment by mutableStateOf(0.0)
+    var roundOffAdjustment: Double
+        get() = if (abs(rawTotal - roundOffFor) < 0.005) roundOffValue else 0.0
+        set(value) {
+            roundOffFor = rawTotal
+            roundOffValue = value
+        }
+    private var roundOffValue by mutableStateOf(0.0)
+    private var roundOffFor by mutableStateOf(0.0)
 
     fun addExtraCharge(charge: ChargeLine) {
         extraCharges = extraCharges + charge
@@ -260,6 +270,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 existing[index] = existing[index].copy(quantity = quantity)
             }
             lines.value = existing
+            if (existing.isEmpty()) clearRoundOff()
         }
     }
 
@@ -290,6 +301,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         if (index in existing.indices) {
             existing.removeAt(index)
             lines.value = existing
+            if (existing.isEmpty()) clearRoundOff()
         }
     }
 

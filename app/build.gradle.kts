@@ -13,7 +13,12 @@ android {
         applicationId = "com.openpos.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
+        // Android won't install a lower versionCode over a higher one, which
+        // stops an older APK, with an older database, going over a newer one.
+        // CI numbers each build by its run number; a local build gets 100, so
+        // it can't replace a CI build. Run numbers start again if the workflow
+        // file is renamed or recreated: raise the 100 then.
+        versionCode = 100 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
         versionName = "1.1.0"
 
         vectorDrawables {

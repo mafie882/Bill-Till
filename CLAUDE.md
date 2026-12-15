@@ -31,14 +31,19 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_8_9`; the version is currently 9). A new
+  `Migration` (see `MIGRATION_9_10`; the version is currently 10). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
-  `fallbackToDestructiveMigration()` is a last resort only — it wipes every
-  sale and product.
+  Destructive fallback is limited to versions 1–4
+  (`fallbackToDestructiveMigrationFrom`). Never widen it: it wipes every
+  sale and product. A database newer than the app stops the app instead.
+- `versionCode` is 100 + the GitHub Actions run number, so Android won't
+  install an older APK over a newer one. Don't hard-code it or lower the 100.
+  Run numbers start again if `build.yml` is renamed or recreated: then raise
+  the 100 past the last code that shipped.
 - The unmerged `void-sale` branch claims version 7 (with void columns on
-  `sales`). Before merging it, move its migration to `MIGRATION_9_10` and
-  version 10. Two different schemas must never ship under one version: a
+  `sales`). Before merging it, move its migration to `MIGRATION_10_11` and
+  version 11. Two different schemas must never ship under one version: a
   phone on one would fail Room's schema check on the other.
 - New columns must be nullable or have a default, and stay nullable in the
   entity: `BackupManager` serialises entities straight through Gson, which
@@ -123,6 +128,16 @@ on it.
   Reports and Outlets still don't deduct returns from Sales or profit, so an
   exchange counts both the old and the new items. Refunds made before v8 have
   no `cashBack` and show as "Method not recorded".
+  Extra charges are given back once in total: each refund saves the running
+  figure in `chargesBackToDate`, counted as what its credit goes beyond the
+  price of the goods.
+- Deleting a product, customer, category or expense asks first
+  (`ConfirmDeleteDialog`).
+- A cart round-off applies only while the total is the one it was made for.
+- On the product edit screen, a saved product's stock count needs
+  `ADJUST_STOCK` and is logged as an `Adjustment` ("Product edit"); a new
+  product's opening stock and "copy stock" on duplicates need `RESTOCK` or
+  `ADJUST_STOCK`. Saving without touching the count leaves it as it is.
 - Reports → Transaction details: the per-method lines are money taken at the
   till for sales in the period (cash net of change, minus later due
   payments and exchange credit); due payments are one total line, counted on

@@ -8,6 +8,7 @@ import com.openpos.app.data.ResolvedCharge
 import com.openpos.app.data.ReturnMath
 import com.openpos.app.data.ReturnRequest
 import com.openpos.app.data.ReturnedLine
+import com.openpos.app.data.chargesBackToDateOf
 import com.openpos.app.data.returnValueOf
 import com.openpos.app.data.entity.*
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,9 @@ const val MAX_PRODUCT_COPIES = 50
 
 /** [StockMovement.reason] for a stock-count correction (see PosRepository.adjustStock). */
 const val STOCK_REASON_ADJUSTMENT = "Adjustment"
+
+/** [StockMovement.note] for a count changed on the product's edit screen. */
+const val STOCK_NOTE_PRODUCT_EDIT = "Product edit"
 
 /** A trailing "(copy)" / "(copy 3)" on a name, stripped so copying a copy doesn't pile up suffixes. */
 private val COPY_SUFFIX = Regex("""\s*\(copy(?: \d+)?\)\s*$""", RegexOption.IGNORE_CASE)
@@ -56,10 +60,22 @@ class PosRepository(private val db: AppDatabase) {
     suspend fun getProduct(id: Long) = db.productDao().getById(id)
     suspend fun getProductByBarcode(barcode: String) = db.productDao().getByBarcode(barcode)
 
-    suspend fun saveProduct(product: Product): Long =
-        if (product.id == 0L) db.productDao().insert(product) else {
-            db.productDao().update(product); product.id
+    /**
+     * Saves a product from the edit screen. A saved product's stock count only
+     * changes through [newStock] (null leaves it as it is now, so a sale made
+     * while the screen was open stands), and the change goes into the stock
+     * history like any other correction.
+     */
+    suspend fun saveProduct(product: Product, newStock: Double?): Long = db.withTransaction {
+        if (product.id == 0L) {
+            db.productDao().insert(product.copy(stockQty = newStock ?: 0.0))
+        } else {
+            val current = db.productDao().getById(product.id) ?: return@withTransaction product.id
+            db.productDao().update(product.copy(stockQty = current.stockQty))
+            if (newStock != null) adjustStock(product, newStock, STOCK_NOTE_PRODUCT_EDIT)
+            product.id
         }
+    }
 
     suspend fun deleteProduct(product: Product) = db.productDao().delete(product)
 
@@ -272,7 +288,9 @@ class PosRepository(private val db: AppDatabase) {
                 )
             }
             val product = line.product
-            if (product != null && product.trackStock) {
+            // A product deleted after it went into the cart is still sold, but
+            // has no stock left to change.
+            if (product != null && product.trackStock && db.productDao().getById(product.id) != null) {
                 db.productDao().adjustStock(product.id, -line.quantity)
                 db.stockMovementDao().insert(
                     StockMovement(
@@ -456,10 +474,16 @@ class PosRepository(private val db: AppDatabase) {
         /** What the customer paid for what is coming back. */
         val value: Double,
         /** What they get for it. */
-        val credit: Double
+        val credit: Double,
+        /** See [Refund.chargesBackToDate]. */
+        val chargesBackToDate: Double
     )
 
     suspend fun refundsForSale(saleId: Long) = db.refundDao().getForSale(saleId)
+
+    /** The extra charges earlier returns on this bill recorded as given back. */
+    suspend fun chargesRecorded(saleId: Long): Double =
+        db.refundDao().getForSale(saleId).maxOfOrNull { it.chargesBackToDate ?: 0.0 } ?: 0.0
     suspend fun refundItems(refundId: Long) = db.refundItemDao().getForRefund(refundId)
     suspend fun refundsBetween(from: Long, to: Long) = db.refundDao().getBetween(from, to)
 
@@ -484,8 +508,14 @@ class PosRepository(private val db: AppDatabase) {
         }
         if (!fits) return@withTransaction null
 
-        val value = sale.returnValueOf(items, before, now, request.includeCharges)
-        ReturnQuote(sale, items, lines, value, ReturnMath.credit(value, request.type, request.typedValue))
+        val charged = chargesRecorded(sale.id)
+        val value = sale.returnValueOf(items, before, now, request.includeCharges, charged)
+        val goodsValue = sale.returnValueOf(items, before, now, includeCharges = false, chargesRecorded = charged)
+        val credit = ReturnMath.credit(value, request.type, request.typedValue)
+        ReturnQuote(
+            sale, items, lines, value, credit,
+            sale.chargesBackToDateOf(items, before, charged, credit, goodsValue)
+        )
     }
 
     /**
@@ -583,7 +613,8 @@ class PosRepository(private val db: AppDatabase) {
                 exchangeInvoiceNo = exchangeInvoiceNo,
                 paymentMethod = if (paidBack) refundMethod else null,
                 bankName = if (paidBack) bankName?.trim()?.ifBlank { null } else null,
-                staffName = staffName
+                staffName = staffName,
+                chargesBackToDate = quote.chargesBackToDate
             )
         )
 

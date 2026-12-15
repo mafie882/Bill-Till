@@ -151,6 +151,8 @@ fun OpenPosNavGraph() {
                     ProductEditScreen(
                         productId = productId,
                         onDone = { navController.popBackStack() },
+                        canAddStock = cartViewModel.can(Permission.RESTOCK) || cartViewModel.can(Permission.ADJUST_STOCK),
+                        canCorrectStock = cartViewModel.can(Permission.ADJUST_STOCK),
                         onOpenProduct = { id ->
                             // After a single copy: replace this screen with the copy's, so Back still returns to the product list.
                             navController.navigate(Screen.ProductEdit.create(id)) {

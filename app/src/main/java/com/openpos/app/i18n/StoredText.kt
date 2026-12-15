@@ -2,6 +2,7 @@ package com.openpos.app.i18n
 
 import com.openpos.app.i18n.str
 import com.openpos.app.R
+import com.openpos.app.data.repository.STOCK_NOTE_PRODUCT_EDIT
 import com.openpos.app.data.repository.STOCK_REASON_ADJUSTMENT
 
 /**
@@ -46,6 +47,7 @@ object StoredText {
         "Lost / stolen" -> str(R.string.count_lost)
         "Expired" -> str(R.string.count_expired)
         "Other" -> str(R.string.count_other)
+        STOCK_NOTE_PRODUCT_EDIT -> str(R.string.count_product_edit)
         else -> stored
     }
 

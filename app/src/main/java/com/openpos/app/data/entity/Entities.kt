@@ -275,7 +275,12 @@ data class Refund(
     /** How [cashBack] was handed over. */
     val paymentMethod: String? = null,
     val bankName: String? = null,
-    val staffName: String? = null
+    val staffName: String? = null,
+    /**
+     * The bill's extra charges handed back so far, this return included, so a
+     * later one can't give them again. Null on a return made before v10.
+     */
+    val chargesBackToDate: Double? = null
 )
 
 @Entity(

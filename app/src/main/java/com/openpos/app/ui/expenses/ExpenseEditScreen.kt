@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.openpos.app.data.entity.Expense
+import com.openpos.app.ui.common.ConfirmDeleteDialog
+import com.openpos.app.util.Money
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,6 +31,19 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
     var amountText by remember(existing) { mutableStateOf(existing?.amount?.toString() ?: "") }
     var note by remember(existing) { mutableStateOf(existing?.note ?: "") }
     var newCategoryText by remember { mutableStateOf("") }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    if (confirmDelete && existing != null) {
+        ConfirmDeleteDialog(
+            title = str(R.string.delete_expense_q),
+            message = str(R.string.delete_expense_explain, Money.format(existing.amount), existing.categoryName),
+            onDismiss = { confirmDelete = false },
+            onConfirm = {
+                vm.delete(existing)
+                onDone()
+            }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -39,7 +54,7 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
                 },
                 actions = {
                     if (existing != null) {
-                        IconButton(onClick = { vm.delete(existing); onDone() }) {
+                        IconButton(onClick = { confirmDelete = true }) {
                             Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
                         }
                     }

@@ -24,6 +24,7 @@
     <string name="count_lost">Lost / stolen</string>
     <string name="count_expired">Expired</string>
     <string name="count_other">Other</string>
+    <string name="count_product_edit">Edited on the product screen</string>
     <string name="note_invoice">Invoice %1$s</string>
     <string name="note_refund_of">Refund of %1$s</string>
     <string name="status_pending">Pending</string>
@@ -136,6 +137,12 @@
     <string name="next">Next</string>
     <string name="save_and_login">Save and log in</string>
     <string name="delete_name_title">Delete %1$s?</string>
+    <string name="delete_item_q">Delete “%1$s”?</string>
+    <string name="delete_product_explain">Its stock history is deleted with it. Past bills stay as they are. This can\'t be undone.</string>
+    <string name="delete_customer_explain">Past bills keep the customer\'s name, but the customer\'s page and history go. This can\'t be undone.</string>
+    <string name="delete_category_explain">Its products are kept, without a category.</string>
+    <string name="delete_expense_q">Delete this expense?</string>
+    <string name="delete_expense_explain">%1$s under %2$s will no longer count in expenses or reports. This can\'t be undone.</string>
     <string name="cant_delete_name">Can\'t delete %1$s</string>
     <string name="pin_will_stop">Their PIN will stop working. Sales they rang up keep their name.</string>
     <string name="you_will_be_logged_out">" You\'re logged in as %1$s, so you\'ll be logged out."</string>
@@ -211,6 +218,7 @@
     <string name="tax_percent" formatted="false">Tax %</string>
     <string name="track_stock">Track stock for this product</string>
     <string name="stock_on_hand">Stock on hand</string>
+    <string name="stock_locked_hint">Changing stock needs admin permission.</string>
     <string name="low_stock_alert_at">Low stock alert at</string>
     <string name="none">None</string>
     <string name="save_product">Save product</string>
