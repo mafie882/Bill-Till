@@ -667,6 +667,7 @@
     <string name="password_zip_note">A password-protected .zip will be created — share that, not the file inside it. Whoever opens it needs this exact password.</string>
     <string name="sales_report_title">Sales report (%1$s)</string>
     <string name="sales">Sales</string>
+    <string name="sales_before_discounts">Sales before discounts</string>
     <string name="custom_days">Custom days (1-365)</string>
     <string name="sales_vs_expenses">Sales vs expenses</string>
     <string name="transaction_details">Transaction Details</string>

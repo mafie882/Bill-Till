@@ -13,6 +13,7 @@ import com.openpos.app.data.ChargeCodec
 import com.openpos.app.data.repository.PosRepository
 import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
+import com.openpos.app.util.ReportCell
 import com.openpos.app.util.paymentLabel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -103,8 +104,11 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
         load()
     }
 
-    /** Builds a flat table (header row + one row per sale) for the current range, for exporting. */
-    suspend fun buildReportRows(): List<List<String>> {
+    /**
+     * Builds a flat table (header row + one row per sale) for the current range,
+     * for exporting. Amounts carry their number, so Excel gets real numbers.
+     */
+    suspend fun buildReportRows(): List<List<ReportCell>> {
         val days = activeDays()
         val from = DateFmt.daysAgo(days - 1)
         val to = System.currentTimeMillis()
@@ -114,29 +118,31 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
             str(R.string.rep_invoice), str(R.string.rep_date), str(R.string.rep_customer), str(R.string.rep_staff), str(R.string.payment_method), str(R.string.rep_bank),
             str(R.string.subtotal), str(R.string.discount), str(R.string.tax), str(R.string.extra_charges), str(R.string.round_off),
             str(R.string.total), str(R.string.rep_paid), str(R.string.rep_exchanged_goods), str(R.string.rep_due), str(R.string.rep_returned), str(R.string.rep_status)
-        )
+        ).map { ReportCell(it) }
         val rows = mutableListOf(header)
+        fun text(value: String) = ReportCell(value)
+        fun amount(value: Double) = ReportCell(Money.format(value), value)
         sales.forEach { s ->
             val extraTotal = ChargeCodec.decode(s.extraChargesJson).sumOf { it.amount }
             rows.add(
                 listOf(
-                    s.invoiceNo,
-                    DateFmt.full(s.createdAt),
-                    s.customerName ?: "",
-                    s.staffName ?: "",
-                    StoredText.paymentMethod(s.paymentMethod),
-                    s.bankName ?: "",
-                    Money.format(s.subTotal),
-                    Money.format(s.discountAmount),
-                    Money.format(s.taxAmount),
-                    Money.format(extraTotal),
-                    Money.format(s.roundOffAdjustment),
-                    Money.format(s.total),
-                    Money.format(s.amountPaid),
-                    Money.format(s.exchangeCredit ?: 0.0),
-                    Money.format(s.dueAmount),
-                    Money.format(s.refundedAmount),
-                    if (s.isPaid) str(R.string.rep_paid) else str(R.string.rep_due)
+                    text(s.invoiceNo),
+                    text(DateFmt.full(s.createdAt)),
+                    text(s.customerName ?: ""),
+                    text(s.staffName ?: ""),
+                    text(StoredText.paymentMethod(s.paymentMethod)),
+                    text(s.bankName ?: ""),
+                    amount(s.subTotal),
+                    amount(s.discountAmount),
+                    amount(s.taxAmount),
+                    amount(extraTotal),
+                    amount(s.roundOffAdjustment),
+                    amount(s.total),
+                    amount(s.amountPaid),
+                    amount(s.exchangeCredit ?: 0.0),
+                    amount(s.dueAmount),
+                    amount(s.refundedAmount),
+                    text(if (s.isPaid) str(R.string.rep_paid) else str(R.string.rep_due))
                 )
             )
         }

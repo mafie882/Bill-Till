@@ -660,6 +660,7 @@
     <string name="password_zip_note">পাসওয়ার্ড দেওয়া একটি .zip তৈরি হবে — ভেতরের ফাইল নয়, zip-টি পাঠান। খুলতে হুবহু এই পাসওয়ার্ড লাগবে।</string>
     <string name="sales_report_title">বিক্রির রিপোর্ট (%1$s)</string>
     <string name="sales">বিক্রি</string>
+    <string name="sales_before_discounts">ছাড় দেওয়ার আগে বিক্রি</string>
     <string name="custom_days">নিজের মতো দিন (১-৩৬৫)</string>
     <string name="sales_vs_expenses">বিক্রি ও খরচ</string>
     <string name="transaction_details">লেনদেনের বিবরণ</string>
