@@ -4,6 +4,9 @@ import com.openpos.app.util.latinDigits
 import com.openpos.app.i18n.StoredText
 import com.openpos.app.R
 import com.openpos.app.i18n.str
+import android.content.ActivityNotFoundException
+import android.provider.DocumentsContract
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -27,11 +30,19 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.openpos.app.data.BackupHistory
 import com.openpos.app.ui.common.appViewModel
 import com.openpos.app.util.Money
 import com.openpos.app.util.ReportExport
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+
+/** Where a finished report waits while the "save as" screen is open (in the app's private cache). */
+private const val PENDING_EXPORT = "report-export-pending"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,17 +63,35 @@ fun ReportsScreen() {
     }
 
     var showExportDialog by remember { mutableStateOf(false) }
-    var pendingBytes by remember { mutableStateOf<ByteArray?>(null) }
     var exporting by remember { mutableStateOf(false) }
+    // The finished file waits here while the phone's "save as" screen is open. It is a file,
+    // not a variable, so it survives the phone being turned sideways (which restarts this
+    // screen) or the app being closed by Android in the meantime. A password-protected
+    // export is already the .zip, so the plain report is never left here.
+    val pendingFile = remember { File(context.cacheDir, PENDING_EXPORT) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("*/*")
     ) { uri ->
-        val bytes = pendingBytes
-        if (uri != null && bytes != null) {
-            context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+        try {
+            if (uri != null) {
+                val message = try {
+                    if (!pendingFile.isFile) throw IOException(str(R.string.export_file_missing))
+                    val out = context.contentResolver.openOutputStream(uri)
+                        ?: throw IOException(str(R.string.export_cant_open_location))
+                    out.use { target -> pendingFile.inputStream().use { it.copyTo(target) } }
+                    val name = BackupHistory.displayName(context, uri)
+                    if (name.isNullOrBlank()) str(R.string.report_saved) else str(R.string.report_saved_as, name)
+                } catch (e: Exception) {
+                    // The "save as" screen has already made an empty file; don't leave it behind.
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+                    str(R.string.report_save_failed, e.message ?: e.javaClass.simpleName)
+                }
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            }
+        } finally {
+            pendingFile.delete()
         }
-        pendingBytes = null
     }
 
     if (showExportDialog) {
@@ -107,29 +136,48 @@ fun ReportsScreen() {
                     onClick = {
                         exporting = true
                         scope.launch {
-                            val rows = vm.buildReportRows()
-                            val title = str(R.string.sales_report_title, vm.periodLabel)
-                            val rawBytes = if (format == "xlsx") {
-                                ReportExport.buildXlsx(str(R.string.sales), rows)
-                            } else {
-                                ReportExport.buildDocx(title, rows)
+                            try {
+                                val rows = vm.buildReportRows()
+                                val title = str(R.string.sales_report_title, vm.periodLabel)
+                                val sheetName = str(R.string.sales)
+                                val isExcel = format == "xlsx"
+                                val zipPassword = password
+                                val usePassword = zipPassword.isNotBlank()
+                                val baseName = "openpos-sales-${System.currentTimeMillis()}"
+                                val innerName = if (isExcel) "$baseName.xlsx" else "$baseName.docx"
+                                // Building and zipping can take a moment on a big report: keep it
+                                // off the screen's own thread so the progress bar keeps moving.
+                                withContext(Dispatchers.IO) {
+                                    val rawBytes = if (isExcel) {
+                                        ReportExport.buildXlsx(sheetName, rows)
+                                    } else {
+                                        ReportExport.buildDocx(title, rows)
+                                    }
+                                    if (usePassword) {
+                                        ReportExport.writePasswordProtectedZip(pendingFile, innerName, rawBytes, zipPassword)
+                                    } else {
+                                        pendingFile.writeBytes(rawBytes)
+                                    }
+                                }
+                                showExportDialog = false
+                                try {
+                                    exportLauncher.launch(if (usePassword) "$baseName.zip" else innerName)
+                                } catch (e: ActivityNotFoundException) {
+                                    pendingFile.delete()
+                                    Toast.makeText(context, str(R.string.export_no_file_picker), Toast.LENGTH_LONG).show()
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                pendingFile.delete()
+                                Toast.makeText(
+                                    context,
+                                    str(R.string.report_build_failed, e.message ?: e.javaClass.simpleName),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            } finally {
+                                exporting = false
                             }
-                            val baseName = "openpos-sales-${System.currentTimeMillis()}"
-                            val suggestedName: String
-                            if (password.isNotBlank()) {
-                                val innerName = if (format == "xlsx") "$baseName.xlsx" else "$baseName.docx"
-                                val zipOut = File(context.cacheDir, "$baseName.zip")
-                                ReportExport.writePasswordProtectedZip(zipOut, innerName, rawBytes, password)
-                                pendingBytes = zipOut.readBytes()
-                                zipOut.delete()
-                                suggestedName = "$baseName.zip"
-                            } else {
-                                pendingBytes = rawBytes
-                                suggestedName = if (format == "xlsx") "$baseName.xlsx" else "$baseName.docx"
-                            }
-                            exporting = false
-                            showExportDialog = false
-                            exportLauncher.launch(suggestedName)
                         }
                     }
                 ) { Text(str(R.string.export)) }

@@ -153,6 +153,12 @@ on it.
   again after it (gross profit is Sales minus cost). Report exports build
   `ReportCell`s: an amount carries its number, so Excel gets real numbers
   (shown as 1,234.50, no currency symbol) and Word keeps the formatted text.
+  While the "save as" screen is open the finished file waits in the app's cache
+  (`report-export-pending`), not in a Compose variable: the screen restarts
+  when the phone is turned, and a variable would be gone, leaving the empty
+  file the picker already made. The save callback always deletes it, shows a
+  "saved" or "could not be saved" toast, and deletes the picker's file if the
+  copy fails. A password export puts only the .zip there, never the plain report.
 - Reports → Transaction details: the per-method lines are money taken at the
   till for sales in the period (cash net of change, minus later due
   payments and exchange credit); due payments are one total line, counted on

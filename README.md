@@ -145,7 +145,10 @@ The **Money** tab in the bottom bar has five sections:
   bill, by method (kept out of sales and profit); amounts still due
 - **Export** the period's sales as an Excel or Word file, optionally wrapped
   in a password-protected zip. In Excel the amounts are real numbers, so a
-  column can be added up and sorted
+  column can be added up and sorted. When the file is saved the app says so
+  (with the file's name); if it can't be saved it says why and leaves no empty
+  file behind, and turning the phone while the save screen is open no longer
+  loses the report
 
 ### Staff & permissions
 
