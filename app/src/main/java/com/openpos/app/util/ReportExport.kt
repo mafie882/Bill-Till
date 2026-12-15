@@ -6,6 +6,7 @@ import net.lingala.zip4j.model.enums.AesKeyStrength
 import net.lingala.zip4j.model.enums.EncryptionMethod
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -19,6 +20,14 @@ import java.util.zip.ZipOutputStream
  * AES-256 password-protected zip via zip4j — the content itself isn't
  * natively encrypted, but nobody can open it without the password.
  */
+/**
+ * One cell of an export. [text] is what Word shows (and what Excel shows for a
+ * cell without a [number]). A [number] is saved in the Excel file as a real
+ * number, so the column can be added up, sorted and charted instead of being
+ * text that only looks like an amount.
+ */
+data class ReportCell(val text: String, val number: Double? = null)
+
 object ReportExport {
 
     private fun xmlEscape(s: String): String = s
@@ -51,15 +60,23 @@ object ReportExport {
     }
 
     /** Builds a single-sheet .xlsx. [rows] includes the header row as rows[0]. */
-    fun buildXlsx(sheetName: String, rows: List<List<String>>): ByteArray {
+    fun buildXlsx(sheetName: String, rows: List<List<ReportCell>>): ByteArray {
         val sheetXml = buildString {
             append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>")
             append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>")
             rows.forEachIndexed { r, row ->
                 append("<row r=\"${r + 1}\">")
-                row.forEachIndexed { c, value ->
+                row.forEachIndexed { c, cell ->
                     val ref = "${columnLetter(c)}${r + 1}"
-                    append("<c r=\"$ref\" t=\"inlineStr\"><is><t xml:space=\"preserve\">${xmlEscape(value)}</t></is></c>")
+                    val number = cell.number
+                    if (number != null && number.isFinite()) {
+                        // To whole paisa first, so a tiny negative can't show as -0.00.
+                        val money = Math.round(number * 100.0) / 100.0
+                        // s="1" is the 1,234.50 style from styles.xml below.
+                        append("<c r=\"$ref\" s=\"1\"><v>${String.format(Locale.US, "%.2f", money)}</v></c>")
+                    } else {
+                        append("<c r=\"$ref\" t=\"inlineStr\"><is><t xml:space=\"preserve\">${xmlEscape(cell.text)}</t></is></c>")
+                    }
                 }
                 append("</row>")
             }
@@ -72,6 +89,7 @@ object ReportExport {
             |<Default Extension="xml" ContentType="application/xml"/>
             |<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
             |<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+            |<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
             |</Types>""".trimMargin()
 
         val rootRels = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -82,7 +100,19 @@ object ReportExport {
         val workbookRels = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
             |<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
             |<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+            |<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
             |</Relationships>""".trimMargin()
+
+        // Style 0 is plain; style 1 shows a number as 1,234.50 (Excel's built-in format 4).
+        val styles = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            |<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+            |<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>
+            |<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
+            |<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+            |<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+            |<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>
+            |<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+            |</styleSheet>""".trimMargin()
 
         val workbook = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
             |<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
@@ -95,19 +125,20 @@ object ReportExport {
                 "_rels/.rels" to rootRels,
                 "xl/workbook.xml" to workbook,
                 "xl/_rels/workbook.xml.rels" to workbookRels,
+                "xl/styles.xml" to styles,
                 "xl/worksheets/sheet1.xml" to sheetXml
             )
         )
     }
 
     /** Builds a .docx with a title paragraph and a bordered table. [rows] includes the header row as rows[0]. */
-    fun buildDocx(title: String, rows: List<List<String>>): ByteArray {
+    fun buildDocx(title: String, rows: List<List<ReportCell>>): ByteArray {
         val tableRows = buildString {
             rows.forEachIndexed { r, row ->
                 append("<w:tr>")
-                row.forEach { value ->
+                row.forEach { cell ->
                     val bold = if (r == 0) "<w:rPr><w:b/><w:bCs/></w:rPr>" else "" // bCs: bold for Bangla too
-                    append("<w:tc><w:tcPr><w:tcBorders/></w:tcPr><w:p><w:r>$bold<w:t xml:space=\"preserve\">${xmlEscape(value)}</w:t></w:r></w:p></w:tc>")
+                    append("<w:tc><w:tcPr><w:tcBorders/></w:tcPr><w:p><w:r>$bold<w:t xml:space=\"preserve\">${xmlEscape(cell.text)}</w:t></w:r></w:p></w:tc>")
                 }
                 append("</w:tr>")
             }

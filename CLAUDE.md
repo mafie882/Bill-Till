@@ -148,6 +148,11 @@ on it.
   `ADJUST_STOCK` and is logged as an `Adjustment` ("Product edit"); a new
   product's opening stock and "copy stock" on duplicates need `RESTOCK` or
   `ADJUST_STOCK`. Saving without touching the count leaves it as it is.
+- Reports' summary card: a bill's total already has the order discount taken
+  off, so the discount is shown on the way down to "Sales", never subtracted
+  again after it (gross profit is Sales minus cost). Report exports build
+  `ReportCell`s: an amount carries its number, so Excel gets real numbers
+  (shown as 1,234.50, no currency symbol) and Word keeps the formatted text.
 - Reports → Transaction details: the per-method lines are money taken at the
   till for sales in the period (cash net of change, minus later due
   payments and exchange credit); due payments are one total line, counted on

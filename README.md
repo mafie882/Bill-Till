@@ -135,8 +135,8 @@ The **Money** tab in the bottom bar has five sections:
 
 - Today / 7 / 30 / 90 / 365 days, or a custom number of days (1–365); the
   figures are worked out again each time you open Reports
-- Sales vs. expenses bar chart; sales, discounts, cost of goods, gross and net
-  profit; top 5 products
+- Sales vs. expenses bar chart; sales (with the discounts shown on the way
+  down to them), cost of goods, gross and net profit; top 5 products
 - **Transaction details** — money taken at the till by payment method (cash
   net of change given back); the total of due payments received in the period,
   counted on the day the money came in (even for an older bill; which bills
@@ -144,7 +144,8 @@ The **Money** tab in the bottom bar has five sections:
   back for returns, by method; extra charges by name; money received without a
   bill, by method (kept out of sales and profit); amounts still due
 - **Export** the period's sales as an Excel or Word file, optionally wrapped
-  in a password-protected zip
+  in a password-protected zip. In Excel the amounts are real numbers, so a
+  column can be added up and sorted
 
 ### Staff & permissions
 

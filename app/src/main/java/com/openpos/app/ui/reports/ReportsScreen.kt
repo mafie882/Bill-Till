@@ -291,8 +291,14 @@ fun ReportsScreen() {
 private fun SummaryCard(summary: ReportSummary) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            StatRow(str(R.string.sales), summary.totalSales)
-            StatRow(str(R.string.discounts), -summary.totalDiscounts)
+            // A bill's total already has its discount taken off, so the discount is
+            // shown on the way down to the sales figure rather than after it.
+            if (summary.totalDiscounts > 0.0049) {
+                StatRow(str(R.string.sales_before_discounts), summary.totalSales + summary.totalDiscounts)
+                StatRow(str(R.string.discounts), -summary.totalDiscounts)
+                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+            }
+            StatRow(str(R.string.sales), summary.totalSales, bold = summary.totalDiscounts > 0.0049)
             StatRow(str(R.string.cost_of_goods_sold), -summary.totalCostOfGoods)
             HorizontalDivider(Modifier.padding(vertical = 6.dp))
             StatRow(str(R.string.gross), summary.grossProfit, bold = true)
