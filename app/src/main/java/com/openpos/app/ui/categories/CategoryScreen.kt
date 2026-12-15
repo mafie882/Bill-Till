@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.openpos.app.data.entity.Category
+import com.openpos.app.ui.common.ConfirmDeleteDialog
 import com.openpos.app.ui.common.appViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -21,6 +22,16 @@ fun CategoryScreen(onBack: () -> Unit) {
     val vm = appViewModel { app -> CategoryViewModel(app.repository) }
     val categories by vm.categories.collectAsState()
     var newName by remember { mutableStateOf("") }
+    var deleting by remember { mutableStateOf<Category?>(null) }
+
+    deleting?.let { category ->
+        ConfirmDeleteDialog(
+            title = str(R.string.delete_item_q, category.name),
+            message = str(R.string.delete_category_explain),
+            onDismiss = { deleting = null },
+            onConfirm = { vm.delete(category) }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -59,7 +70,7 @@ fun CategoryScreen(onBack: () -> Unit) {
                         ListItem(
                             headlineContent = { Text(category.name) },
                             trailingContent = {
-                                IconButton(onClick = { vm.delete(category) }) {
+                                IconButton(onClick = { deleting = category }) {
                                     Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
                                 }
                             }

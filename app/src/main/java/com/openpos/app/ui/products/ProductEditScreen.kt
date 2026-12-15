@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import com.openpos.app.data.entity.Product
 import com.openpos.app.data.repository.MAX_PRODUCT_COPIES
+import com.openpos.app.ui.common.ConfirmDeleteDialog
 import com.openpos.app.ui.common.LocalProductImage
 import com.openpos.app.util.ImageStore
 import com.openpos.app.util.rememberBarcodeScanner
@@ -43,6 +44,10 @@ val commonUnits = listOf("pcs", "kg", "g", "l", "ml", "box", "dozen", "pack", "m
 fun ProductEditScreen(
     productId: Long,
     onDone: () -> Unit,
+    /** May give a new product its opening stock, and copy stock to duplicates. */
+    canAddStock: Boolean,
+    /** May change the stock count of a saved product. */
+    canCorrectStock: Boolean,
     /** Opens another product's edit screen in place of this one (used after making a single copy). */
     onOpenProduct: (Long) -> Unit = {}
 ) {
@@ -53,12 +58,19 @@ fun ProductEditScreen(
 
     var loaded by remember { mutableStateOf(productId == 0L) }
     var imageUri by remember { mutableStateOf<String?>(null) }
+    // The photo file the saved product points at. It stays on disk until a
+    // different one has been saved.
+    var savedImage by remember { mutableStateOf<String?>(null) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            val oldPath = imageUri
-            imageUri = ImageStore.copyToInternal(context, uri)
-            ImageStore.delete(oldPath)
+        val picked = uri?.let { ImageStore.copyToInternal(context, it) }
+        if (picked != null) {
+            if (imageUri != savedImage) ImageStore.delete(imageUri)
+            imageUri = picked
         }
+    }
+    // Leaving without saving: a newly picked photo belongs to no product.
+    DisposableEffect(Unit) {
+        onDispose { if (imageUri != savedImage) ImageStore.delete(imageUri) }
     }
     var name by remember { mutableStateOf("") }
     var sku by remember { mutableStateOf("") }
@@ -73,11 +85,28 @@ fun ProductEditScreen(
     var unit by remember { mutableStateOf("pcs") }
     var existing by remember { mutableStateOf<Product?>(null) }
     var showDuplicateDialog by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val stockEditable = if (productId == 0L) canAddStock else canCorrectStock
+
+    if (confirmDelete) {
+        existing?.let { product ->
+            ConfirmDeleteDialog(
+                title = str(R.string.delete_item_q, product.name),
+                message = str(R.string.delete_product_explain),
+                onDismiss = { confirmDelete = false },
+                onConfirm = {
+                    vm.deleteProduct(product)
+                    onDone()
+                }
+            )
+        }
+    }
 
     if (showDuplicateDialog) {
         existing?.let { source ->
             DuplicateProductDialog(
                 productName = source.name,
+                canCopyStock = canAddStock,
                 onDismiss = { showDuplicateDialog = false },
                 onConfirm = { copies, copyStock ->
                     showDuplicateDialog = false
@@ -116,6 +145,7 @@ fun ProductEditScreen(
                 trackStock = p.trackStock
                 categoryId = p.categoryId
                 imageUri = p.imageUri
+                savedImage = p.imageUri
                 unit = p.unit
             }
             loaded = true
@@ -136,10 +166,7 @@ fun ProductEditScreen(
                         IconButton(onClick = { showDuplicateDialog = true }) {
                             Icon(Icons.Default.ContentCopy, contentDescription = str(R.string.duplicate_product))
                         }
-                        IconButton(onClick = {
-                            existing?.let { vm.deleteProduct(it) }
-                            onDone()
-                        }) {
+                        IconButton(onClick = { confirmDelete = true }) {
                             Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
                         }
                     }
@@ -254,6 +281,7 @@ fun ProductEditScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
                         stockQty, { stockQty = it }, label = { Text(str(R.string.stock_on_hand)) },
+                        enabled = stockEditable,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
                     )
@@ -262,6 +290,9 @@ fun ProductEditScreen(
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
                     )
+                }
+                if (!stockEditable) {
+                    Text(str(R.string.stock_locked_hint), style = MaterialTheme.typography.bodySmall)
                 }
             }
 
@@ -280,6 +311,10 @@ fun ProductEditScreen(
             Spacer(Modifier.height(24.dp))
             Button(
                 onClick = {
+                    // Null leaves the saved count alone, so saving a price can't
+                    // undo a sale or a count made since this screen opened.
+                    val typedStock = stockQty.toAmountOrNull()
+                    val newStock = if (!trackStock || !stockEditable || typedStock == existing?.stockQty) null else typedStock
                     val product = Product(
                         id = productId,
                         name = name.trim(),
@@ -289,7 +324,7 @@ fun ProductEditScreen(
                         sellPrice = sellPrice.toAmountOrNull() ?: 0.0,
                         costPrice = costPrice.toAmountOrNull() ?: 0.0,
                         taxPercent = taxPercent.toAmountOrNull() ?: 0.0,
-                        stockQty = stockQty.toAmountOrNull() ?: 0.0,
+                        stockQty = existing?.stockQty ?: 0.0,
                         trackStock = trackStock,
                         lowStockThreshold = lowStockThreshold.toAmountOrNull() ?: 5.0,
                         isActive = true,
@@ -297,7 +332,12 @@ fun ProductEditScreen(
                         unit = unit.trim().ifBlank { "pcs" }
                     )
                     if (product.name.isBlank() || product.sellPrice <= 0.0) return@Button
-                    vm.saveProduct(product) { onDone() }
+                    val replaced = savedImage
+                    savedImage = product.imageUri
+                    vm.saveProduct(product, newStock) {
+                        if (replaced != product.imageUri) ImageStore.delete(replaced)
+                        onDone()
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -310,6 +350,7 @@ fun ProductEditScreen(
 @Composable
 private fun DuplicateProductDialog(
     productName: String,
+    canCopyStock: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (copies: Int, copyStock: Boolean) -> Unit
 ) {
@@ -339,9 +380,12 @@ private fun DuplicateProductDialog(
                 )
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Switch(checked = copyStock, onCheckedChange = { copyStock = it })
+                    Switch(checked = copyStock, onCheckedChange = { copyStock = it }, enabled = canCopyStock)
                     Spacer(Modifier.width(8.dp))
                     Text(str(R.string.also_copy_stock))
+                }
+                if (!canCopyStock) {
+                    Text(str(R.string.stock_locked_hint), style = MaterialTheme.typography.bodySmall)
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(

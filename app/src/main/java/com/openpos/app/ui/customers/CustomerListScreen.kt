@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.openpos.app.data.entity.Customer
+import com.openpos.app.ui.common.ConfirmDeleteDialog
 import com.openpos.app.ui.common.appViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -29,6 +30,7 @@ fun CustomerListScreen(
     val vm = appViewModel { app -> CustomerViewModel(app.repository) }
     val customers by vm.customers.collectAsState()
     var showAddDialog by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<Customer?>(null) }
     var searchText by remember { mutableStateOf("") }
     val filteredCustomers = remember(customers, searchText) {
         if (searchText.isBlank()) {
@@ -51,6 +53,15 @@ fun CustomerListScreen(
                 vm.saveCustomer(customer)
                 showAddDialog = false
             }
+        )
+    }
+
+    deleting?.let { customer ->
+        ConfirmDeleteDialog(
+            title = str(R.string.delete_name_title, customer.name),
+            message = str(R.string.delete_customer_explain),
+            onDismiss = { deleting = null },
+            onConfirm = { vm.deleteCustomer(customer) }
         )
     }
 
@@ -98,7 +109,7 @@ fun CustomerListScreen(
                                 if (sub.isNotBlank()) Text(sub)
                             },
                             trailingContent = {
-                                IconButton(onClick = { vm.deleteCustomer(customer) }) {
+                                IconButton(onClick = { deleting = customer }) {
                                     Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
                                 }
                             },

@@ -21,18 +21,59 @@ fun Sale.settledLabel(onBill: Boolean): String {
     return if (onBill) docStr(id) else str(id)
 }
 
+private fun billLines(items: List<SaleItem>) =
+    items.map { BillLine(it.id, it.quantity, it.unitPrice, it.lineDiscount, it.taxPercent) }
+
+private fun Sale.chargesTotal(): Double = ChargeCodec.decode(extraChargesJson).sumOf { it.amount }
+
+/** The extra charges not given back yet. See [ReturnMath.chargesLeft]. */
+fun Sale.chargesLeftOf(
+    items: List<SaleItem>,
+    returnedBefore: Map<Long, Double>,
+    chargesRecorded: Double
+): Double = ReturnMath.chargesLeft(
+    lines = billLines(items),
+    orderDiscount = discountAmount,
+    chargesTotal = chargesTotal(),
+    total = total,
+    alreadyRefunded = refundedAmount,
+    chargesRecorded = chargesRecorded,
+    returnedBefore = returnedBefore
+)
+
+/** The figure to save with a return. See [ReturnMath.chargesBackToDate]. */
+fun Sale.chargesBackToDateOf(
+    items: List<SaleItem>,
+    returnedBefore: Map<Long, Double>,
+    chargesRecorded: Double,
+    credit: Double,
+    goodsValue: Double
+): Double = ReturnMath.chargesBackToDate(
+    lines = billLines(items),
+    orderDiscount = discountAmount,
+    chargesTotal = chargesTotal(),
+    total = total,
+    alreadyRefunded = refundedAmount,
+    chargesRecorded = chargesRecorded,
+    returnedBefore = returnedBefore,
+    credit = credit,
+    goodsValue = goodsValue
+)
+
 /** What the customer paid for the units in [returningNow], of this bill's [items]. See [ReturnMath.returnValue]. */
 fun Sale.returnValueOf(
     items: List<SaleItem>,
     returnedBefore: Map<Long, Double>,
     returningNow: Map<Long, Double>,
-    includeCharges: Boolean
+    includeCharges: Boolean,
+    chargesRecorded: Double
 ): Double = ReturnMath.returnValue(
-    lines = items.map { BillLine(it.id, it.quantity, it.unitPrice, it.lineDiscount, it.taxPercent) },
+    lines = billLines(items),
     orderDiscount = discountAmount,
-    chargesTotal = ChargeCodec.decode(extraChargesJson).sumOf { it.amount },
+    chargesTotal = chargesTotal(),
     total = total,
     alreadyRefunded = refundedAmount,
+    chargesRecorded = chargesRecorded,
     returnedBefore = returnedBefore,
     returningNow = returningNow,
     includeCharges = includeCharges

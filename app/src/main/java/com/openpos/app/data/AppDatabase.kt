@@ -30,7 +30,7 @@ import com.openpos.app.data.entity.*
         MoneyIn::class,
         BorrowedItem::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -173,6 +173,17 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v9 -> v10: a return records how much of the bill's extra charges have
+         * been given back so far, so a later return can't give them a second
+         * time. One nullable column, so every existing row is kept as-is.
+         */
+        private val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE refunds ADD COLUMN chargesBackToDate REAL")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -181,10 +192,13 @@ abstract class AppDatabase : RoomDatabase() {
                     "openpos.db"
                 )
                     // Real migrations first, so a normal update keeps the
-                    // shop's data. Only a database older than any migration
-                    // listed here falls back to being recreated.
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
-                    .fallbackToDestructiveMigration()
+                    // shop's data. Only versions 1-4, older than any migration
+                    // here, are recreated. A database NEWER than this app (an
+                    // older APK installed over a newer one) stops the app
+                    // instead of being wiped: installing the newer APK again
+                    // brings everything back.
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                    .fallbackToDestructiveMigrationFrom(1, 2, 3, 4)
                     .build().also { INSTANCE = it }
             }
         }

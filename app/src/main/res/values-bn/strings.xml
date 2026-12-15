@@ -21,6 +21,7 @@
     <string name="count_lost">হারানো / চুরি</string>
     <string name="count_expired">মেয়াদোত্তীর্ণ</string>
     <string name="count_other">অন্যান্য</string>
+    <string name="count_product_edit">পণ্যের পাতা থেকে বদলানো</string>
     <string name="note_invoice">ইনভয়েস %1$s</string>
     <string name="note_refund_of">%1$s থেকে ফেরত</string>
     <string name="status_pending">অপেক্ষমাণ</string>
@@ -133,6 +134,12 @@
     <string name="next">পরবর্তী</string>
     <string name="save_and_login">সেভ করে লগইন করুন</string>
     <string name="delete_name_title">%1$s-কে মুছবেন?</string>
+    <string name="delete_item_q">“%1$s” মুছবেন?</string>
+    <string name="delete_product_explain">এর সাথে পণ্যটির স্টকের ইতিহাসও মুছে যাবে। আগের বিলগুলো যেমন আছে তেমনই থাকবে। এটি আর ফেরানো যাবে না।</string>
+    <string name="delete_customer_explain">আগের বিলগুলোতে গ্রাহকের নাম থাকবে, কিন্তু গ্রাহকের পাতা ও ইতিহাস মুছে যাবে। এটি আর ফেরানো যাবে না।</string>
+    <string name="delete_category_explain">এই ক্যাটাগরির পণ্যগুলো থেকে যাবে, তবে কোনো ক্যাটাগরি ছাড়া।</string>
+    <string name="delete_expense_q">খরচটি মুছবেন?</string>
+    <string name="delete_expense_explain">%2$s খাতের %1$s আর খরচ বা রিপোর্টে গণনা হবে না। এটি আর ফেরানো যাবে না।</string>
     <string name="cant_delete_name">%1$s-কে মোছা যাবে না</string>
     <string name="pin_will_stop">তাঁর পিন আর কাজ করবে না। তাঁর করা বিক্রয়ে নাম থেকে যাবে।</string>
     <string name="you_will_be_logged_out">" আপনি %1$s হিসেবে লগইন করা আছেন, তাই লগআউট হয়ে যাবেন।"</string>
@@ -208,6 +215,7 @@
     <string name="tax_percent" formatted="false">ট্যাক্স %</string>
     <string name="track_stock">এই পণ্যের স্টক হিসাব রাখুন</string>
     <string name="stock_on_hand">হাতে থাকা স্টক</string>
+    <string name="stock_locked_hint">স্টক বদলাতে অ্যাডমিনের অনুমতি লাগে।</string>
     <string name="low_stock_alert_at">স্টক কম ধরা হবে</string>
     <string name="none">কোনোটি নয়</string>
     <string name="save_product">পণ্য সেভ করুন</string>

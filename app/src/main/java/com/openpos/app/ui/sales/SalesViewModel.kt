@@ -36,6 +36,9 @@ class SalesViewModel(private val repository: PosRepository) : ViewModel() {
     suspend fun getReturnedQuantities(items: List<SaleItem>): Map<Long, Double> =
         repository.returnedQuantities(items)
 
+    /** The extra charges earlier returns on this bill recorded as given back. */
+    suspend fun getChargesRecorded(saleId: Long): Double = repository.chargesRecorded(saleId)
+
     /** True for a product whose stock is counted, so a return can put it back. */
     suspend fun tracksStock(productId: Long): Boolean = repository.getProduct(productId)?.trackStock == true
 

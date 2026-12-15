@@ -66,6 +66,61 @@ object ReturnMath {
         return ((goods - orderDiscount) * (total / beforeRoundOff)).coerceIn(0.0, total)
     }
 
+    /** What was paid for the units [quantities] gives for each line, worked from the running total. */
+    private fun paidFor(lines: List<BillLine>, paidForGoods: Double, quantities: (Long) -> Double): Double {
+        val goods = lines.sumOf { it.gross }
+        if (goods <= 0.0) return 0.0
+        val share = lines.sumOf { line ->
+            if (line.quantity <= 0.0) 0.0
+            else line.gross * (quantities(line.itemId) / line.quantity).coerceIn(0.0, 1.0)
+        }
+        return round2(paidForGoods * (share / goods))
+    }
+
+    /**
+     * The extra charges earlier returns have not given back yet.
+     * [chargesRecorded] is the running figure they saved. Returns made before
+     * it was saved are covered too: whatever was refunded beyond the price of
+     * the goods that came back can only have been charges.
+     */
+    fun chargesLeft(
+        lines: List<BillLine>,
+        orderDiscount: Double,
+        chargesTotal: Double,
+        total: Double,
+        alreadyRefunded: Double,
+        chargesRecorded: Double,
+        returnedBefore: Map<Long, Double>
+    ): Double {
+        val paidForGoods = goodsPaid(lines, orderDiscount, chargesTotal, total)
+        val charges = round2(total) - round2(paidForGoods)
+        val goodsBefore = paidFor(lines, paidForGoods) { returnedBefore[it] ?: 0.0 }
+        val given = maxOf(chargesRecorded, alreadyRefunded - goodsBefore, 0.0)
+        return round2((charges - given).coerceAtLeast(0.0))
+    }
+
+    /**
+     * The figure to save with a return: the charges given back before it, plus
+     * what its [credit] goes beyond [goodsValue], the price of what came back.
+     */
+    fun chargesBackToDate(
+        lines: List<BillLine>,
+        orderDiscount: Double,
+        chargesTotal: Double,
+        total: Double,
+        alreadyRefunded: Double,
+        chargesRecorded: Double,
+        returnedBefore: Map<Long, Double>,
+        credit: Double,
+        goodsValue: Double
+    ): Double {
+        val charges = round2(total) - round2(goodsPaid(lines, orderDiscount, chargesTotal, total))
+        val before = charges - chargesLeft(
+            lines, orderDiscount, chargesTotal, total, alreadyRefunded, chargesRecorded, returnedBefore
+        )
+        return round2(before + (credit - goodsValue).coerceAtLeast(0.0))
+    }
+
     /**
      * What the customer paid for the units in [returningNow]. [returnedBefore]
      * holds the units earlier returns already took back; working from the
@@ -78,25 +133,19 @@ object ReturnMath {
         chargesTotal: Double,
         total: Double,
         alreadyRefunded: Double,
+        chargesRecorded: Double,
         returnedBefore: Map<Long, Double>,
         returningNow: Map<Long, Double>,
         includeCharges: Boolean
     ): Double {
-        val goods = lines.sumOf { it.gross }
         val paidForGoods = goodsPaid(lines, orderDiscount, chargesTotal, total)
-
-        fun paidFor(quantities: (Long) -> Double): Double {
-            if (goods <= 0.0) return 0.0
-            val share = lines.sumOf { line ->
-                if (line.quantity <= 0.0) 0.0
-                else line.gross * (quantities(line.itemId) / line.quantity).coerceIn(0.0, 1.0)
-            }
-            return round2(paidForGoods * (share / goods))
+        var value = paidFor(lines, paidForGoods) { (returnedBefore[it] ?: 0.0) + (returningNow[it] ?: 0.0) } -
+            paidFor(lines, paidForGoods) { returnedBefore[it] ?: 0.0 }
+        if (includeCharges) {
+            value += chargesLeft(
+                lines, orderDiscount, chargesTotal, total, alreadyRefunded, chargesRecorded, returnedBefore
+            )
         }
-
-        var value = paidFor { (returnedBefore[it] ?: 0.0) + (returningNow[it] ?: 0.0) } -
-            paidFor { returnedBefore[it] ?: 0.0 }
-        if (includeCharges) value += round2(total) - round2(paidForGoods)
         // Never more than what is left of the bill.
         return round2(value.coerceAtMost(total - alreadyRefunded).coerceAtLeast(0.0))
     }

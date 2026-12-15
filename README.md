@@ -71,8 +71,8 @@ reach a receipt printer you paired yourself).
   damaged goods), then refund it in full, a partial amount, or with a
   percentage deducted. The refund is worked out from what was actually paid
   (discounts, tax and round-off included; extra charges only if you tick
-  them). An unpaid amount on the bill is cleared first. Then either finish and
-  hand the money back, or let the customer buy something else: add the new
+  them, and never more than once). An unpaid amount on the bill is cleared
+  first. Then either finish and hand the money back, or let the customer buy something else: add the new
   items and check out, and the refund comes off the new bill. Nothing is saved
   and no stock moves until you complete it. Each bill lists its returns
 - **Sales history** (history icon on the Sell screen) — every past sale, tap
@@ -91,7 +91,8 @@ reach a receipt printer you paired yourself).
 
 - **Products** — name, SKU, barcode (typed or scanned), sell and cost price,
   tax %, photo from the gallery, category, a unit (pcs, kg, g, l, … or your
-  own), and optional stock tracking with a low-stock alert level
+  own), and optional stock tracking with a low-stock alert level. Deleting a
+  product, customer, category or expense asks first
 - **Duplicate product** — on a product's edit screen, make 1 to 50 copies
   (same price, cost, tax, unit, category and photo) instead of retyping them.
   SKU and barcode are left empty on the copies, and stock starts at 0 unless
@@ -104,7 +105,8 @@ reach a receipt printer you paired yourself).
   actually on the shelf, with a reason (stock count, damaged, lost / stolen,
   expired, other) and a note; the difference is logged as a stock movement
 - **Stock history** — the Inventory *History* tab lists the latest 200 stock
-  movements: sales, returns, restocks and count corrections
+  movements: sales, returns, restocks and count corrections, including a
+  count changed on a product's edit screen
 
 ### Money
 
@@ -157,7 +159,8 @@ The **Money** tab in the bottom bar has five sections:
   discounts and change the amount due at checkout; process refunds; manage
   money (due, borrow, advance orders and money in; this also covers receiving a
   due payment from a bill); add, edit and duplicate products and manage
-  categories;
+  categories (a saved stock count can only be changed there with *correct
+  stock counts*, and opening stock typed with that or *restock*);
   restock inventory; correct stock counts; view and record expenses. A change
   applies straight away, even to a cashier who is logged in
 - **Lockout protection** — turning the lock on asks for an admin PIN, and
@@ -283,7 +286,8 @@ No networking library is included anywhere in this project, on purpose.
 **Just want the app?** Every push builds a debug APK on GitHub Actions and
 commits it to `dist/OpenPOS-debug.apk`. Every build is signed with the same
 checked-in debug key, so a new APK installs over the old one without losing
-your data.
+your data. Each build is numbered, and Android won't install an older one
+over a newer one.
 
 **To build it yourself:**
 

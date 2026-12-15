@@ -43,9 +43,9 @@ class ProductViewModel(private val repository: PosRepository) : ViewModel() {
     suspend fun getProduct(id: Long): Product? = repository.getProduct(id)
     suspend fun getProductByBarcode(barcode: String): Product? = repository.getProductByBarcode(barcode)
 
-    fun saveProduct(product: Product, onDone: (Long) -> Unit) {
+    fun saveProduct(product: Product, newStock: Double?, onDone: (Long) -> Unit) {
         viewModelScope.launch {
-            val id = repository.saveProduct(product)
+            val id = repository.saveProduct(product, newStock)
             onDone(id)
         }
     }

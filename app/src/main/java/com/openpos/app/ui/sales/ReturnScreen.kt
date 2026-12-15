@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.openpos.app.data.ChargeCodec
 import com.openpos.app.data.RefundType
 import com.openpos.app.data.ReturnMath
 import com.openpos.app.data.ReturnRequest
@@ -27,6 +26,7 @@ import com.openpos.app.data.ReturnedLine
 import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.data.entity.Sale
 import com.openpos.app.data.entity.SaleItem
+import com.openpos.app.data.chargesLeftOf
 import com.openpos.app.data.returnValueOf
 import com.openpos.app.ui.cart.CartViewModel
 import com.openpos.app.ui.cart.paymentMethods
@@ -42,7 +42,9 @@ private class ReturnBill(
     val items: List<SaleItem>,
     val returnedBefore: Map<Long, Double>,
     /** Bill lines whose product's stock is counted. */
-    val tracked: Set<Long>
+    val tracked: Set<Long>,
+    /** Extra charges earlier returns recorded as given back. */
+    val chargesRecorded: Double
 ) {
     fun remaining(item: SaleItem): Double =
         (item.quantity - (returnedBefore[item.id] ?: 0.0)).coerceAtLeast(0.0)
@@ -77,7 +79,10 @@ fun ReturnScreen(
         val sale = vm.getSale(saleId) ?: return@LaunchedEffect
         val items = vm.getItems(saleId)
         val tracked = items.filter { item -> item.productId?.let { vm.tracksStock(it) } == true }
-        bill = ReturnBill(sale, items, vm.getReturnedQuantities(items), tracked.map { it.id }.toSet())
+        bill = ReturnBill(
+            sale, items, vm.getReturnedQuantities(items), tracked.map { it.id }.toSet(),
+            vm.getChargesRecorded(saleId)
+        )
     }
 
     val quantities = remember { mutableStateMapOf<Long, String>() }
@@ -121,9 +126,10 @@ fun ReturnScreen(
             text.isBlank() || (qty != null && qty >= 0 && qty <= b.remaining(item) + ReturnMath.QTY_EPSILON)
         }
         val returning = entered.filterValues { it > ReturnMath.QTY_EPSILON }
-        val charges = ChargeCodec.decode(sale.extraChargesJson).sumOf { it.amount }
+        // Only the charges not already given back can be given back now.
+        val charges = sale.chargesLeftOf(b.items, b.returnedBefore, b.chargesRecorded)
         val value = if (returning.isEmpty() || !quantitiesOk) 0.0
-        else sale.returnValueOf(b.items, b.returnedBefore, returning, includeCharges)
+        else sale.returnValueOf(b.items, b.returnedBefore, returning, includeCharges, b.chargesRecorded)
         val typedValue = when (type) {
             RefundType.FULL -> 0.0
             RefundType.PARTIAL -> typedNumber(amountText)
