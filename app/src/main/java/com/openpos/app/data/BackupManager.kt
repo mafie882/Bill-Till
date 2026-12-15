@@ -7,7 +7,6 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.room.withTransaction
-import com.google.gson.GsonBuilder
 import com.google.gson.JsonParseException
 import com.openpos.app.data.entity.*
 import com.openpos.app.data.outlets.OutletStore
@@ -131,7 +130,7 @@ class BackupManager(private val repository: PosRepository) {
 
     private class PhotoSource(val originalPath: String, val file: File, val entry: String)
 
-    private val gson = GsonBuilder().setPrettyPrinting().create()
+    private val gson = BackupJson.create()
 
     // ---------------------------------------------------------------- export
 
@@ -470,7 +469,34 @@ class BackupManager(private val repository: PosRepository) {
 
     private fun partsIn(data: BackupFile): Set<BackupPart> =
         data.parts?.mapNotNull { name -> BackupPart.entries.firstOrNull { it.name == name } }?.toSet()
-            ?: OLD_FORMAT_PARTS
+            ?: oldFormatPartsIn(data)
+
+    /**
+     * A file that doesn't list its parts is from before they were listed. The
+     * ones saved from 6 to 9 December let the owner leave parts out, and wrote
+     * those as empty lists, which look the same as a part that really was
+     * empty. Replacing with nothing would wipe what is on this phone, so a
+     * part the file holds no records of is left alone.
+     */
+    private fun oldFormatPartsIn(data: BackupFile): Set<BackupPart> {
+        fun any(vararg lists: List<*>?) = lists.any { !it.isNullOrEmpty() }
+        val held = OLD_FORMAT_PARTS.filter { part ->
+            when (part) {
+                BackupPart.SALES -> any(data.sales, data.saleItems, data.refunds, data.refundItems, data.duePayments)
+                BackupPart.PRODUCTS -> any(data.categories, data.products, data.stockMovements)
+                BackupPart.CUSTOMERS -> any(data.customers)
+                BackupPart.EXPENSES -> any(data.expenses, data.expenseCategories)
+                BackupPart.HELD_ORDERS -> any(data.heldOrders)
+                BackupPart.QUOTATIONS -> any(data.quotations)
+                BackupPart.ADVANCE_ORDERS -> any(data.advanceOrders)
+                BackupPart.PAYABLES -> any(data.payables)
+                BackupPart.STAFF -> any(data.staff)
+                else -> false
+            }
+        }.toSet()
+        // A file with nothing in it at all is an empty shop's backup: restore it as before.
+        return held.ifEmpty { OLD_FORMAT_PARTS }
+    }
 
     // --------------------------------------------------------------- helpers
 

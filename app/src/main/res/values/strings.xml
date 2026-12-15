@@ -600,7 +600,7 @@
     <string name="restore_q">Restore this backup?</string>
     <string name="saved_at">Saved %1$s</string>
     <string name="file_holds">This file holds:</string>
-    <string name="restore_old_format">This is an older backup file. Restoring it replaces all sales, products, customers, expenses, staff and other records on this phone. Older backups don\'t hold settings or photos, so those stay as they are here.</string>
+    <string name="restore_old_format">This is an older backup file. Restoring it replaces the records listed above on this phone. Anything this file holds no records of (say, staff you left out when you saved it) is left as it is here. Older backups don\'t hold settings or photos, so those stay as they are here.</string>
     <string name="restore_replaces_all">Restoring replaces everything on this phone with the copy in this file.</string>
     <string name="restore_replaces_parts">Restoring replaces only the parts listed above. Everything else on this phone stays as it is.</string>
     <string name="restore_no_undo">This can\'t be undone. If you might still need what\'s on this phone now, export a backup of it first.</string>

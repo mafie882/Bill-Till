@@ -47,7 +47,14 @@ on it.
   phone on one would fail Room's schema check on the other.
 - New columns must be nullable or have a default, and stay nullable in the
   entity: `BackupManager` serialises entities straight through Gson, which
-  ignores Kotlin defaults when it restores an older backup.
+  ignores Kotlin defaults when it restores an older backup. The four older
+  non-null fields with a default (`Product.unit`, `SaleItem.unit`,
+  `Sale.isPaid`, `StaffUser.permissions`) are covered by the instance creators
+  in `BackupJson`; keep the backup on `BackupJson.create()`, never a plain `Gson()`.
+- A backup without a `parts` list (made before 10 Dec) can't say which parts
+  were left out; those from 6–9 Dec wrote them as empty lists. `oldFormatPartsIn`
+  therefore restores only the parts the file holds records of. Don't make an old
+  file replace everything again: it would empty the phone's customers, staff, etc.
 - The backup must keep holding everything. A new table goes into a
   `BackupPart` in `BackupManager` (export, `restoreFrom`, `describe`) and into
   `PosRepository.replaceTables`; tables linked by a foreign key must share one
@@ -79,6 +86,9 @@ on it.
   itself.
 - Never add the `INTERNET` permission or a networking library. The only
   permissions are camera (barcode scanning) and Bluetooth (receipt printer).
+  Printing needs only `BLUETOOTH_CONNECT`, which the printer picker asks for;
+  `BtPrinter` must keep working without `BLUETOOTH_SCAN` (never requested), or
+  every print fails on Android 12+.
 - Don't touch the signing config or `keystore/openpos-debug.keystore`. The fixed
   key is what lets a new APK install over the old one without losing data.
 
