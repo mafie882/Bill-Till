@@ -76,7 +76,12 @@ object EscPos {
         return out.toByteArray()
     }
 
-    /** A money receipt (advance deposit, due payment) — see [MoneyReceipt]. */
+    /**
+     * A money receipt (advance deposit, due payment) as text — see [MoneyReceipt].
+     * Null if anything on it isn't plain ASCII (৳, Bangla, é, a curly apostrophe, …):
+     * a printer reads those bytes in its own code page and prints junk, so that
+     * receipt has to be sent as a picture instead.
+     */
     fun buildMoneyReceipt(
         storeName: String,
         receipt: MoneyReceipt,
@@ -91,7 +96,7 @@ object EscPos {
         showBusinessPhone: Boolean = true,
         fontSize: String = "MEDIUM",
         fieldOrder: List<String> = com.openpos.app.data.SettingsPrefs.defaultBillFieldOrder
-    ): ByteArray {
+    ): ByteArray? {
         val lineWidth = lineWidthFor(paperWidthMm)
         val out = ByteArrayOutputStream()
         out.write(ESC); out.write('@'.code) // init
@@ -144,7 +149,8 @@ object EscPos {
         out.line()
         out.line(footerMessage)
         out.feedAndCut()
-        return out.toByteArray()
+        // The printer commands are all below 0x80, so a higher byte is non-ASCII text.
+        return out.toByteArray().takeIf { bytes -> bytes.none { it < 0 } }
     }
 
     private fun totalRow(label: String, value: String, lineWidth: Int): String =

@@ -857,4 +857,29 @@
     <string name="perm_adjust_stock">স্টকের গণনা ঠিক করা (গোনার পর, বা নষ্ট/হারানো মালের জন্য)</string>
     <string name="perm_expenses">খরচ দেখা ও লেখা</string>
     <string name="note_return_on">%1$s-এর পণ্য ফেরত</string>
+    <string name="ready_layouts">তৈরি ডিজাইন</string>
+    <string name="ready_layouts_note">এখানে যে ডিজাইন দেখছেন সেটা বদলে যাবে। সেভ না করা পর্যন্ত আপনার বিল বদলাবে না, আর আনডু করলে আগের ডিজাইন ফিরে আসবে।</string>
+    <string name="layout_classic">সাধারণ</string>
+    <string name="layout_classic_detail">লোগো, দোকানের তথ্য, পণ্য, মোট আর ফুটার</string>
+    <string name="layout_compact">ছোট</string>
+    <string name="layout_compact_detail">কম লাইন আর ছোট লেখা, কাগজ বাঁচাতে</string>
+    <string name="layout_due">বাকি ও ধার</string>
+    <string name="layout_due_detail">ক্রেতার নাম আর বাকি টাকা চোখে পড়ার মতো</string>
+    <string name="layout_qr">QR কোডসহ</string>
+    <string name="layout_qr_detail">বিল নম্বর, তারিখ আর মোট টাকার QR কোড</string>
+    <string name="preview_paid">পরিশোধিত বিল</string>
+    <string name="preview_due">বাকির বিল</string>
+    <string name="preview_notes">নোট ও ট্যাক্স</string>
+    <string name="preview_hint">বিলটা এভাবে প্রিন্ট হবে। ডিজাইন বদলাতে সম্পাদনা চাপুন।</string>
+    <string name="undo">আনডু</string>
+    <string name="redo">রিডু</string>
+    <string name="paper_mm_n">%1$s মিমি</string>
+    <string name="duplicate_block">কপি করুন</string>
+    <string name="position">অবস্থান</string>
+    <string name="move_left">বামে সরান</string>
+    <string name="move_right">ডানে সরান</string>
+    <string name="move_up">উপরে সরান</string>
+    <string name="move_down">নিচে সরান</string>
+    <string name="centre_block">মাঝখানে</string>
 </resources>
+

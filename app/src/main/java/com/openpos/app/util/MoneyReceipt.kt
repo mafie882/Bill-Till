@@ -195,8 +195,8 @@ object MoneyReceiptRender {
     /** ESC/POS bytes for a 58 mm / 80 mm Bluetooth thermal printer. */
     fun thermal(context: Context, r: MoneyReceipt): ByteArray {
         val l = ReceiptLayout(context)
-        if (needsPicture(l, r)) return picture(l, r)
-        return EscPos.buildMoneyReceipt(
+        // Null from the text version means it has something the printer's own letters can't print, like ৳.
+        val asText = if (Lang.isBanglaBill) null else EscPos.buildMoneyReceipt(
             storeName = l.businessName.ifBlank { "OpenPOS" },
             receipt = r,
             businessAddress = l.businessAddress,
@@ -211,17 +211,7 @@ object MoneyReceiptRender {
             fontSize = l.fontSize,
             fieldOrder = l.fieldOrder
         )
-    }
-
-    /** The printer's built-in letters can't print Bangla, whether it is our wording or what was typed. */
-    private fun needsPicture(l: ReceiptLayout, r: MoneyReceipt): Boolean {
-        if (Lang.isBanglaBill) return true
-        val typed = listOf(
-            l.businessName, l.businessAddress, l.businessPhone, l.footerMessage,
-            r.customerName, r.staffName, r.note
-        ) + r.details.map { it.second }
-        // ৳ is in the Bengali block too, but English receipts have always gone out as text with it.
-        return typed.any { s -> s != null && s.any { it in '\u0980'..'\u09FF' && it != '৳' } }
+        return asText ?: picture(l, r)
     }
 
     /** The same receipt as [EscPos.buildMoneyReceipt], drawn by the bill renderer and sent as a picture. */

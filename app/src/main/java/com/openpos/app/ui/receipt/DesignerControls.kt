@@ -8,6 +8,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -23,6 +26,8 @@ import com.openpos.app.receipt.BillElement
 import com.openpos.app.receipt.BillFontStyle
 import com.openpos.app.receipt.ElementShape
 import com.openpos.app.receipt.ElementType
+import com.openpos.app.receipt.PreviewScenario
+import com.openpos.app.receipt.ReceiptPreset
 
 private fun ElementType.label() = str(
     when (this) {
@@ -77,6 +82,7 @@ fun PropertyBar(
 ) {
     val context = LocalContext.current
     val e = vm.selected
+    var positioning by remember { mutableStateOf(false) }
     val sized = e != null && e.type in listOf(ElementType.TEXT, ElementType.DYNAMIC_FIELD, ElementType.ITEMS_TABLE)
 
     Surface(tonalElevation = 4.dp) {
@@ -88,8 +94,14 @@ fun PropertyBar(
                     Spacer(Modifier.width(8.dp))
                     Slider(
                         value = e.fontSize,
-                        onValueChange = { vm.update(e.copy(fontSize = it), reflow = false) },
-                        onValueChangeFinished = { vm.reflow() },
+                        onValueChange = {
+                            vm.beginGesture()
+                            vm.update(e.copy(fontSize = it), reflow = false)
+                        },
+                        onValueChangeFinished = {
+                            vm.reflow()
+                            vm.endGesture()
+                        },
                         valueRange = 12f..64f,
                         modifier = Modifier.weight(1f)
                     )
@@ -162,7 +174,97 @@ fun PropertyBar(
                             label = { Text(str(R.string.item_notes)) }
                         )
                     }
+                    FilterChip(
+                        selected = positioning,
+                        onClick = { positioning = !positioning },
+                        label = { Text(str(R.string.position)) }
+                    )
+                    // One list of items is all a bill needs.
+                    if (e.type != ElementType.ITEMS_TABLE) chip(str(R.string.duplicate_block)) { vm.duplicate() }
                 }
+            }
+            if (e != null && positioning) FineTuneBlockControls(vm)
+        }
+    }
+}
+
+/** Under the top bar: undo and redo, ready-made layouts, paper width, and which bill to look at. */
+@Composable
+fun DesignerToolbar(vm: BillDesignerViewModel, onLayouts: () -> Unit) {
+    val context = LocalContext.current
+    val template = vm.template ?: return
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { vm.undo() }, enabled = vm.canUndo) {
+                Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = str(R.string.undo))
+            }
+            IconButton(onClick = { vm.redo() }, enabled = vm.canRedo) {
+                Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = str(R.string.redo))
+            }
+            AssistChip(onClick = onLayouts, label = { Text(str(R.string.ready_layouts)) })
+            listOf(58, 80).forEach { mm ->
+                FilterChip(
+                    selected = template.paperWidthMm == mm,
+                    onClick = { vm.setPaper(mm) },
+                    label = { Text(str(R.string.paper_mm_n, mm.toString())) }
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(
+                selected = vm.scenario == null,
+                onClick = { vm.show(context, null) },
+                label = { Text(str(R.string.edit)) }
+            )
+            PreviewScenario.entries.forEach { scenario ->
+                FilterChip(
+                    selected = vm.scenario == scenario,
+                    onClick = { vm.show(context, scenario) },
+                    label = { Text(str(scenario.label)) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun PreviewHint() {
+    Surface(tonalElevation = 4.dp) {
+        Text(
+            str(R.string.preview_hint),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LayoutsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Text(str(R.string.ready_layouts), style = MaterialTheme.typography.titleMedium)
+                Text(str(R.string.ready_layouts_note), style = MaterialTheme.typography.bodySmall)
+            }
+            ReceiptPreset.entries.forEach { preset ->
+                ListItem(
+                    headlineContent = { Text(str(preset.title)) },
+                    supportingContent = { Text(str(preset.detail)) },
+                    modifier = Modifier.clickable {
+                        onDismiss()
+                        vm.applyPreset(context, preset)
+                    }
+                )
             }
         }
     }

@@ -179,13 +179,25 @@ on it.
   printed and shared (unlike "sourced from"), and drawn inside the items table
   so bill designs saved before it existed show it.
 - Money receipts (advance orders, due payments, money in) are built from `MoneyReceipt`
-  (`util/MoneyReceipt.kt`) and printed with the bill layout settings; the
-  thermal version is `EscPos.buildMoneyReceipt` (text mode).
+  (`util/MoneyReceipt.kt`) and printed with the bill layout settings. On the
+  thermal printer they go as text (`EscPos.buildMoneyReceipt`) only while
+  everything on them is ASCII; a Bangla bill language or any other character,
+  including the default ৳, makes them a picture. Don't send non-ASCII as text:
+  printers read it in their own code page and print junk.
 - Sale bills: thermal and PDF output come from the bill designer (`receipt/`),
   all drawn by `ReceiptRenderer.draw`. The saved design is the
   `receipt_template` setting; with none saved the default is built from the old
   bill settings. The A4 invoice, shared text and in-app receipt keep their own
   fixed layouts. An item's "sourced from" note must never reach any of them.
+- There is one bill designer, `ui/receipt/`. Its ready-made layouts and sample
+  bills are in `receipt/ReceiptPresets.kt`. Every layout must print payments,
+  change, refunded and the due amount: those lines hide themselves when they
+  don't apply. Changes to the layout are stored only on Save (*Reset to
+  default* is the exception, and asks first). The Fields sheet, the logo and
+  the item-notes switch are settings and apply at once.
+- Show stored photos with `LocalProductImage`, which decodes them at the size
+  they are shown (`ProductPhotos`). Decoding a camera photo in full takes about
+  50 MB and can crash a cheap phone.
 - Held orders remember their customer via `customerId` (since v7), like
   quotations, so they can be searched by phone; an older held order or a
   free-typed name has no phone to search.

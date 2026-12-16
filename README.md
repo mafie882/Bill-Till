@@ -55,7 +55,12 @@ reach a receipt printer you paired yourself).
   outline shape and inverted (white on black), and add custom text, the logo,
   customer info, payment / due, a QR code or a divider. Text can use fields
   such as `{{invoice_no}}` or `{{grand_total}}`, and `||` pushes the rest of a
-  line to the right. *Reset to default* brings back the starting layout
+  line to the right. A block can be duplicated, or moved a little at a time
+  with *Position*, and changes can be undone and redone. Start from one of four
+  *Ready-made layouts* (classic, compact, due and credit, with QR code), switch
+  between 58 and 80 mm paper, and look at the design as a paid bill, a due
+  bill, a bill with notes and tax or a Bangla bill before saving it. *Reset to
+  default* brings back the starting layout
 - The design is what prints on the thermal printer and goes into the PDF. The
   items table grows with the number of items and pushes everything below it
   down; empty or switched-off fields close up. Thermal bills are printed as a
@@ -217,8 +222,10 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
   one language and print in the other
 - Digits are 0-9 in both languages. Bangla digits typed into amount, quantity,
   PIN and search fields are understood
-- A money receipt with any Bangla on it prints on the thermal printer as a
-  picture, because the printer's built-in font has no Bangla
+- A money receipt with ৳, Bangla or any other character beyond plain English
+  letters, digits and punctuation prints on the thermal printer as a picture,
+  like a bill, because the printer's built-in font doesn't have them. With a
+  currency symbol like Tk and nothing else of that kind on it, it prints as text
 - A bill design you saved keeps its own wording. Tap *Reset to default* in the
   bill designer to get the standard labels in the bill language
 
