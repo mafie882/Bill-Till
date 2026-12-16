@@ -84,6 +84,9 @@ on it.
   this phone's hash when it has one (`BackupManager.restoreSettings`), so
   the code on the owner's paper keeps working. Never store or log the code
   itself.
+- `android:allowBackup` is `false`, agreed with the owner: Android's Auto Backup
+  copied the database, staff PINs included, into the phone's Google account.
+  Don't turn it back on. The in-app export is the backup.
 - Never add the `INTERNET` permission or a networking library. The only
   permissions are camera (barcode scanning) and Bluetooth (receipt printer).
   Printing needs only `BLUETOOTH_CONNECT`, which the printer picker asks for;

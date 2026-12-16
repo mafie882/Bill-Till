@@ -255,6 +255,9 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
   replaces the parts it holds records of, so one saved with parts left out
   doesn't empty them on this phone. This is the only "sync" the app has — it's a file you
   move yourself, never a server
+- Android's own backup to a Google account is turned off, so the shop's data
+  (staff PINs included) isn't copied there. If the phone is lost or broken, an
+  exported backup kept somewhere off the phone is the way to get the data back
 - **Backup history** — Settings shows when the last backup was exported, and
   *Backup history* lists every export and import made on this phone (newest
   first, the last 50): when, the file name, what it held or restored, and any
