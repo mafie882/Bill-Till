@@ -35,6 +35,9 @@ object DateFmt {
 
     fun full(millis: Long): String = format(DATE_TIME, Lang.screenLocale, millis)
     fun day(millis: Long): String = format(DATE, Lang.screenLocale, millis)
+    /** Short labels for under a chart: "16 Dec", or "Dec 2026" on a long one. */
+    fun chartDay(millis: Long): String = format("d MMM", Lang.screenLocale, millis)
+    fun chartMonth(millis: Long): String = format("MMM yyyy", Lang.screenLocale, millis)
     /** Day and time without the year, for short-lived things like held orders. */
     fun short(millis: Long): String = format("MMM d, h:mm a", Lang.screenLocale, millis)
 

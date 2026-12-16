@@ -9,7 +9,6 @@ import android.provider.DocumentsContract
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -20,18 +19,24 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.openpos.app.data.BackupHistory
 import com.openpos.app.ui.common.appViewModel
+import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
 import com.openpos.app.util.ReportExport
 import kotlinx.coroutines.CancellationException
@@ -375,6 +380,7 @@ private fun StatRow(label: String, amount: Double, bold: Boolean = false, highli
     }
 }
 
+@OptIn(ExperimentalTextApi::class)
 @Composable
 private fun BarChart(points: List<DayPoint>, modifier: Modifier = Modifier) {
     if (points.isEmpty()) {
@@ -384,30 +390,65 @@ private fun BarChart(points: List<DayPoint>, modifier: Modifier = Modifier) {
     val maxValue = (points.maxOfOrNull { maxOf(it.sales, it.expenses) } ?: 0.0).coerceAtLeast(1.0)
     val salesColor = MaterialTheme.colorScheme.primary
     val expenseColor = MaterialTheme.colorScheme.error
-    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val axisColor = MaterialTheme.colorScheme.outlineVariant
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val textMeasurer = rememberTextMeasurer()
 
-    Canvas(modifier = modifier) {
-        val chartHeight = size.height - 24.dp.toPx()
+    // Measuring text is the slow part, so the labels are laid out once per size, not per frame.
+    Spacer(modifier.drawWithCache {
+        val byMonth = points.size > MAX_DAYS_LABELLED_BY_DATE
+        val measured = HashMap<Int, TextLayoutResult>()
+        fun label(index: Int) = measured.getOrPut(index) {
+            val day = points[index].dayStart
+            textMeasurer.measure(
+                text = if (byMonth) DateFmt.chartMonth(day) else DateFmt.chartDay(day),
+                style = labelStyle,
+                softWrap = false,
+                maxLines = 1
+            )
+        }
+        val labels = placeDateLabels(
+            candidates = dateLabelCandidates(points.map { it.dayStart }),
+            bars = points.size,
+            width = size.width,
+            gap = 6.dp.toPx(),
+            labelWidth = { label(it).size.width.toFloat() }
+        )
+
+        val tick = 4.dp.toPx()
+        val line = 1.dp.toPx()
+        val textHeight = labels.maxOfOrNull { label(it.index).size.height } ?: 0
+        // Large system text needs a taller strip for the dates.
+        val chartHeight = size.height - maxOf(24.dp.toPx(), tick + textHeight)
         val slotWidth = size.width / points.size
         val barWidth = (slotWidth / 2.5f).coerceAtMost(28.dp.toPx())
 
-        points.forEachIndexed { index, point ->
-            val slotStart = index * slotWidth
-            val salesHeight = (point.sales / maxValue * chartHeight).toFloat()
-            val expenseHeight = (point.expenses / maxValue * chartHeight).toFloat()
+        onDrawBehind {
+            points.forEachIndexed { index, point ->
+                val slotStart = index * slotWidth
+                val salesHeight = (point.sales / maxValue * chartHeight).toFloat()
+                val expenseHeight = (point.expenses / maxValue * chartHeight).toFloat()
 
-            drawRect(
-                color = salesColor,
-                topLeft = Offset(slotStart + slotWidth / 2 - barWidth, chartHeight - salesHeight),
-                size = Size(barWidth, salesHeight)
-            )
-            drawRect(
-                color = expenseColor,
-                topLeft = Offset(slotStart + slotWidth / 2, chartHeight - expenseHeight),
-                size = Size(barWidth, expenseHeight)
-            )
+                drawRect(
+                    color = salesColor,
+                    topLeft = Offset(slotStart + slotWidth / 2 - barWidth, chartHeight - salesHeight),
+                    size = Size(barWidth, salesHeight)
+                )
+                drawRect(
+                    color = expenseColor,
+                    topLeft = Offset(slotStart + slotWidth / 2, chartHeight - expenseHeight),
+                    size = Size(barWidth, expenseHeight)
+                )
+            }
+
+            drawLine(axisColor, Offset(0f, chartHeight), Offset(size.width, chartHeight), strokeWidth = line)
+            labels.forEach {
+                val x = (it.index + 0.5f) * slotWidth
+                drawLine(axisColor, Offset(x, chartHeight), Offset(x, chartHeight + tick), strokeWidth = line)
+                drawText(label(it.index), topLeft = Offset(it.left, chartHeight + tick))
+            }
         }
-    }
+    })
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         LegendDot(salesColor, str(R.string.sales))

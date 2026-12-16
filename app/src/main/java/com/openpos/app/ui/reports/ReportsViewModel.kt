@@ -28,7 +28,7 @@ enum class ReportRange(@StringRes private val labelRes: Int, val days: Int) {
     val label: String get() = str(labelRes)
 }
 
-data class DayPoint(val label: String, val sales: Double, val expenses: Double)
+data class DayPoint(val dayStart: Long, val sales: Double, val expenses: Double)
 
 data class ReportSummary(
     val totalSales: Double = 0.0,
@@ -177,7 +177,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 val dayEnd = dayStart + 24 * 60 * 60 * 1000
                 val daySales = sales.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.total }
                 val dayExpenses = expenses.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.amount }
-                DayPoint(label = DateFmt.day(dayStart).substringBefore(" "), sales = daySales, expenses = dayExpenses)
+                DayPoint(dayStart = dayStart, sales = daySales, expenses = dayExpenses)
             }
 
             val topProducts = allItems
