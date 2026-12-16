@@ -864,4 +864,34 @@
     <string name="perm_adjust_stock">Correct stock counts (after a count, or for damaged or lost stock)</string>
     <string name="perm_expenses">View and record expenses</string>
     <string name="note_return_on">Return on %1$s</string>
+    <string name="ready_layouts">Ready-made layouts</string>
+    <string name="ready_layouts_note">This replaces the layout you see here. Your bills don\'t change until you tap Save, and Undo brings your old layout back.</string>
+    <string name="layout_classic">Classic</string>
+    <string name="layout_classic_detail">Logo, shop details, items, totals and footer</string>
+    <string name="layout_compact">Compact</string>
+    <string name="layout_compact_detail">Fewer lines and smaller text, to save paper</string>
+    <string name="layout_due">Due and credit</string>
+    <string name="layout_due_detail">Customer name and amount due stand out</string>
+    <string name="layout_qr">With QR code</string>
+    <string name="layout_qr_detail">A QR code with the bill number, date and total</string>
+    <string name="preview_paid">Paid bill</string>
+    <string name="preview_due">Due bill</string>
+    <string name="preview_notes">Notes and tax</string>
+    <string name="preview_bangla" translatable="false">বাংলা</string>
+    <string name="preview_hint">This is how the bill will print. Tap Edit to change the layout.</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="paper_mm_n">%1$s mm</string>
+    <string name="duplicate_block">Duplicate</string>
+    <string name="position">Position</string>
+    <string name="move_left">Move left</string>
+    <string name="move_right">Move right</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="centre_block">Centre</string>
+    <string name="doc_sample_bn_customer" translatable="false">রফিকুল ইসলাম</string>
+    <string name="doc_sample_bn_staff" translatable="false">সুমাইয়া</string>
+    <string name="doc_sample_bn_item" translatable="false">প্রিমিয়াম চা পাতা ২৫০ গ্রাম</string>
+    <string name="doc_sample_bn_item_other" translatable="false">খাঁটি সরিষার তেল ১ লিটার</string>
 </resources>
+

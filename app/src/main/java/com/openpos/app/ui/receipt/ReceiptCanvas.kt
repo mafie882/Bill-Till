@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -37,17 +38,23 @@ private const val MARGIN = 20f
 
 private enum class Grab { MOVE, RESIZE, DELETE }
 
-/** The live preview: tap to select, drag the selection, pull its corner, tap ✕. */
+/**
+ * The live preview: tap to select, drag the selection, pull its corner, tap ✕.
+ * With a sample bill chosen it shows the design as that bill prints, read-only.
+ */
 @Composable
 fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
     val template = vm.template ?: return
+    val preview = vm.previewRenderer
+    val editing = preview == null
+    val shown = remember(template, preview) { preview?.layout(template) ?: template }
     val accent = MaterialTheme.colorScheme.primary
     val danger = MaterialTheme.colorScheme.error
     val scroll = rememberScrollState()
 
     BoxWithConstraints(modifier) {
-        val unit = constraints.maxWidth / (template.widthDp + 2 * MARGIN) // pixels per template unit
-        val height = with(LocalDensity.current) { ((template.canvasHeightDp + 3 * MARGIN) * unit).toDp() }
+        val unit = constraints.maxWidth / (shown.widthDp + 2 * MARGIN) // pixels per template unit
+        val height = with(LocalDensity.current) { ((shown.canvasHeightDp + 3 * MARGIN) * unit).toDp() }
 
         LaunchedEffect(vm.reveal) {
             val element = vm.template?.elements?.firstOrNull { it.id == vm.reveal } ?: return@LaunchedEffect
@@ -62,7 +69,8 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
                 .fillMaxWidth()
                 .height(height)
                 .testTag("receipt-canvas")
-                .pointerInput(unit) {
+                .pointerInput(unit, editing) {
+                    if (!editing) return@pointerInput
                     val dp = 1.dp.toPx() / unit // one screen dp in template units
                     val reach = 22 * dp
                     val snap = 8 * dp
@@ -92,17 +100,22 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
                         down.consume()
                         var total = Offset.Zero
                         var dragged = false
-                        val released = drag(down.id) { change ->
-                            total += change.positionChange() / unit
-                            change.consume()
-                            if (!dragged && total.getDistance() > slop) dragged = true
-                            if (dragged && grab == Grab.MOVE) vm.move(start, total.x, total.y, snap)
-                            if (dragged && grab == Grab.RESIZE) vm.resize(start, total.x, total.y)
+                        var released = false
+                        vm.beginGesture()
+                        try {
+                            released = drag(down.id) { change ->
+                                total += change.positionChange() / unit
+                                change.consume()
+                                if (!dragged && total.getDistance() > slop) dragged = true
+                                if (dragged && grab == Grab.MOVE) vm.move(start, total.x, total.y, snap)
+                                if (dragged && grab == Grab.RESIZE) vm.resize(start, total.x, total.y)
+                            }
+                            if (dragged && grab == Grab.RESIZE) vm.reflow()
+                        } finally {
+                            vm.guide = false
+                            vm.endGesture()
                         }
-                        vm.guide = false
-                        if (dragged) {
-                            if (grab == Grab.RESIZE) vm.reflow()
-                        } else if (released) {
+                        if (!dragged && released) {
                             if (grab == Grab.DELETE) vm.delete(start.id)
                             // A tap inside a big selected block can pick a smaller one on top of it.
                             if (grab == Grab.MOVE) vm.selectedId = vm.template?.hit(point)?.id
@@ -110,15 +123,15 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
                     }
                 }
         ) {
-            val renderer = vm.renderer ?: return@Canvas
+            val renderer = preview ?: vm.renderer ?: return@Canvas
             val px = 1.dp.toPx() / unit // one screen dp in template units
             withTransform({
                 scale(unit, unit, Offset.Zero)
                 translate(MARGIN, MARGIN)
             }) {
-                drawRect(Color.White, size = Size(template.widthDp, template.canvasHeightDp))
+                drawRect(Color.White, size = Size(shown.widthDp, shown.canvasHeightDp))
                 drawIntoCanvas { canvas ->
-                    template.elements.forEach {
+                    shown.elements.forEach {
                         if (renderer.isHidden(it)) renderer.drawFaded(canvas.nativeCanvas, it)
                         else renderer.draw(canvas.nativeCanvas, it)
                     }

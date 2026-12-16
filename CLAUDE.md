@@ -189,6 +189,12 @@ on it.
   `receipt_template` setting; with none saved the default is built from the old
   bill settings. The A4 invoice, shared text and in-app receipt keep their own
   fixed layouts. An item's "sourced from" note must never reach any of them.
+- There is one bill designer, `ui/receipt/`. Its ready-made layouts and sample
+  bills are in `receipt/ReceiptPresets.kt`. Every layout must print payments,
+  change, refunded and the due amount: those lines hide themselves when they
+  don't apply. Changes to the layout are stored only on Save (*Reset to
+  default* is the exception, and asks first). The Fields sheet, the logo and
+  the item-notes switch are settings and apply at once.
 - Held orders remember their customer via `customerId` (since v7), like
   quotations, so they can be searched by phone; an older held order or a
   free-typed name has no phone to search.

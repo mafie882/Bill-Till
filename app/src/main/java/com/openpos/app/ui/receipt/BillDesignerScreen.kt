@@ -7,7 +7,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -28,6 +30,7 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
     val context = LocalContext.current
     var showAdd by remember { mutableStateOf(false) }
     var showFields by remember { mutableStateOf(false) }
+    var showLayouts by remember { mutableStateOf(false) }
     var editingText by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -74,20 +77,28 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
             )
         },
         bottomBar = {
-            PropertyBar(
-                vm = vm,
-                onEditText = { editingText = true },
-                onPickLogo = pickLogo,
-                onRemoveLogo = { setLogo(null) },
-                onAddBlock = { showAdd = true }
-            )
+            if (vm.scenario == null) {
+                PropertyBar(
+                    vm = vm,
+                    onEditText = { editingText = true },
+                    onPickLogo = pickLogo,
+                    onRemoveLogo = { setLogo(null) },
+                    onAddBlock = { showAdd = true }
+                )
+            } else {
+                PreviewHint()
+            }
         }
     ) { padding ->
-        ReceiptCanvas(vm, Modifier.padding(padding).fillMaxSize())
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            DesignerToolbar(vm, onLayouts = { showLayouts = true })
+            ReceiptCanvas(vm, Modifier.weight(1f).fillMaxWidth())
+        }
     }
 
     if (showAdd) AddBlockSheet(vm, onPickLogo = pickLogo, onDismiss = { showAdd = false })
     if (showFields) FieldsSheet(vm, onDismiss = { showFields = false })
+    if (showLayouts) LayoutsSheet(vm, onDismiss = { showLayouts = false })
 
     if (editingText) {
         vm.selected?.let { element ->
