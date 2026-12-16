@@ -86,6 +86,9 @@ fun ProductEditScreen(
     var existing by remember { mutableStateOf<Product?>(null) }
     var showDuplicateDialog by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    // Why the last press of Save didn't save.
+    var problem by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
     val stockEditable = if (productId == 0L) canAddStock else canCorrectStock
 
     if (confirmDelete) {
@@ -309,8 +312,22 @@ fun ProductEditScreen(
             }
 
             Spacer(Modifier.height(24.dp))
+            problem?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+                Spacer(Modifier.height(8.dp))
+            }
             Button(
+                enabled = !saving,
                 onClick = {
+                    problem = productFormProblem(
+                        name = name,
+                        sellPrice = sellPrice,
+                        costPrice = costPrice,
+                        taxPercent = taxPercent,
+                        stockQty = if (trackStock && stockEditable) stockQty else "",
+                        lowStockThreshold = if (trackStock) lowStockThreshold else ""
+                    )
+                    if (problem != null) return@Button
                     // Null leaves the saved count alone, so saving a price can't
                     // undo a sale or a count made since this screen opened.
                     val typedStock = stockQty.toAmountOrNull()
@@ -331,10 +348,19 @@ fun ProductEditScreen(
                         imageUri = imageUri,
                         unit = unit.trim().ifBlank { "pcs" }
                     )
-                    if (product.name.isBlank() || product.sellPrice <= 0.0) return@Button
                     val replaced = savedImage
                     savedImage = product.imageUri
-                    vm.saveProduct(product, newStock) {
+                    saving = true
+                    vm.saveProduct(
+                        product = product,
+                        newStock = newStock,
+                        checkBarcode = product.barcode != existing?.barcode,
+                        onProblem = {
+                            savedImage = replaced
+                            saving = false
+                            problem = it
+                        }
+                    ) {
                         if (replaced != product.imageUri) ImageStore.delete(replaced)
                         onDone()
                     }

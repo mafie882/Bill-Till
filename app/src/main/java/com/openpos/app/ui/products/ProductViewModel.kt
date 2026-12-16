@@ -1,5 +1,7 @@
 package com.openpos.app.ui.products
 
+import com.openpos.app.R
+import com.openpos.app.i18n.str
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +11,7 @@ import com.openpos.app.data.entity.Category
 import com.openpos.app.data.entity.Product
 import com.openpos.app.data.entity.StockMovement
 import com.openpos.app.data.repository.PosRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -43,9 +46,34 @@ class ProductViewModel(private val repository: PosRepository) : ViewModel() {
     suspend fun getProduct(id: Long): Product? = repository.getProduct(id)
     suspend fun getProductByBarcode(barcode: String): Product? = repository.getProductByBarcode(barcode)
 
-    fun saveProduct(product: Product, newStock: Double?, onDone: (Long) -> Unit) {
+    /**
+     * Saves [product], or tells [onProblem] why it wasn't saved. [checkBarcode]
+     * is for a new or changed barcode: it must not belong to another product.
+     */
+    fun saveProduct(
+        product: Product,
+        newStock: Double?,
+        checkBarcode: Boolean,
+        onProblem: (String) -> Unit,
+        onDone: (Long) -> Unit
+    ) {
         viewModelScope.launch {
-            val id = repository.saveProduct(product, newStock)
+            val id = try {
+                val barcode = product.barcode
+                val other = if (checkBarcode && barcode != null) {
+                    repository.otherProductWithBarcode(barcode, product.id)
+                } else null
+                if (other != null) {
+                    onProblem(str(R.string.barcode_taken, other.name))
+                    return@launch
+                }
+                repository.saveProduct(product, newStock)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onProblem(str(R.string.product_save_failed))
+                return@launch
+            }
             onDone(id)
         }
     }

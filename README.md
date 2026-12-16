@@ -96,8 +96,9 @@ reach a receipt printer you paired yourself).
 
 - **Products** — name, SKU, barcode (typed or scanned), sell and cost price,
   tax %, photo from the gallery, category, a unit (pcs, kg, g, l, … or your
-  own), and optional stock tracking with a low-stock alert level. Deleting a
-  product, customer, category or expense asks first
+  own), and optional stock tracking with a low-stock alert level. A product
+  can't take a barcode another product already has. Deleting a product,
+  customer, category or expense asks first
 - **Duplicate product** — on a product's edit screen, make 1 to 50 copies
   (same price, cost, tax, unit, category and photo) instead of retyping them.
   SKU and barcode are left empty on the copies, and stock starts at 0 unless

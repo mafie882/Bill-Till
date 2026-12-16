@@ -42,6 +42,9 @@ interface ProductDao {
     @Query("SELECT * FROM products WHERE barcode = :barcode AND isActive = 1 LIMIT 1")
     suspend fun getByBarcode(barcode: String): Product?
 
+    @Query("SELECT * FROM products WHERE barcode = :barcode AND isActive = 1 AND id != :exceptId LIMIT 1")
+    suspend fun getOtherByBarcode(barcode: String, exceptId: Long): Product?
+
     @Query("SELECT * FROM products WHERE isActive = 1 AND trackStock = 1 AND stockQty <= lowStockThreshold ORDER BY stockQty")
     fun observeLowStock(): Flow<List<Product>>
 
