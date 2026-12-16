@@ -175,7 +175,11 @@ fun CheckoutScreen(
 
             CustomerNameField(
                 cartViewModel = cartViewModel,
-                label = str(R.string.customer_name_optional),
+                label = if (takingPayment && isDueSale && toPay - amountPaid > 0.009) {
+                    str(R.string.customer_name_for_due)
+                } else {
+                    str(R.string.customer_name_optional)
+                },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(16.dp))

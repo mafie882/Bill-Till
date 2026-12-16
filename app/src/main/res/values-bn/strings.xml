@@ -886,5 +886,7 @@
     <string name="field_needs_number">%1$s: কমা ছাড়া সংখ্যা লিখুন। যেমন: 1200 বা 99.50</string>
     <string name="barcode_taken">এই বারকোড আগে থেকেই \"%1$s\" পণ্যে আছে। প্রতিটি পণ্যের আলাদা বারকোড লাগবে, নইলে স্ক্যান করলে কোনটা তা বোঝা যাবে না।</string>
     <string name="product_save_failed">পণ্যটি সেভ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="customer_name_for_due">ক্রেতার নাম (বাকির জন্য লাগবে)</string>
+    <string name="due_needs_name">আগে ক্রেতার নাম লিখুন, যাতে বোঝা যায় টাকাটা কার কাছে পাওনা।</string>
 </resources>
 

@@ -34,7 +34,8 @@ reach a receipt printer you paired yourself).
   *Round to 5 / Round to 10 / Exact* (the round-off is recorded), customer,
   payment by cash (with change due), card, bank transfer (with quick-pick
   bank chips), mobile payment or other, and *Paid in full* or *Due / credit*.
-  Invoice numbers are generated automatically
+  A bill that leaves money due needs the customer's name. Invoice numbers are
+  generated automatically
 - **Stock** — a sale deducts stock for products that track it; a return puts
   it back
 

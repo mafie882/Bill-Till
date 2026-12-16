@@ -898,5 +898,7 @@
     <string name="field_needs_number">%1$s must be a number, without commas. For example: 1200 or 99.50</string>
     <string name="barcode_taken">\"%1$s\" already has this barcode. Each product needs its own, or a scan can\'t tell them apart.</string>
     <string name="product_save_failed">The product could not be saved. Please try again.</string>
+    <string name="customer_name_for_due">Customer name (needed for due)</string>
+    <string name="due_needs_name">Type the customer\'s name first, so you know who owes this money.</string>
 </resources>
 
