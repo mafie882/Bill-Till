@@ -195,6 +195,9 @@ on it.
   don't apply. Changes to the layout are stored only on Save (*Reset to
   default* is the exception, and asks first). The Fields sheet, the logo and
   the item-notes switch are settings and apply at once.
+- Show stored photos with `LocalProductImage`, which decodes them at the size
+  they are shown (`ProductPhotos`). Decoding a camera photo in full takes about
+  50 MB and can crash a cheap phone.
 - Held orders remember their customer via `customerId` (since v7), like
   quotations, so they can be searched by phone; an older held order or a
   free-typed name has no phone to search.
