@@ -217,8 +217,10 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
   one language and print in the other
 - Digits are 0-9 in both languages. Bangla digits typed into amount, quantity,
   PIN and search fields are understood
-- A money receipt with any Bangla on it prints on the thermal printer as a
-  picture, because the printer's built-in font has no Bangla
+- A money receipt with ৳, Bangla or any other character beyond plain English
+  letters, digits and punctuation prints on the thermal printer as a picture,
+  like a bill, because the printer's built-in font doesn't have them. With a
+  currency symbol like Tk and nothing else of that kind on it, it prints as text
 - A bill design you saved keeps its own wording. Tap *Reset to default* in the
   bill designer to get the standard labels in the bill language
 
