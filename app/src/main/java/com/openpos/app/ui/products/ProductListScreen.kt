@@ -1,5 +1,6 @@
 package com.openpos.app.ui.products
 
+import com.openpos.app.util.qtyText
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -239,7 +240,7 @@ private fun ProductTile(product: Product, onClick: () -> Unit, onLongClick: () -
                 Spacer(Modifier.height(4.dp))
                 val low = product.stockQty <= product.lowStockThreshold
                 Text(
-                    str(R.string.stock_qty, product.stockQty, product.unit),
+                    str(R.string.stock_qty, product.stockQty.qtyText(), product.unit),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                 )

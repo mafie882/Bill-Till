@@ -1,6 +1,8 @@
 package com.openpos.app.util
 
 import com.openpos.app.i18n.Lang
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -98,6 +100,17 @@ object DateFmt {
         cal.add(java.util.Calendar.DAY_OF_MONTH, 1)
         return cal.timeInMillis - 1
     }
+}
+
+/**
+ * A quantity or stock count, for showing and for filling in an edit field:
+ * 2, 1.5, 0.125. Six places only drops floating-point noise. Don't use
+ * [trimZeros] for these: it rounds to two places, so 0.125 kg becomes 0.13.
+ */
+fun Double.qtyText(): String {
+    if (!isFinite()) return toString()
+    val exact = BigDecimal.valueOf(this).setScale(6, RoundingMode.HALF_UP)
+    return if (exact.signum() == 0) "0" else exact.stripTrailingZeros().toPlainString()
 }
 
 fun Double.trimZeros(): String {
