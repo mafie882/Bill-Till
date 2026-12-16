@@ -140,8 +140,9 @@ The **Money** tab in the bottom bar has five sections:
 
 - Today / 7 / 30 / 90 / 365 days, or a custom number of days (1–365); the
   figures are worked out again each time you open Reports
-- Sales vs. expenses bar chart; sales (with the discounts shown on the way
-  down to them), cost of goods, gross and net profit; top 5 products
+- Sales vs. expenses bar chart with the dates underneath; sales (with the
+  discounts shown on the way down to them), cost of goods, gross and net
+  profit; top 5 products
 - **Transaction details** — money taken at the till by payment method (cash
   net of change given back); the total of due payments received in the period,
   counted on the day the money came in (even for an older bill; which bills
