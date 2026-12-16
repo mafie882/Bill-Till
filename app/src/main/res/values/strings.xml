@@ -900,5 +900,6 @@
     <string name="product_save_failed">The product could not be saved. Please try again.</string>
     <string name="customer_name_for_due">Customer name (needed for due)</string>
     <string name="due_needs_name">Type the customer\'s name first, so you know who owes this money.</string>
+    <string name="perm_delete_customers">Delete customers</string>
 </resources>
 
