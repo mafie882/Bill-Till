@@ -27,7 +27,19 @@ jobs:
         # gradle-wrapper.jar (it couldn't be downloaded from that
         # environment), so the runner's own Gradle install regenerates a
         # correct wrapper here before building.
-        run: gradle wrapper --gradle-version 8.7
+        #
+        # It is generated in an empty folder, not in the project: the runner's
+        # Gradle is now 9.x, and run in the project it evaluates build.gradle.kts
+        # and fails to load the Kotlin 1.9.24 plugin. The app itself is still
+        # built by the wrapper, i.e. Gradle 8.7 (see gradle-wrapper.properties).
+        run: |
+          gen="$RUNNER_TEMP/wrapper-gen"
+          mkdir -p "$gen"
+          touch "$gen/settings.gradle.kts"
+          gradle wrapper --gradle-version 8.7 -p "$gen"
+          mkdir -p gradle/wrapper
+          cp "$gen"/gradle/wrapper/* gradle/wrapper/
+          cp "$gen/gradlew" "$gen/gradlew.bat" .
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
