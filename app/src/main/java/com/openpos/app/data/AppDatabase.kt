@@ -30,7 +30,7 @@ import com.openpos.app.data.entity.*
         MoneyIn::class,
         BorrowedItem::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -70,6 +70,28 @@ abstract class AppDatabase : RoomDatabase() {
                 "WHERE i.sourcedFromShop IS NOT NULL AND TRIM(i.sourcedFromShop) != '' " +
                 "AND NOT EXISTS (SELECT 1 FROM borrowed_items b " +
                 "WHERE b.invoiceNo = s.invoiceNo AND b.itemName = i.productName)"
+
+        /**
+         * Fills in [Refund.costBack] on returns saved before it existed: the
+         * cost price of what came back. Whether the goods were put back into
+         * stock wasn't saved, but the stock history knows: putting a tracked
+         * product back logged a "Return" movement at the same moment as the
+         * return. Without [fromStockHistory] (a restore that brings sales but
+         * not their stock history) every returned item counts as put back.
+         * Returns from before v8 always put their items back.
+         */
+        fun costBackSql(fromStockHistory: Boolean): String {
+            val putBack = if (fromStockHistory) {
+                "AND (refunds.cashBack IS NULL " +
+                    "OR NOT EXISTS (SELECT 1 FROM products p WHERE p.id = ri.productId AND p.trackStock = 1) " +
+                    "OR EXISTS (SELECT 1 FROM stock_movements m WHERE m.productId = ri.productId " +
+                    "AND m.reason = 'Return' AND m.createdAt = refunds.createdAt))"
+            } else ""
+            return "UPDATE refunds SET costBack = COALESCE((" +
+                "SELECT SUM(ri.quantity * si.unitCost) FROM refund_items ri " +
+                "JOIN sale_items si ON si.id = ri.saleItemId " +
+                "WHERE ri.refundId = refunds.id $putBack), 0) WHERE costBack IS NULL"
+        }
 
         /**
          * v5 -> v6: quotations remember which saved customer they were made
@@ -184,6 +206,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v10 -> v11: a return records what the goods it put back into stock
+         * had cost, so Reports can take returns off sales and profit. One
+         * nullable column, filled in for the returns already saved.
+         */
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE refunds ADD COLUMN costBack REAL")
+                db.execSQL(costBackSql(fromStockHistory = true))
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -197,7 +231,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // older APK installed over a newer one) stops the app
                     // instead of being wiped: installing the newer APK again
                     // brings everything back.
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                     .fallbackToDestructiveMigrationFrom(1, 2, 3, 4)
                     .build().also { INSTANCE = it }
             }

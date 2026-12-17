@@ -145,6 +145,9 @@ The **Money** tab in the bottom bar has five sections:
 - Sales vs. expenses bar chart with the dates underneath; sales (with the
   discounts shown on the way down to them), cost of goods, gross and net
   profit; top 5 products
+- Returns come off sales on the day the goods came back, and goods put back
+  into stock come off the cost, so an exchange isn't counted twice. Damaged
+  goods that aren't put back stay as a cost
 - **Transaction details** — money taken at the till by payment method (cash
   net of change given back); the total of due payments received in the period,
   counted on the day the money came in (even for an older bill; which bills

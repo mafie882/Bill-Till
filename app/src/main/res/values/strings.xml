@@ -726,6 +726,10 @@
     <string name="net_profit">Net profit</string>
     <string name="discounts_given">Discounts given</string>
     <string name="refunds_given">Refunds given</string>
+    <string name="returns_deducted">Returns</string>
+    <string name="net_sales">Net sales</string>
+    <string name="returns_explain">Returns count on the day the goods came back. Goods put back into stock come off the cost too; damaged goods stay as a loss.</string>
+    <string name="refunds_not_deducted">%1$s of these refunds isn\'t taken off above: the outlet sent it from an older version of the app. Update the outlet\'s app and send those days again.</string>
     <string name="customers_owe_now">Customers owe now</string>
     <string name="bills_in_brackets">" (%1$s bills)"</string>
     <string name="money_at_till">Money taken at the till</string>

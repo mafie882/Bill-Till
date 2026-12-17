@@ -10,6 +10,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.openpos.app.data.ChargeCodec
+import com.openpos.app.data.outlets.ShopFigures
+import com.openpos.app.data.outlets.ShopReturn
+import com.openpos.app.data.outlets.ShopSale
 import com.openpos.app.data.repository.PosRepository
 import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
@@ -31,7 +34,11 @@ enum class ReportRange(@StringRes private val labelRes: Int, val days: Int) {
 data class DayPoint(val dayStart: Long, val sales: Double, val expenses: Double)
 
 data class ReportSummary(
+    /** The period's bills, before returns. */
     val totalSales: Double = 0.0,
+    /** What was given for returns made in the period. */
+    val totalReturns: Double = 0.0,
+    /** Cost of what was sold, less the cost of what returns put back into stock. */
     val totalCostOfGoods: Double = 0.0,
     val totalDiscounts: Double = 0.0,
     val totalExpenses: Double = 0.0,
@@ -163,29 +170,27 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
             for (sale in sales) {
                 itemsBySale[sale.id] = repository.getSaleItems(sale.id)
             }
-            val allItems = itemsBySale.values.flatten()
-
-            val totalSales = sales.sumOf { it.total }
-            val totalDiscounts = sales.sumOf { it.discountAmount }
-            val totalCostOfGoods = allItems.sumOf { it.quantity * it.unitCost }
-            val totalExpenses = expenses.sumOf { it.amount }
-            val grossProfit = totalSales - totalCostOfGoods
-            val netProfit = grossProfit - totalExpenses
+            val refunds = repository.refundsBetween(from, to)
+            val figures = ShopFigures.of(
+                sales = sales.map { ShopSale(it, itemsBySale[it.id].orEmpty(), paidLater = 0.0) },
+                returns = refunds.map { ShopReturn(it, repository.refundItems(it.id)) },
+                duePayments = emptyList(),
+                expenses = expenses,
+                owedNow = 0.0,
+                owedCount = 0
+            )
 
             val points = (0 until days).map { i ->
                 val dayStart = DateFmt.daysAgo(days - 1 - i)
                 val dayEnd = dayStart + 24 * 60 * 60 * 1000
-                val daySales = sales.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.total }
+                // A day with more returned than sold draws as an empty bar.
+                val daySales = (
+                    sales.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.total } -
+                        refunds.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.amount }
+                    ).coerceAtLeast(0.0)
                 val dayExpenses = expenses.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.amount }
                 DayPoint(dayStart = dayStart, sales = daySales, expenses = dayExpenses)
             }
-
-            val topProducts = allItems
-                .groupBy { it.productName }
-                .mapValues { (_, items) -> items.sumOf { it.quantity * it.unitPrice - it.lineDiscount } }
-                .toList()
-                .sortedByDescending { it.second }
-                .take(5)
 
             // Payments received later against due bills are counted when they
             // came in (totalDueCollected), not under the sale's own method — so
@@ -214,7 +219,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
             val collectedInPeriod = allDuePayments.filter { it.createdAt in from..to }
 
             // Refunds made before v8 didn't record how (or whether) the money went back.
-            val refundBreakdown = repository.refundsBetween(from, to)
+            val refundBreakdown = refunds
                 .groupBy { refund ->
                     if (refund.cashBack == null) str(R.string.method_not_recorded)
                     else paymentLabel(refund.paymentMethod, refund.bankName)
@@ -244,15 +249,16 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 .sortedByDescending { it.second }
 
             summary = ReportSummary(
-                totalSales = totalSales,
-                totalCostOfGoods = totalCostOfGoods,
-                totalDiscounts = totalDiscounts,
-                totalExpenses = totalExpenses,
-                grossProfit = grossProfit,
-                netProfit = netProfit,
+                totalSales = figures.totalSales,
+                totalReturns = figures.returns,
+                totalCostOfGoods = figures.cost,
+                totalDiscounts = figures.discounts,
+                totalExpenses = figures.expenses,
+                grossProfit = figures.grossProfit,
+                netProfit = figures.netProfit,
                 saleCount = sales.size,
                 points = points,
-                topProducts = topProducts,
+                topProducts = figures.topProducts(),
                 paymentBreakdown = paymentBreakdown,
                 dueCollectedCount = collectedInPeriod.size,
                 totalDueCollected = collectedInPeriod.sumOf { it.amount },

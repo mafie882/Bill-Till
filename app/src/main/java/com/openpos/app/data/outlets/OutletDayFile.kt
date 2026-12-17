@@ -3,6 +3,7 @@ package com.openpos.app.data.outlets
 import com.openpos.app.data.entity.DuePayment
 import com.openpos.app.data.entity.Expense
 import com.openpos.app.data.entity.Refund
+import com.openpos.app.data.entity.RefundItem
 import com.openpos.app.data.entity.Sale
 import com.openpos.app.data.entity.SaleItem
 import java.text.ParsePosition
@@ -56,7 +57,12 @@ data class OutletSale(
     val paidLater: Double? = null
 )
 
-data class OutletRefund(val invoiceNo: String? = null, val refund: Refund? = null)
+data class OutletRefund(
+    val invoiceNo: String? = null,
+    val refund: Refund? = null,
+    /** What came back. Null in files from versions that didn't send it. */
+    val items: List<RefundItem>? = null
+)
 
 data class OutletDuePayment(
     val invoiceNo: String? = null,

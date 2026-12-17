@@ -719,6 +719,10 @@
     <string name="net_profit">নিট লাভ</string>
     <string name="discounts_given">দেওয়া ছাড়</string>
     <string name="refunds_given">দেওয়া রিফান্ড</string>
+    <string name="returns_deducted">ফেরত</string>
+    <string name="net_sales">নিট বিক্রি</string>
+    <string name="returns_explain">যেদিন পণ্য ফেরত আসে, সেদিনের হিসাবে ফেরত ধরা হয়। স্টকে ফেরত রাখা পণ্যের ক্রয়মূল্যও বাদ যায়; নষ্ট পণ্য লোকসান হিসেবে থাকে।</string>
+    <string name="refunds_not_deducted">এই রিফান্ডের %1$s ওপরে বাদ দেওয়া হয়নি: আউটলেট এটি অ্যাপের পুরোনো সংস্করণ থেকে পাঠিয়েছে। আউটলেটের অ্যাপ আপডেট করে ওই দিনগুলো আবার পাঠান।</string>
     <string name="customers_owe_now">ক্রেতাদের এখনকার বাকি</string>
     <string name="bills_in_brackets">" (%1$sটি বিল)"</string>
     <string name="money_at_till">ক্যাশে পাওয়া টাকা</string>
