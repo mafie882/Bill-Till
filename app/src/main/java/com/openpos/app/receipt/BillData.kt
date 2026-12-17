@@ -19,7 +19,7 @@ import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
 import com.openpos.app.util.NumberToWords
 import com.openpos.app.util.paymentLabel
-import com.openpos.app.util.trimZeros
+import com.openpos.app.util.qtyText
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -136,7 +136,7 @@ class BillData(
             val lines = items.map {
                 Item(
                     name = clean(it.productName),
-                    detail = "${it.quantity.trimZeros()}${it.unit} x ${Money.format(it.unitPrice)}",
+                    detail = "${it.quantity.qtyText()}${it.unit} x ${Money.format(it.unitPrice)}",
                     total = Money.format(it.quantity * it.unitPrice - it.lineDiscount),
                     note = shown(showNotes, it.note).ifBlank { null }
                 )

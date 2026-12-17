@@ -59,6 +59,9 @@ class PosRepository(private val db: AppDatabase) {
     suspend fun allProducts() = db.productDao().getAll()
     suspend fun getProduct(id: Long) = db.productDao().getById(id)
     suspend fun getProductByBarcode(barcode: String) = db.productDao().getByBarcode(barcode)
+    /** A product other than [exceptId] that already has [barcode], or null if it's free. */
+    suspend fun otherProductWithBarcode(barcode: String, exceptId: Long) =
+        db.productDao().getOtherByBarcode(barcode, exceptId)
 
     /**
      * Saves a product from the edit screen. A saved product's stock count only

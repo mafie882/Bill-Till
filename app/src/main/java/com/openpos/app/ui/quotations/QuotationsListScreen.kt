@@ -30,7 +30,7 @@ import com.openpos.app.ui.common.HistorySearchState
 import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
 import com.openpos.app.util.SearchUtil
-import com.openpos.app.util.trimZeros
+import com.openpos.app.util.qtyText
 import kotlinx.coroutines.launch
 
 /**
@@ -171,7 +171,7 @@ private fun buildQuotationText(
     if (!q.customerName.isNullOrBlank()) sb.appendLine(docStr(R.string.for_customer, q.customerName))
     sb.appendLine("------------------------------")
     lines.forEach {
-        sb.appendLine("${it.name}  x${it.quantity.trimZeros()}${it.unit}  ${Money.format(it.quantity * it.unitPrice - it.lineDiscount)}")
+        sb.appendLine("${it.name}  x${it.quantity.qtyText()}${it.unit}  ${Money.format(it.quantity * it.unitPrice - it.lineDiscount)}")
         if (!it.note.isNullOrBlank()) sb.appendLine("  ${it.note}")
     }
     sb.appendLine("------------------------------")

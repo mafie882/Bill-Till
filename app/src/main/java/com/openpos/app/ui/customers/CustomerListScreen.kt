@@ -25,7 +25,8 @@ import com.openpos.app.ui.common.appViewModel
 @Composable
 fun CustomerListScreen(
     onBack: () -> Unit,
-    onOpenCustomer: (Long) -> Unit
+    onOpenCustomer: (Long) -> Unit,
+    canDelete: Boolean
 ) {
     val vm = appViewModel { app -> CustomerViewModel(app.repository) }
     val customers by vm.customers.collectAsState()
@@ -56,7 +57,7 @@ fun CustomerListScreen(
         )
     }
 
-    deleting?.let { customer ->
+    deleting?.takeIf { canDelete }?.let { customer ->
         ConfirmDeleteDialog(
             title = str(R.string.delete_name_title, customer.name),
             message = str(R.string.delete_customer_explain),
@@ -108,11 +109,13 @@ fun CustomerListScreen(
                                 val sub = listOfNotNull(customer.phone, customer.email).joinToString(" · ")
                                 if (sub.isNotBlank()) Text(sub)
                             },
-                            trailingContent = {
-                                IconButton(onClick = { deleting = customer }) {
-                                    Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
+                            trailingContent = if (canDelete) {
+                                {
+                                    IconButton(onClick = { deleting = customer }) {
+                                        Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
+                                    }
                                 }
-                            },
+                            } else null,
                             modifier = Modifier.clickable { onOpenCustomer(customer.id) }
                         )
                         HorizontalDivider()

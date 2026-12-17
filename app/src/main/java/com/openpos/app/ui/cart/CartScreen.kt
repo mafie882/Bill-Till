@@ -27,6 +27,7 @@ import com.openpos.app.data.ChargeType
 import com.openpos.app.ui.customers.CustomerNameField
 import com.openpos.app.util.Money
 import com.openpos.app.util.trimZeros
+import com.openpos.app.util.qtyText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,7 +81,7 @@ fun CartScreen(
     editingQtyIndex?.let { index ->
         val line = lines.getOrNull(index)
         if (line != null) {
-            var text by remember(index) { mutableStateOf(line.quantity.trimZeros()) }
+            var text by remember(index) { mutableStateOf(line.quantity.qtyText()) }
             AlertDialog(
                 onDismissRequest = { editingQtyIndex = null },
                 title = { Text(str(R.string.quantity)) },
@@ -297,7 +298,7 @@ fun CartScreen(
                                         cartViewModel.setQuantity(index, line.quantity - 1)
                                     }) { Text("–", style = MaterialTheme.typography.titleLarge) }
                                     Text(
-                                        "${line.quantity.trimZeros()} ${line.unit}",
+                                        "${line.quantity.qtyText()} ${line.unit}",
                                         modifier = Modifier
                                             .padding(horizontal = 4.dp)
                                             .clickable { editingQtyIndex = index }

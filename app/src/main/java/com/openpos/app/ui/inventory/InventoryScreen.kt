@@ -21,7 +21,7 @@ import com.openpos.app.data.entity.StockMovement
 import com.openpos.app.ui.common.appViewModel
 import com.openpos.app.ui.products.ProductViewModel
 import com.openpos.app.util.DateFmt
-import com.openpos.app.util.trimZeros
+import com.openpos.app.util.qtyText
 import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,7 +64,7 @@ fun InventoryScreen(
                             headlineContent = { Text(product.name) },
                             supportingContent = {
                                 Text(
-                                    str(R.string.on_hand, product.stockQty.trimZeros(), product.unit),
+                                    str(R.string.on_hand, product.stockQty.qtyText(), product.unit),
                                     color = if (low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             },
@@ -127,7 +127,7 @@ private fun RestockDialog(
         title = { Text(str(R.string.restock_name, product.name)) },
         text = {
             Column {
-                Text(str(R.string.current_stock, product.stockQty.trimZeros()), fontWeight = FontWeight.Medium)
+                Text(str(R.string.current_stock, product.stockQty.qtyText()), fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = qtyText,
@@ -187,7 +187,7 @@ private fun StockCountDialog(
         text = {
             Column {
                 Text(
-                    str(R.string.in_app_now, product.stockQty.trimZeros(), product.unit),
+                    str(R.string.in_app_now, product.stockQty.qtyText(), product.unit),
                     fontWeight = FontWeight.Medium
                 )
                 Spacer(Modifier.height(12.dp))
@@ -204,7 +204,7 @@ private fun StockCountDialog(
                             !valid -> Text(str(R.string.enter_zero_or_more))
                             unchanged -> Text(str(R.string.matches_app))
                             else -> Text(
-                                str(R.string.change_qty, if (change > 0) "+" else "−", abs(change).trimZeros(), product.unit),
+                                str(R.string.change_qty, if (change > 0) "+" else "−", abs(change).qtyText(), product.unit),
                                 color = if (change < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                             )
                         }
@@ -273,7 +273,7 @@ private fun StockHistory(movements: List<StockMovement>, products: List<Product>
                 },
                 trailingContent = {
                     Text(
-                        "$sign${abs(m.changeQty).trimZeros()} $unit".trim(),
+                        "$sign${abs(m.changeQty).qtyText()} $unit".trim(),
                         fontWeight = FontWeight.Medium,
                         color = if (m.changeQty < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                     )

@@ -34,7 +34,8 @@ reach a receipt printer you paired yourself).
   *Round to 5 / Round to 10 / Exact* (the round-off is recorded), customer,
   payment by cash (with change due), card, bank transfer (with quick-pick
   bank chips), mobile payment or other, and *Paid in full* or *Due / credit*.
-  Invoice numbers are generated automatically
+  A bill that leaves money due needs the customer's name. Invoice numbers are
+  generated automatically
 - **Stock** — a sale deducts stock for products that track it; a return puts
   it back
 
@@ -96,8 +97,9 @@ reach a receipt printer you paired yourself).
 
 - **Products** — name, SKU, barcode (typed or scanned), sell and cost price,
   tax %, photo from the gallery, category, a unit (pcs, kg, g, l, … or your
-  own), and optional stock tracking with a low-stock alert level. Deleting a
-  product, customer, category or expense asks first
+  own), and optional stock tracking with a low-stock alert level. A product
+  can't take a barcode another product already has. Deleting a product,
+  customer, category or expense asks first
 - **Duplicate product** — on a product's edit screen, make 1 to 50 copies
   (same price, cost, tax, unit, category and photo) instead of retyping them.
   SKU and barcode are left empty on the copies, and stock starts at 0 unless
@@ -171,8 +173,8 @@ The **Money** tab in the bottom bar has five sections:
   due payment from a bill); add, edit and duplicate products and manage
   categories (a saved stock count can only be changed there with *correct
   stock counts*, and opening stock typed with that or *restock*);
-  restock inventory; correct stock counts; view and record expenses. A change
-  applies straight away, even to a cashier who is logged in
+  restock inventory; correct stock counts; view and record expenses; delete
+  customers. A change applies straight away, even to a cashier who is logged in
 - **Lockout protection** — turning the lock on asks for an admin PIN, and
   while it's on the last active admin can't be deleted, switched off or made
   a cashier. If the lock is ever found on with no active admin (after a

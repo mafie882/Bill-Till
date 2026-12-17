@@ -20,6 +20,7 @@ object Permission {
     const val RESTOCK = "RESTOCK"
     const val ADJUST_STOCK = "ADJUST_STOCK"
     const val MANAGE_EXPENSES = "MANAGE_EXPENSES"
+    const val DELETE_CUSTOMERS = "DELETE_CUSTOMERS"
 
     /** Each key with what it allows, in the app's current language. */
     val all: List<Pair<String, String>>
@@ -31,7 +32,8 @@ object Permission {
             MANAGE_PRODUCTS to str(R.string.perm_products),
             RESTOCK to str(R.string.perm_restock),
             ADJUST_STOCK to str(R.string.perm_adjust_stock),
-            MANAGE_EXPENSES to str(R.string.perm_expenses)
+            MANAGE_EXPENSES to str(R.string.perm_expenses),
+            DELETE_CUSTOMERS to str(R.string.perm_delete_customers)
         )
 }
 

@@ -282,7 +282,8 @@ fun OpenPosNavGraph() {
             composable(Screen.Customers.route) {
                 CustomerListScreen(
                     onBack = { navController.popBackStack() },
-                    onOpenCustomer = { id -> navController.navigate(Screen.CustomerDetail.create(id)) }
+                    onOpenCustomer = { id -> navController.navigate(Screen.CustomerDetail.create(id)) },
+                    canDelete = cartViewModel.can(Permission.DELETE_CUSTOMERS)
                 )
             }
             composable(Screen.CustomerDetail.route) { backStackEntry ->

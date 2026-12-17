@@ -493,6 +493,12 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
             errorMessage = str(R.string.paid_less_than_due)
             return
         }
+        // Money still owed after this bill needs a name to collect it from.
+        // The same margin as PosRepository.completeSale uses to call a bill due.
+        if (allowDue && toPay - amountPaid > 0.009 && customerName.isBlank()) {
+            errorMessage = str(R.string.due_needs_name)
+            return
+        }
         isSaving = true
         viewModelScope.launch {
             try {

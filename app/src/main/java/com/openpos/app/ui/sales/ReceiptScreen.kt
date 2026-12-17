@@ -43,7 +43,7 @@ import com.openpos.app.util.MoneyReceipt
 import com.openpos.app.util.MoneyReceipts
 import com.openpos.app.util.NumberToWords
 import com.openpos.app.util.paymentLabel
-import com.openpos.app.util.trimZeros
+import com.openpos.app.util.qtyText
 import kotlinx.coroutines.launch
 import java.io.File
 import android.util.Base64
@@ -287,7 +287,7 @@ fun ReceiptScreen(
                     Column(Modifier.weight(1f)) {
                         Text(item.productName)
                         Text(
-                            "${item.quantity.trimZeros()} ${item.unit} × ${Money.format(item.unitPrice)}",
+                            "${item.quantity.qtyText()} ${item.unit} × ${Money.format(item.unitPrice)}",
                             style = MaterialTheme.typography.bodySmall
                         )
                         if (showItemNotes && !item.note.isNullOrBlank()) {
@@ -413,7 +413,7 @@ private fun ReturnRow(refund: Refund, lines: List<RefundItem>) {
             refund.exchangeInvoiceNo?.let { str(R.string.exchanged_on, it, Money.format(refund.exchangeCredit ?: 0.0)) }
         )
         val details = listOfNotNull(
-            lines.joinToString { "${it.quantity.trimZeros()} × ${it.productName}" },
+            lines.joinToString { "${it.quantity.qtyText()} × ${it.productName}" },
             money.joinToString(" · ").ifBlank { null },
             refund.note?.let { str(R.string.reason_is, it) },
             refund.staffName?.let { str(R.string.received_by_name, it) }
@@ -501,7 +501,7 @@ private fun buildReceiptText(
     if (customerBeforeStaff) { customerLine(); staffLine() } else { staffLine(); customerLine() }
     sb.appendLine("------------------------------")
     items.forEach {
-        sb.appendLine("${it.productName}  x${it.quantity.trimZeros()}${it.unit}  ${Money.format(it.quantity * it.unitPrice - it.lineDiscount)}")
+        sb.appendLine("${it.productName}  x${it.quantity.qtyText()}${it.unit}  ${Money.format(it.quantity * it.unitPrice - it.lineDiscount)}")
         if (showItemNotes && !it.note.isNullOrBlank()) sb.appendLine("  ${it.note}")
     }
     sb.appendLine("------------------------------")
@@ -600,7 +600,7 @@ private fun buildReceiptHtml(
         """
         <tr>
           <td>${escapeHtml(item.productName)}$note</td>
-          <td class="num">${item.quantity.trimZeros()} ${escapeHtml(item.unit)}</td>
+          <td class="num">${item.quantity.qtyText()} ${escapeHtml(item.unit)}</td>
           <td class="num">${Money.format(item.unitPrice)}</td>
           <td class="num">${Money.format(lineTotal)}</td>
         </tr>

@@ -24,7 +24,7 @@ import com.openpos.app.data.outlets.ShopFigures
 import com.openpos.app.ui.common.appViewModel
 import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
-import com.openpos.app.util.trimZeros
+import com.openpos.app.util.qtyText
 import androidx.compose.ui.platform.LocalContext
 
 /** One row of a list dialog: text on the left, a value on the right, optionally in the warning colour. */
@@ -188,7 +188,7 @@ fun OutletsScreen(onBack: () -> Unit) {
                                     val qty = it.qty ?: 0.0
                                     DialogLine(
                                         it.name.orEmpty().ifBlank { str(R.string.no_name_item) },
-                                        qty.trimZeros() + " " + it.unit.orEmpty(),
+                                        qty.qtyText() + " " + it.unit.orEmpty(),
                                         warn = qty <= (it.lowAt ?: 0.0)
                                     )
                                 }

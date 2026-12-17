@@ -893,5 +893,13 @@
     <string name="doc_sample_bn_staff" translatable="false">সুমাইয়া</string>
     <string name="doc_sample_bn_item" translatable="false">প্রিমিয়াম চা পাতা ২৫০ গ্রাম</string>
     <string name="doc_sample_bn_item_other" translatable="false">খাঁটি সরিষার তেল ১ লিটার</string>
+    <string name="product_needs_name">Type the product\'s name first.</string>
+    <string name="product_needs_price">Type a sell price above 0.</string>
+    <string name="field_needs_number">%1$s must be a number, without commas. For example: 1200 or 99.50</string>
+    <string name="barcode_taken">\"%1$s\" already has this barcode. Each product needs its own, or a scan can\'t tell them apart.</string>
+    <string name="product_save_failed">The product could not be saved. Please try again.</string>
+    <string name="customer_name_for_due">Customer name (needed for due)</string>
+    <string name="due_needs_name">Type the customer\'s name first, so you know who owes this money.</string>
+    <string name="perm_delete_customers">Delete customers</string>
 </resources>
 

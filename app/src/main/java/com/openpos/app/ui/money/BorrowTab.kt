@@ -28,6 +28,7 @@ import com.openpos.app.ui.sales.PayablesTab
 import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
 import com.openpos.app.util.trimZeros
+import com.openpos.app.util.qtyText
 import kotlinx.coroutines.launch
 
 /** What this shop has borrowed or owes: money, or items taken from other shops. */
@@ -49,7 +50,7 @@ internal fun BorrowTab(onOpenReceipt: (Long) -> Unit) {
 /** What is still to be paid on one open item. */
 private fun BorrowedItem.remaining(): Double = (amountOwed - paidAmount).coerceAtLeast(0.0)
 
-private fun BorrowedItem.title(): String = "$itemName × ${quantity.trimZeros()} $unit"
+private fun BorrowedItem.title(): String = "$itemName × ${quantity.qtyText()} $unit"
 
 private fun BorrowedItem.state(): String = when {
     settledBy == BorrowedItem.SETTLED_RETURNED -> str(R.string.item_given_back)
