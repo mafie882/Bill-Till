@@ -37,7 +37,9 @@ class BillData(
     val summary: List<Pair<String, String>>,
     val logo: Bitmap?,
     /** The bill's additional information, typed in the cart; null for none. */
-    val note: String? = null
+    val note: String? = null,
+    /** A voided bill prints marked as such, whatever the design. */
+    val voided: Boolean = false
 ) {
     data class Item(val name: String, val detail: String, val total: String, val note: String?)
 
@@ -112,13 +114,17 @@ class BillData(
                 "grand_total" to Money.format(sale.total),
                 "total_in_words" to shown(SettingsPrefs.showAmountInWordsOnBill(context), NumberToWords.amountInWords(sale.total, onBill = true)),
                 "paid_amount" to Money.format(sale.amountPaid),
-                "due_amount" to if (sale.isPaid) "" else Money.format(sale.dueAmount),
+                "due_amount" to if (sale.isPaid || sale.isVoided) "" else Money.format(sale.dueAmount),
                 "qr_payload" to qrPayload(shopName, sale),
                 "payments" to payments,
                 "payment_method" to method,
                 "change" to if (sale.changeDue > 0) Money.format(sale.changeDue) else "",
                 "refunded" to if (sale.refundedAmount > 0) "-" + Money.format(sale.refundedAmount) else "",
-                "payment_status" to if (sale.isPaid) sale.settledLabel(onBill = true) else "",
+                "payment_status" to when {
+                    sale.isVoided -> docStr(R.string.doc_void)
+                    sale.isPaid -> sale.settledLabel(onBill = true)
+                    else -> ""
+                },
                 "footer" to clean(SettingsPrefs.footerMessage(context))
             )
 
@@ -142,7 +148,7 @@ class BillData(
                 )
             }
             val note = clean(sale.note).trim().ifBlank { null }
-            return BillData(values, lines, summary, logo, note)
+            return BillData(values, lines, summary, logo, note, voided = sale.isVoided)
         }
 
         /** A made-up sale for the designer preview, with this shop's real details and settings. */
@@ -166,7 +172,8 @@ class BillData(
             val date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date(sale.createdAt))
             val total = String.format(Locale.US, "%.2f", sale.total)
             val due = String.format(Locale.US, "%.2f", sale.dueAmount)
-            return "$shopName\n${sale.invoiceNo}\n$date\nTotal $total\nDue $due"
+            val status = if (sale.isVoided) "VOID" else "Due $due"
+            return "$shopName\n${sale.invoiceNo}\n$date\nTotal $total\n$status"
         }
 
         /** The shop logo, scaled down and turned upright, or null if none is set. */

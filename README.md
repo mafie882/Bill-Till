@@ -81,6 +81,12 @@ reach a receipt printer you paired yourself).
   first. Then either finish and hand the money back, or let the customer buy something else: add the new
   items and check out, and the refund comes off the new bill. Nothing is saved
   and no stock moves until you complete it. Each bill lists its returns
+- **Void sale** — open a bill and tap *Void this sale* to cancel the whole of
+  it, with a reason. Its stock goes back, and the bill and the payments taken
+  on it drop out of sales, profit, dues and reports. It stays in sales history
+  marked VOID (search "void" to find them) and prints and shares with a VOID
+  mark. A bill with returns on it, or one part-paid with exchanged goods, is
+  returned instead
 - **Sales history** (history icon on the Sell screen) — every past sale, tap
   through to its receipt. Search bills by invoice number, customer name, phone
   number or date, or filter by a date range. Saved quotations can be searched
@@ -171,7 +177,8 @@ The **Money** tab in the bottom bar has five sections:
   bills and see stock levels. The admin areas of Settings (business details,
   bill layout, staff, backup) need an admin PIN
 - An admin can grant each cashier extra permissions: view reports; give
-  discounts and change the amount due at checkout; process refunds; manage
+  discounts and change the amount due at checkout; process refunds; void
+  sales; manage
   money (due, borrow, advance orders and money in; this also covers receiving a
   due payment from a bill); add, edit and duplicate products and manage
   categories (a saved stock count can only be changed there with *correct
@@ -278,7 +285,6 @@ built:
   purpose — the app has no internet access). Outlets send files to the main
   shop by hand; the main shop doesn't yet send products, prices, customers or
   stock back to the outlets
-- A "void sale" button (refunds are supported)
 - Money received without a bill is not in an outlet's day file or on the
   Outlets screen
 - Per-line discounts in the cart (discounts are at order level)

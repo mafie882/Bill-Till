@@ -77,7 +77,7 @@ fun CustomerDetailScreen(
                     if (!c.note.isNullOrBlank()) Text(c.note, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        str(R.string.lifetime_spend, Money.format(totalSpent), sales.size),
+                        str(R.string.lifetime_spend, Money.format(totalSpent), sales.count { !it.isVoided }),
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -94,7 +94,11 @@ fun CustomerDetailScreen(
                             headlineContent = { Text(sale.invoiceNo, fontWeight = FontWeight.Medium) },
                             supportingContent = { Text(DateFmt.full(sale.createdAt)) },
                             trailingContent = {
-                                Text(Money.format(sale.total - sale.refundedAmount), fontWeight = FontWeight.Bold)
+                                if (sale.isVoided) {
+                                    Text(str(R.string.void_word), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                                } else {
+                                    Text(Money.format(sale.total - sale.refundedAmount), fontWeight = FontWeight.Bold)
+                                }
                             },
                             modifier = Modifier.clickable { onOpenReceipt(sale.id) }
                         )

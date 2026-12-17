@@ -905,5 +905,27 @@
     <string name="customer_name_for_due">Customer name (needed for due)</string>
     <string name="due_needs_name">Type the customer\'s name first, so you know who owes this money.</string>
     <string name="perm_delete_customers">Delete customers</string>
+    <string name="perm_void">Void a whole sale</string>
+    <string name="void_word">VOID</string>
+    <string name="doc_void">VOID</string>
+    <string name="void_banner">This sale was voided</string>
+    <string name="void_banner_explain">It isn\'t counted in sales, profit or dues.</string>
+    <string name="void_button">Void this sale</string>
+    <string name="void_title">Void %1$s?</string>
+    <string name="void_explain">This cancels the whole bill, as if the sale never happened. Its stock goes back, and it comes out of sales, profit and dues. The bill stays in sales history marked VOID. This can\'t be undone.</string>
+    <string name="void_give_back">Give the customer back %1$s.</string>
+    <string name="void_nothing_to_give">No money was taken for this bill, so there\'s nothing to give back.</string>
+    <string name="void_sourced_note">Items taken from another shop for this bill stay under Money &gt; Borrow until you settle or delete them there.</string>
+    <string name="void_outlet_note">If you already sent this bill\'s day to the main shop, send that day again so the main shop drops the bill too.</string>
+    <string name="void_reason">Reason (required)</string>
+    <string name="void_confirm">Void sale</string>
+    <string name="void_done">Sale voided</string>
+    <string name="void_cant_title">This bill can\'t be voided</string>
+    <string name="void_already">This bill is already voided.</string>
+    <string name="void_has_returns">Some of it has already been returned. Use Return / Refund / Exchange for the rest.</string>
+    <string name="void_has_exchange">Part of it was paid with goods the customer brought back, and voiding it would lose that credit. Use Return / Refund / Exchange instead.</string>
+    <string name="void_not_found">This bill isn\'t on this phone any more.</string>
+    <string name="reason_void">Void</string>
+    <string name="note_void_of">Void of %1$s</string>
 </resources>
 

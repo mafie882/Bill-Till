@@ -15,6 +15,7 @@ object Permission {
     const val VIEW_REPORTS = "VIEW_REPORTS"
     const val GIVE_DISCOUNTS = "GIVE_DISCOUNTS"
     const val PROCESS_REFUNDS = "PROCESS_REFUNDS"
+    const val VOID_SALES = "VOID_SALES"
     const val MANAGE_CREDIT_DUE = "MANAGE_CREDIT_DUE"
     const val MANAGE_PRODUCTS = "MANAGE_PRODUCTS"
     const val RESTOCK = "RESTOCK"
@@ -28,6 +29,7 @@ object Permission {
             VIEW_REPORTS to str(R.string.perm_view_reports),
             GIVE_DISCOUNTS to str(R.string.perm_discounts),
             PROCESS_REFUNDS to str(R.string.perm_refunds),
+            VOID_SALES to str(R.string.perm_void),
             MANAGE_CREDIT_DUE to str(R.string.perm_money),
             MANAGE_PRODUCTS to str(R.string.perm_products),
             RESTOCK to str(R.string.perm_restock),

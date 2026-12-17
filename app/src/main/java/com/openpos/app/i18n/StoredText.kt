@@ -36,6 +36,7 @@ object StoredText {
         "Sale" -> str(R.string.reason_sale)
         "Return" -> str(R.string.reason_return)
         "Restock" -> str(R.string.reason_restock)
+        "Void" -> str(R.string.reason_void)
         STOCK_REASON_ADJUSTMENT -> str(R.string.reason_adjustment)
         else -> stored
     }
@@ -63,6 +64,8 @@ object StoredText {
         // What returns wrote before they could be partial or exchanged.
         reason == "Return" && note.startsWith("Refund of ") ->
             str(R.string.note_refund_of, note.removePrefix("Refund of "))
+        reason == "Void" && note.startsWith("Void of ") ->
+            str(R.string.note_void_of, note.removePrefix("Void of "))
         reason == STOCK_REASON_ADJUSTMENT -> {
             val cut = note.indexOf(": ")
             if (cut < 0) countReason(note) else countReason(note.substring(0, cut)) + note.substring(cut)

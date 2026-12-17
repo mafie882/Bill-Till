@@ -327,10 +327,11 @@ class PosRepository(private val db: AppDatabase) {
     fun observeCreditSales(): Flow<List<Sale>> = db.saleDao().observeDue()
 
     // ---- Due payments (money received later against a credit / due sale) ----
-    fun observeDuePayments(): Flow<List<DuePayment>> = db.duePaymentDao().observeAll()
+    fun observeDuePayments(): Flow<List<DuePayment>> = db.duePaymentDao().observeCounted()
     suspend fun duePaymentsForSale(saleId: Long) = db.duePaymentDao().getForSale(saleId)
     suspend fun duePaymentsBetween(from: Long, to: Long) = db.duePaymentDao().getBetween(from, to)
-    suspend fun allDuePayments() = db.duePaymentDao().getAll()
+    /** Due payments that count as money received, i.e. not on a voided bill. */
+    suspend fun countedDuePayments() = db.duePaymentDao().getCounted()
 
     /**
      * Records a payment received against an outstanding credit sale: reduces
@@ -353,6 +354,7 @@ class PosRepository(private val db: AppDatabase) {
         staffName: String?
     ): DuePayment? = db.withTransaction {
         val sale = db.saleDao().getById(saleId) ?: return@withTransaction null
+        if (sale.isVoided) return@withTransaction null
         val applied = amount.coerceIn(0.0, sale.dueAmount)
         if (applied <= 0.0) return@withTransaction null
         val remaining = sale.dueAmount - applied
@@ -500,6 +502,7 @@ class PosRepository(private val db: AppDatabase) {
      */
     suspend fun quoteReturn(request: ReturnRequest): ReturnQuote? = db.withTransaction {
         val sale = db.saleDao().getById(request.saleId) ?: return@withTransaction null
+        if (sale.isVoided) return@withTransaction null
         val items = db.saleItemDao().getForSale(sale.id)
         val before = returnedQuantities(items)
         val itemsById = items.associateBy { it.id }
@@ -662,6 +665,53 @@ class PosRepository(private val db: AppDatabase) {
                 isPaid = newDue <= 0.009
             )
         )
+    }
+
+    // ---- Voiding a whole bill ----
+
+    enum class VoidResult { VOIDED, ALREADY_VOIDED, HAS_RETURNS, PAID_WITH_EXCHANGE, NOT_FOUND }
+
+    /** Why [sale] can't be voided as it stands, or null if it can. */
+    suspend fun voidBlocker(sale: Sale): VoidResult? = when {
+        sale.isVoided -> VoidResult.ALREADY_VOIDED
+        // A return has already moved stock and money for part of the bill.
+        db.refundDao().getForSale(sale.id).isNotEmpty() -> VoidResult.HAS_RETURNS
+        // Goods the customer brought back paid for part of it: voiding would lose that credit.
+        (sale.exchangeCredit ?: 0.0) > 0.009 -> VoidResult.PAID_WITH_EXCHANGE
+        else -> null
+    }
+
+    /**
+     * Cancels a whole bill, as if the sale had never happened: its stock goes
+     * back (logged as "Void" movements) and it is marked voided, which takes
+     * it and its due payments out of every figure. The bill, its lines and its
+     * payments are kept. One transaction, and checked inside it, so a double
+     * tap can't put the stock back twice.
+     */
+    suspend fun voidSale(saleId: Long, reason: String, voidedBy: String?): VoidResult = db.withTransaction {
+        val sale = db.saleDao().getById(saleId) ?: return@withTransaction VoidResult.NOT_FOUND
+        val blocker = voidBlocker(sale)
+        if (blocker != null) return@withTransaction blocker
+        val now = System.currentTimeMillis()
+        for (item in db.saleItemDao().getForSale(sale.id)) {
+            val product = item.productId?.let { db.productDao().getById(it) } ?: continue
+            if (!product.trackStock) continue
+            db.productDao().adjustStock(product.id, item.quantity)
+            db.stockMovementDao().insert(
+                StockMovement(
+                    productId = product.id,
+                    productName = product.name,
+                    changeQty = item.quantity,
+                    reason = "Void",
+                    note = "Void of ${sale.invoiceNo}",
+                    createdAt = now
+                )
+            )
+        }
+        db.saleDao().update(
+            sale.copy(isVoided = true, voidedAt = now, voidReason = reason.trim(), voidedBy = voidedBy)
+        )
+        VoidResult.VOIDED
     }
 
     // ---- Staff (local PIN accounts only — never an internet login) ----

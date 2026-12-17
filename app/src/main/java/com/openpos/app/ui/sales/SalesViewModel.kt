@@ -42,6 +42,14 @@ class SalesViewModel(private val repository: PosRepository) : ViewModel() {
     /** True for a product whose stock is counted, so a return can put it back. */
     suspend fun tracksStock(productId: Long): Boolean = repository.getProduct(productId)?.trackStock == true
 
+    suspend fun voidBlocker(sale: Sale): PosRepository.VoidResult? = repository.voidBlocker(sale)
+
+    fun voidSale(saleId: Long, reason: String, voidedBy: String?, onDone: (PosRepository.VoidResult) -> Unit) {
+        viewModelScope.launch {
+            onDone(repository.voidSale(saleId, reason, voidedBy))
+        }
+    }
+
     /** Saves a return with no new purchase. [onDone] gets false if it no longer fitted the bill. */
     fun processReturn(
         request: ReturnRequest,

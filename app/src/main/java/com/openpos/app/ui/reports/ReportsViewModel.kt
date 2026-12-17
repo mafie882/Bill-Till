@@ -195,7 +195,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
             // Payments received later against due bills are counted when they
             // came in (totalDueCollected), not under the sale's own method — so
             // take them out of what each sale shows as paid at the till.
-            val allDuePayments = repository.allDuePayments()
+            val allDuePayments = repository.countedDuePayments()
             val paidLaterBySale = allDuePayments.groupBy { it.saleId }
                 .mapValues { (_, list) -> list.sumOf { it.amount } }
             val paymentBreakdown = sales
