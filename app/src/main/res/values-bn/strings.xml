@@ -893,5 +893,27 @@
     <string name="customer_name_for_due">ক্রেতার নাম (বাকির জন্য লাগবে)</string>
     <string name="due_needs_name">আগে ক্রেতার নাম লিখুন, যাতে বোঝা যায় টাকাটা কার কাছে পাওনা।</string>
     <string name="perm_delete_customers">গ্রাহক মুছে ফেলা</string>
+    <string name="perm_void">পুরো বিক্রি বাতিল করা</string>
+    <string name="void_word">বাতিল</string>
+    <string name="doc_void">বাতিল</string>
+    <string name="void_banner">এই বিক্রিটি বাতিল করা হয়েছে</string>
+    <string name="void_banner_explain">এটি বিক্রি, লাভ বা বাকির হিসাবে ধরা হয় না।</string>
+    <string name="void_button">এই বিক্রি বাতিল করুন</string>
+    <string name="void_title">%1$s বাতিল করবেন?</string>
+    <string name="void_explain">এতে পুরো বিলটি বাতিল হবে, যেন বিক্রিটা হয়ইনি। পণ্য স্টকে ফিরবে, আর বিক্রি, লাভ ও বাকির হিসাব থেকে এটি বাদ যাবে। বিলটি \"বাতিল\" চিহ্ন দিয়ে বিক্রির তালিকায় থাকবে। এটি আর ফেরানো যাবে না।</string>
+    <string name="void_give_back">ক্রেতাকে %1$s ফেরত দিন।</string>
+    <string name="void_nothing_to_give">এই বিলের জন্য কোনো টাকা নেওয়া হয়নি, তাই ফেরত দেওয়ার কিছু নেই।</string>
+    <string name="void_sourced_note">এই বিলের জন্য অন্য দোকান থেকে আনা পণ্য টাকা &gt; ধার-এ থাকবে, যতক্ষণ না সেখানে মিটিয়ে দেন বা মুছে ফেলেন।</string>
+    <string name="void_outlet_note">এই বিলের দিনটি যদি আগেই প্রধান দোকানে পাঠিয়ে থাকেন, দিনটি আবার পাঠান, যাতে প্রধান দোকানেও বিলটি বাদ যায়।</string>
+    <string name="void_reason">কারণ (লিখতেই হবে)</string>
+    <string name="void_confirm">বিক্রি বাতিল করুন</string>
+    <string name="void_done">বিক্রি বাতিল হয়েছে</string>
+    <string name="void_cant_title">এই বিলটি বাতিল করা যাবে না</string>
+    <string name="void_already">এই বিলটি আগেই বাতিল করা হয়েছে।</string>
+    <string name="void_has_returns">এর কিছু পণ্য আগেই ফেরত এসেছে। বাকিটার জন্য ফেরত / রিফান্ড / বদল ব্যবহার করুন।</string>
+    <string name="void_has_exchange">এর কিছুটা দাম ক্রেতার ফেরত আনা পণ্য দিয়ে দেওয়া হয়েছে, বাতিল করলে সেই টাকা হারিয়ে যাবে। এর বদলে ফেরত / রিফান্ড / বদল ব্যবহার করুন।</string>
+    <string name="void_not_found">এই বিলটি আর এই ফোনে নেই।</string>
+    <string name="reason_void">বাতিল</string>
+    <string name="note_void_of">%1$s বাতিল</string>
 </resources>
 

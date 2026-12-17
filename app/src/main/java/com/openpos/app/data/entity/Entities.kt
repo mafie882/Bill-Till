@@ -95,7 +95,13 @@ data class Sale(
      */
     val exchangeCredit: Double? = null,
     /** The bill those goods were returned from. */
-    val exchangeForInvoice: String? = null
+    val exchangeForInvoice: String? = null,
+    /** When a voided bill was voided (see PosRepository.voidSale); null while [isVoided] is false. */
+    val voidedAt: Long? = null,
+    /** Why it was voided, as typed. Shown in the app, never on the customer's bill. */
+    val voidReason: String? = null,
+    /** Who voided it; null when the PIN lock was off. */
+    val voidedBy: String? = null
 )
 
 @Entity(

@@ -156,7 +156,7 @@ class ShopFigures(
         /** This phone's own shop for [from]..[to], from its database. */
         suspend fun forThisShop(repository: PosRepository, from: Long, to: Long): ShopFigures {
             val sales = repository.salesBetween(from, to)
-            val allDue = repository.allDuePayments()
+            val allDue = repository.countedDuePayments()
             val paidLaterBySale = allDue.groupBy { it.saleId }.mapValues { (_, list) -> list.sumOf { it.amount } }
             val shopSales = sales.map {
                 ShopSale(it, repository.getSaleItems(it.id), (paidLaterBySale[it.id] ?: 0.0) + (it.exchangeCredit ?: 0.0))

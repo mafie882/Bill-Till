@@ -256,8 +256,13 @@ interface DuePaymentDao {
     @Query("SELECT * FROM due_payments WHERE saleId = :saleId ORDER BY createdAt ASC, id ASC")
     suspend fun getForSale(saleId: Long): List<DuePayment>
 
-    @Query("SELECT * FROM due_payments ORDER BY createdAt DESC, id DESC")
-    fun observeAll(): Flow<List<DuePayment>>
+    /** Newest first, without the payments on voided bills. */
+    @Query("SELECT * FROM due_payments WHERE saleId NOT IN (SELECT id FROM sales WHERE isVoided = 1) ORDER BY createdAt DESC, id DESC")
+    fun observeCounted(): Flow<List<DuePayment>>
+
+    /** The payments that count as money received: not those on a voided bill. */
+    @Query("SELECT * FROM due_payments WHERE saleId NOT IN (SELECT id FROM sales WHERE isVoided = 1)")
+    suspend fun getCounted(): List<DuePayment>
 
     @Query("SELECT * FROM due_payments WHERE createdAt BETWEEN :from AND :to ORDER BY createdAt DESC")
     suspend fun getBetween(from: Long, to: Long): List<DuePayment>

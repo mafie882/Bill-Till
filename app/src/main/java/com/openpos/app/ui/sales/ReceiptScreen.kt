@@ -70,6 +70,7 @@ fun ReceiptScreen(
     var showPrintMethodDialog by remember { mutableStateOf(false) }
     var showPrinterPicker by remember { mutableStateOf(false) }
     var showShareDialog by remember { mutableStateOf(false) }
+    var showVoidDialog by remember { mutableStateOf(false) }
     var refreshTrigger by remember { mutableStateOf(0) }
 
     LaunchedEffect(saleId, refreshTrigger) {
@@ -90,6 +91,22 @@ fun ReceiptScreen(
                 onReceived = { payment ->
                     showReceivePayment = false
                     moneyReceipt = MoneyReceipts.duePayment(s, payment) to str(R.string.payment_saved)
+                    refreshTrigger++
+                }
+            )
+        }
+    }
+
+    if (showVoidDialog) {
+        sale?.let { s ->
+            VoidSaleDialog(
+                sale = s,
+                items = items,
+                vm = vm,
+                voidedBy = cartViewModel?.loggedInStaffName,
+                onDismiss = { showVoidDialog = false },
+                onVoided = {
+                    showVoidDialog = false
                     refreshTrigger++
                 }
             )
@@ -199,7 +216,7 @@ fun ReceiptScreen(
                     val somethingLeft = items.any {
                         it.quantity - (returnedQty[it.id] ?: 0.0) > ReturnMath.QTY_EPSILON
                     }
-                    if (canProcessRefunds && somethingLeft) {
+                    if (canProcessRefunds && somethingLeft && sale?.isVoided != true) {
                         FilledTonalButton(onClick = onReturn, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Default.Undo, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
@@ -258,6 +275,10 @@ fun ReceiptScreen(
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides scaledDensity) {
         LazyColumn(Modifier.padding(padding).padding(16.dp)) {
             item {
+                if (s.isVoided) {
+                    VoidedBanner(s)
+                    Spacer(Modifier.height(12.dp))
+                }
                 if (!logoPath.isNullOrBlank()) {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                         LocalProductImage(logoPath, modifier = Modifier.size(72.dp))
@@ -355,7 +376,15 @@ fun ReceiptScreen(
                     Text(str(R.string.returns_heading), style = MaterialTheme.typography.labelLarge)
                     returns.forEach { (refund, lines) -> ReturnRow(refund, lines) }
                 }
-                if (!s.isPaid) {
+                if (s.isVoided) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        str(R.string.void_word),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else if (!s.isPaid) {
                     Spacer(Modifier.height(4.dp))
                     Text(
                         str(R.string.due_line_view, Money.format(s.dueAmount)),
@@ -391,6 +420,15 @@ fun ReceiptScreen(
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
+                val canVoid = cartViewModel?.can(com.openpos.app.data.Permission.VOID_SALES) ?: true
+                if (canVoid && !s.isVoided) {
+                    Spacer(Modifier.height(24.dp))
+                    OutlinedButton(
+                        onClick = { showVoidDialog = true },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(str(R.string.void_button)) }
+                }
             }
         }
         }
@@ -494,6 +532,7 @@ private fun buildReceiptText(
         if (addressBeforePhone) { addressLine(); phoneLine() } else { phoneLine(); addressLine() }
         sb.appendLine()
     }
+    if (sale.isVoided) sb.appendLine("*** ${docStr(R.string.doc_void)} ***")
     sb.appendLine(sale.invoiceNo)
     sb.appendLine(DateFmt.billFull(sale.createdAt))
     val customerLine = { if (showCustomerName && !sale.customerName.isNullOrBlank()) sb.appendLine(docStr(R.string.mr_customer_line, sale.customerName)) }
@@ -540,7 +579,9 @@ private fun buildReceiptText(
     if (sale.dueClearedByReturns() > 0) {
         sb.appendLine("${docStr(R.string.due_cleared_return)}: -${Money.format(sale.dueClearedByReturns())}")
     }
-    if (!sale.isPaid) {
+    if (sale.isVoided) {
+        sb.appendLine(docStr(R.string.doc_void))
+    } else if (!sale.isPaid) {
         sb.appendLine(docStr(R.string.due_line_view, Money.format(sale.dueAmount)))
     } else {
         sb.appendLine(sale.settledLabel(onBill = true))
@@ -634,7 +675,9 @@ private fun buildReceiptHtml(
             "<tr><td class=\"label\"><strong>${docStr(R.string.total_paid)}</strong></td><td class=\"num\"><strong>${Money.format(sale.amountPaid)}</strong></td></tr>"
     }
 
-    val statusBanner = if (sale.isPaid) {
+    val statusBanner = if (sale.isVoided) {
+        "<div class=\"status due\">${docStr(R.string.doc_void)}</div>"
+    } else if (sale.isPaid) {
         "<div class=\"status paid\">${sale.settledLabel(onBill = true)}</div>"
     } else {
         "<div class=\"status due\">${docStr(R.string.due_line_view, Money.format(sale.dueAmount))}</div>"
@@ -671,9 +714,11 @@ private fun buildReceiptHtml(
           .bill-note { margin-top: 16px; font-size: 13px; white-space: pre-wrap; }
           .footer { text-align: center; margin-top: 32px; color: #555; font-size: 13px; }
           .logo { display: block; max-width: 120px; max-height: 120px; margin: 0 auto 8px auto; }
+          .void { border: 3px solid #c62828; color: #c62828; text-align: center; padding: 8px; margin-bottom: 16px; font-size: 22px; font-weight: bold; }
         </style>
         </head>
         <body>
+          ${if (sale.isVoided) "<div class=\"void\">${docStr(R.string.doc_void)}</div>" else ""}
           <div class="header">
             ${if (logoDataUri != null) "<img class=\"logo\" src=\"$logoDataUri\" />" else ""}
             ${if (businessName.isNotBlank()) "<h1>${escapeHtml(businessName)}</h1>" else ""}

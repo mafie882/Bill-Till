@@ -31,7 +31,7 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_10_11`; the version is currently 11). A new
+  `Migration` (see `MIGRATION_11_12`; the version is currently 12). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   Destructive fallback is limited to versions 1–4
@@ -119,8 +119,14 @@ on it.
   the outlets (needs a permanent product id, so a schema change).
 - The default currency symbol is ৳ (`SettingsPrefs`). The owner's shop is in
   Bangladesh, and the bank quick-pick chips are local banks plus bKash/Nagad.
-- Not in the UI, so don't claim them: void sale (`isVoided` is read but nothing
-  sets it) and per-line discounts (the data model has the field, no screen sets it).
+- Not in the UI, so don't claim them: per-line discounts (the data model has
+  the field, no screen sets it).
+- Void sale (`PosRepository.voidSale`, the button under a bill, `VOID_SALES`
+  permission) keeps the bill, its lines and its due payments and sets
+  `isVoided`. Anything that sums money must skip voided bills AND their due
+  payments (`SaleDao.getBetween`, `DuePaymentDao.getCounted`). A bill with
+  returns, or with `exchangeCredit`, can't be voided, and a voided bill takes
+  no returns or payments. The reason is internal and never printed.
 - A payment against a due bill goes through `PosRepository.receiveDuePayment`,
   which updates the sale AND writes a `DuePayment` row (receipt number,
   method, staff). Don't change `Sale.amountPaid` / `dueAmount` any other way,

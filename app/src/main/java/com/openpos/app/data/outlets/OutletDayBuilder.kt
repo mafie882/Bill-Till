@@ -27,7 +27,7 @@ object OutletDayBuilder {
             val customerById = customers.associateBy { it.id }
             val allSales = db.saleDao().getAll()
             val saleById = allSales.associateBy { it.id }
-            val allDuePayments = db.duePaymentDao().getAll()
+            val allDuePayments = db.duePaymentDao().getCounted()
             val paidLaterBySale = allDuePayments.groupBy { it.saleId }
                 .mapValues { (_, list) -> list.sumOf { it.amount } }
 

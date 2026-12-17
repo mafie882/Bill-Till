@@ -193,6 +193,11 @@ class ReceiptRenderer(private val data: BillData) {
             if (canvas != null) rule(canvas, 0f, width, y + 5, 2f, ink(e), true)
             y += 10
         }
+        // Part of the table, like the note below, so every saved design prints it.
+        if (data.voided) {
+            y += line(canvas, docStr(R.string.doc_void), heading, BillAlign.CENTER, width, y)
+            separator()
+        }
         text(docStr(R.string.doc_item) + "||" + docStr(R.string.doc_amount), heading)
         separator()
         data.items.forEach { item ->
