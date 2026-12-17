@@ -604,6 +604,9 @@ class PosRepository(private val db: AppDatabase) {
         val sale = quote.sale
         val now = System.currentTimeMillis()
         val paidBack = split.cashBack > 0.0
+        val itemsById = quote.items.associateBy { it.id }
+        val costBack = quote.lines.filter { it.restock }
+            .sumOf { it.quantity * itemsById.getValue(it.saleItemId).unitCost }
         val refundId = db.refundDao().insert(
             Refund(
                 saleId = sale.id,
@@ -617,11 +620,11 @@ class PosRepository(private val db: AppDatabase) {
                 paymentMethod = if (paidBack) refundMethod else null,
                 bankName = if (paidBack) bankName?.trim()?.ifBlank { null } else null,
                 staffName = staffName,
-                chargesBackToDate = quote.chargesBackToDate
+                chargesBackToDate = quote.chargesBackToDate,
+                costBack = ReturnMath.round2(costBack)
             )
         )
 
-        val itemsById = quote.items.associateBy { it.id }
         for (line in quote.lines) {
             val item = itemsById.getValue(line.saleItemId)
             db.refundItemDao().insert(
@@ -788,6 +791,8 @@ class PosRepository(private val db: AppDatabase) {
         if (sales != null && saleItems != null && borrowedItems == null) {
             sql.execSQL(AppDatabase.BORROWED_FROM_BILLS_SQL)
         }
+        // Returns from a backup made before they recorded their cost.
+        if (refunds != null) sql.execSQL(AppDatabase.costBackSql(fromStockHistory = stockMovements != null))
         Unit
     }
 

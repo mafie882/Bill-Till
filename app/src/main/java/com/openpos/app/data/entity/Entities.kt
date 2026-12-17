@@ -280,7 +280,15 @@ data class Refund(
      * The bill's extra charges handed back so far, this return included, so a
      * later one can't give them again. Null on a return made before v10.
      */
-    val chargesBackToDate: Double? = null
+    val chargesBackToDate: Double? = null,
+    /**
+     * What the goods put back into stock had cost the shop. Reports take
+     * [amount] off sales and this off the cost of goods. Every return on this
+     * phone has it (older ones are filled in, see AppDatabase.costBackSql); it
+     * is null only in a day file from an outlet running a version before v11,
+     * and such a return is not deducted.
+     */
+    val costBack: Double? = null
 )
 
 @Entity(

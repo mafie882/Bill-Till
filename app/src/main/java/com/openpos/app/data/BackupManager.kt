@@ -556,12 +556,13 @@ class BackupManager(private val repository: PosRepository) {
 
     companion object {
         /**
+         * 9 = returns record the cost of what was put back into stock.
          * 8 = returns record the extra charges given back.
          * 7 = adds money in and borrowed items. 6 = adds due payments (and
          * held orders' customerId). 5 = zip with photos and settings. 4 and below = the older bare .json files.
          * Any of them restores: a field a file lacks arrives as null.
          */
-        const val FORMAT_VERSION = 8
+        const val FORMAT_VERSION = 9
         private const val JSON_ENTRY = "openpos-backup.json"
 
         /** Only these paths are ever written from a zip, so a crafted file can't touch anything else. */

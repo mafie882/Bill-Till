@@ -31,7 +31,7 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_9_10`; the version is currently 10). A new
+  `Migration` (see `MIGRATION_10_11`; the version is currently 11). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   Destructive fallback is limited to versions 1–4
@@ -41,10 +41,9 @@ on it.
   install an older APK over a newer one. Don't hard-code it or lower the 100.
   Run numbers start again if `build.yml` is renamed or recreated: then raise
   the 100 past the last code that shipped.
-- The unmerged `void-sale` branch claims version 7 (with void columns on
-  `sales`). Before merging it, move its migration to `MIGRATION_10_11` and
-  version 11. Two different schemas must never ship under one version: a
-  phone on one would fail Room's schema check on the other.
+- Two different schemas must never ship under one version: a phone on one
+  would fail Room's schema check on the other. The old `void-sale` branch
+  claims version 7 with a different schema: never merge it.
 - New columns must be nullable or have a default, and stay nullable in the
   entity: `BackupManager` serialises entities straight through Gson, which
   ignores Kotlin defaults when it restores an older backup. The four older
@@ -72,7 +71,7 @@ on it.
   `outlet_days/…`, only paths matching `OutletStore.ENTRY` are ever written).
   `OLD_FORMAT_PARTS` must keep excluding that part, or restoring an old
   `.json` backup would wipe them. If outlet data ever moves into Room, it
-  needs the next free schema version (see the `void-sale` note above).
+  needs the next free schema version.
 - The PIN lock must never be on without an active admin: only an admin PIN
   opens Settings, the only place to turn the lock off, and the way out would
   be a reinstall that wipes the data. `lastAdminProblem` (Permissions.kt),
@@ -108,14 +107,13 @@ on it.
   `StaffUser.permissions`, so a new one needs no migration. Check them
   with `cartViewModel.can(...)` or the `RequiresPermission` route wrapper;
   both follow the live lock state. A cashier with no permissions can only
-  sell. Which permission each area needs was chosen by Claude, not the
-  owner. Change it if the owner asks.
+  sell. The owner confirmed which areas need a permission (17 Dec).
 - Shops (`ShopIdentity`, Settings → Shops): *Single shop* is the default and
   changes nothing (invoices stay `INV-…`). A main shop or outlet has a 2–6
   character code that prefixes its invoices (`PosRepository.invoicePrefix`).
-  The outlet's day file (`OutletDayBuilder`) and the Outlets screen use
-  Reports' formulas (`ShopFigures`): refunds are shown but not deducted, and
-  money at the till is cash net of change minus what was paid later. A restore
+  Reports and the Outlets screen both take sales and profit from
+  `ShopFigures`, so they can't disagree. Money at the till is cash net of
+  change minus what was paid later. A restore
   keeps this phone's shop identity, like the recovery code. Planned, not built:
   the main shop sending products, prices, customers, staff and stock back to
   the outlets (needs a permanent product id, so a schema change).
@@ -138,9 +136,12 @@ on it.
   checkout, where `completeExchange` saves the return and the new bill in one
   transaction. The new bill's `exchangeCredit` is part of its `amountPaid`
   but is NOT money at the till: take it off wherever takings are counted.
-  Reports and Outlets still don't deduct returns from Sales or profit, so an
-  exchange counts both the old and the new items. Refunds made before v8 have
-  no `cashBack` and show as "Method not recorded".
+  Reports and Outlets take `Refund.amount` off sales on the day of the return
+  and `Refund.costBack` (cost of the lines put back into stock) off the cost
+  of goods. `costBack` is null only in day files from outlets older than v11,
+  and those returns aren't deducted; a restore fills it in
+  (`AppDatabase.costBackSql`). Refunds made before v8 have no `cashBack` and
+  show as "Method not recorded".
   Extra charges are given back once in total: each refund saves the running
   figure in `chargesBackToDate`, counted as what its credit goes beyond the
   price of the goods.
@@ -153,7 +154,7 @@ on it.
   `ADJUST_STOCK`. Saving without touching the count leaves it as it is.
 - Reports' summary card: a bill's total already has the order discount taken
   off, so the discount is shown on the way down to "Sales", never subtracted
-  again after it (gross profit is Sales minus cost). Report exports build
+  again after it (gross profit is Sales minus returns minus cost). Report exports build
   `ReportCell`s: an amount carries its number, so Excel gets real numbers
   (shown as 1,234.50, no currency symbol) and Word keeps the formatted text.
   While the "save as" screen is open the finished file waits in the app's cache
@@ -171,8 +172,8 @@ on it.
   (Money / Items from outside), Advance, Expenses and Money in. The owner asked
   for this layout; Settings no longer has a Money section.
 - Money in (`MoneyIn`) is money received without a bill or sale. Reports show
-  it on its own line and leave sales and profit alone (Claude's choice, not yet
-  confirmed by the owner). Outlet day files don't carry it.
+  it on its own line and leave sales and profit alone (confirmed by the owner,
+  17 Dec). Outlet day files don't carry it.
 - A sold line with a "sourced from" shop makes a `BorrowedItem`, linked by
   invoice number only. The `MONEY_IN` and `BORROWED_ITEMS` backup parts stay
   out of `OLD_FORMAT_PARTS`; restoring sales from a file without borrowed items

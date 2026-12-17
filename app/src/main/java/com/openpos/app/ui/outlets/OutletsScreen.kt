@@ -215,6 +215,10 @@ private fun ShopCard(
             Spacer(Modifier.height(4.dp))
             FigureRow(str(R.string.bills), figures.saleCount.toString())
             FigureRow(str(R.string.sales), Money.format(figures.totalSales))
+            if (figures.returns > 0.0049) {
+                FigureRow(str(R.string.returns_deducted), Money.format(-figures.returns))
+                FigureRow(str(R.string.net_sales), Money.format(figures.netSales))
+            }
             FigureRow(str(R.string.cost_of_goods), Money.format(figures.cost))
             FigureRow(str(R.string.gross_profit), Money.format(figures.grossProfit))
             FigureRow(str(R.string.expenses), Money.format(figures.expenses))
@@ -222,6 +226,14 @@ private fun ShopCard(
             Spacer(Modifier.height(4.dp))
             FigureRow(str(R.string.discounts_given), Money.format(figures.discounts))
             FigureRow(str(R.string.refunds_given), Money.format(figures.refunds))
+            val notDeducted = figures.refunds - figures.returns
+            if (notDeducted > 0.0049) {
+                Text(
+                    str(R.string.refunds_not_deducted, Money.format(notDeducted)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             FigureRow(str(R.string.due_payments_received), Money.format(figures.dueCollected))
             FigureRow(
                 str(R.string.customers_owe_now),

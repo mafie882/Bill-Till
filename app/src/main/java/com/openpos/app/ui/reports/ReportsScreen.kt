@@ -352,6 +352,12 @@ private fun SummaryCard(summary: ReportSummary) {
                 HorizontalDivider(Modifier.padding(vertical = 6.dp))
             }
             StatRow(str(R.string.sales), summary.totalSales, bold = summary.totalDiscounts > 0.0049)
+            val hasReturns = summary.totalReturns > 0.0049
+            if (hasReturns) {
+                StatRow(str(R.string.returns_deducted), -summary.totalReturns)
+                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                StatRow(str(R.string.net_sales), summary.totalSales - summary.totalReturns, bold = true)
+            }
             StatRow(str(R.string.cost_of_goods_sold), -summary.totalCostOfGoods)
             HorizontalDivider(Modifier.padding(vertical = 6.dp))
             StatRow(str(R.string.gross), summary.grossProfit, bold = true)
@@ -360,6 +366,14 @@ private fun SummaryCard(summary: ReportSummary) {
             StatRow(str(R.string.net_total), summary.netProfit, bold = true, highlight = true)
             Spacer(Modifier.height(8.dp))
             Text(str(R.string.sales_in_period, summary.saleCount), style = MaterialTheme.typography.bodySmall)
+            if (hasReturns) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    str(R.string.returns_explain),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
