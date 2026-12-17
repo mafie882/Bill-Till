@@ -27,6 +27,9 @@ const val STOCK_REASON_ADJUSTMENT = "Adjustment"
 /** [StockMovement.note] for a count changed on the product's edit screen. */
 const val STOCK_NOTE_PRODUCT_EDIT = "Product edit"
 
+/** A new permanent product id (see Product.uid): 32 hex characters, same shape as the migration's. */
+fun newProductUid(): String = java.util.UUID.randomUUID().toString().replace("-", "")
+
 /** A trailing "(copy)" / "(copy 3)" on a name, stripped so copying a copy doesn't pile up suffixes. */
 private val COPY_SUFFIX = Regex("""\s*\(copy(?: \d+)?\)\s*$""", RegexOption.IGNORE_CASE)
 
@@ -71,10 +74,11 @@ class PosRepository(private val db: AppDatabase) {
      */
     suspend fun saveProduct(product: Product, newStock: Double?): Long = db.withTransaction {
         if (product.id == 0L) {
-            db.productDao().insert(product.copy(stockQty = newStock ?: 0.0))
+            db.productDao().insert(product.copy(stockQty = newStock ?: 0.0, uid = product.uid ?: newProductUid()))
         } else {
             val current = db.productDao().getById(product.id) ?: return@withTransaction product.id
-            db.productDao().update(product.copy(stockQty = current.stockQty))
+            // The edit screen doesn't know the permanent id: keep the saved one.
+            db.productDao().update(product.copy(stockQty = current.stockQty, uid = current.uid ?: newProductUid()))
             if (newStock != null) adjustStock(product, newStock, STOCK_NOTE_PRODUCT_EDIT)
             product.id
         }
@@ -116,7 +120,9 @@ class PosRepository(private val db: AppDatabase) {
                         sku = null,
                         barcode = null,
                         stockQty = if (copyStock) source.stockQty else 0.0,
-                        imageUri = copyImage(source.imageUri)
+                        imageUri = copyImage(source.imageUri),
+                        // A copy is a different product: it must not share the id.
+                        uid = newProductUid()
                     )
                 )
             }
@@ -820,6 +826,8 @@ class PosRepository(private val db: AppDatabase) {
         // products.categoryId / saleItems.saleId foreign keys still line up.
         categories?.let { db.categoryDao().insertAll(it) }
         products?.let { db.productDao().insertAll(it) }
+        // Products from a backup made before they had a permanent id.
+        if (products != null) sql.execSQL(AppDatabase.FILL_PRODUCT_UIDS_SQL)
         stockMovements?.let { db.stockMovementDao().insertAll(it) }
         sales?.let { db.saleDao().insertAll(it) }
         saleItems?.let { db.saleItemDao().insertAll(it) }

@@ -219,6 +219,7 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
                     color = if (sendFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
             }
+            CatalogReceiveSection()
         }
         ShopMode.MAIN -> {
             Spacer(Modifier.height(8.dp))
@@ -226,6 +227,7 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
                 str(R.string.main_shop_note),
                 style = MaterialTheme.typography.bodySmall
             )
+            CatalogSendSection()
         }
         ShopMode.SINGLE -> Unit
     }

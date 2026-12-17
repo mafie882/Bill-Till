@@ -10,7 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.data.ShopIdentity
+import com.openpos.app.data.ShopMode
+import com.openpos.app.data.outlets.StockSync
 import com.openpos.app.data.outlets.OutletDays
 import com.openpos.app.data.outlets.OutletDue
 import com.openpos.app.data.outlets.OutletStockLine
@@ -78,11 +81,16 @@ class OutletsViewModel(
         load()
     }
 
-    fun importFiles(uris: List<Uri>) {
+    /**
+     * Stores the day files, then (on the main shop, once stock is shared) adds
+     * what they say to the stock counts. [canAdjustStock] follows the signed-in
+     * account: changing counts needs the same permission as correcting one.
+     */
+    fun importFiles(uris: List<Uri>, canAdjustStock: Boolean) {
         viewModelScope.launch {
             importing = true
             val ownCode = ShopIdentity.code(appContext)
-            importLines = withContext(Dispatchers.IO) {
+            val lines = withContext(Dispatchers.IO) {
                 uris.map { uri ->
                     val label = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: str(R.string.a_file)
                     try {
@@ -97,8 +105,26 @@ class OutletsViewModel(
                     }
                 }
             }
+            importLines = lines + stockLines(canAdjustStock)
             importing = false
             load()
+        }
+    }
+
+    /** The extra line about the shared stock after an import, if stock is shared with the outlets. */
+    private suspend fun stockLines(canAdjustStock: Boolean): List<String> {
+        if (ShopIdentity.mode(appContext) != ShopMode.MAIN) return emptyList()
+        val from = SettingsPrefs.stockShareFrom(appContext) ?: return emptyList()
+        if (!canAdjustStock) return listOf(str(R.string.stock_not_applied))
+        return try {
+            val result = StockSync.applyStored(appContext, repository, from)
+            if (result.changed == 0 && result.unlinked == 0) {
+                emptyList()
+            } else {
+                listOf(str(R.string.stock_applied, result.changed, result.unlinked))
+            }
+        } catch (e: Exception) {
+            listOf(str(R.string.stock_apply_failed, e.message ?: e.javaClass.simpleName))
         }
     }
 

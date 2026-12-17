@@ -223,6 +223,33 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
 - Importing the same day again replaces it, and an older file never replaces a
   newer one, so nothing is counted twice. The outlets' files are kept apart
   from the main shop's own sales and stock, and are part of its backup
+- **Send catalog to outlets** (Settings → Shops, on the main shop, admin only)
+  — one file with whatever you tick: *products and prices*, *stock counts*,
+  *customers*, *staff accounts*. Send it to every outlet by hand. Products are
+  recognised by a permanent id every product now has (so a renamed product is
+  still the same one), then by barcode, SKU and name; a product that only
+  matches by name is flagged. Nothing is ever deleted on an outlet, photos
+  aren't sent, and an outlet keeps its own barcode when the catalog's is
+  already used by another product there. Customers are added or have blanks
+  filled (matched by phone number); staff are added or updated by name, the
+  outlet's own staff stay, and an account is skipped if its PIN is taken or if
+  it would leave the PIN lock on with no admin. **Staff PINs travel in the file
+  as plain numbers**, so send that part only to people you trust
+- **Receive catalog from the main shop** (Settings → Shops, on an outlet) —
+  shows exactly what the file would change, and only changes anything after
+  you confirm, all in one go or not at all. A catalog older than the last one
+  taken is refused
+- **One shared stock count** (when the catalog is sent with *stock counts*): the
+  main shop's count is the real one. Each outlet day file also says what that
+  day's sales, returns, restocks and corrections did to every product, and
+  importing it (Outlets screen) adds that to the main shop's count, once —
+  importing a re-sent file adds only the difference. The catalog carries the
+  main shop's count and which day files it has already counted, so an outlet
+  shows the main count less what it has done since and the main shop hasn't
+  been told. This only works if each outlet sends its day file every evening
+  and the main shop imports it, and counts are only as current as the last file
+  swap. Importing the files needs the *adjust stock* permission to change counts
+  (and the stock history shows "From outlet" / "Catalog" entries)
 - Restoring a backup never changes which shop a phone is
 
 ### Languages (English / বাংলা)
@@ -282,9 +309,10 @@ This is not a byte-for-byte clone of every Nexchar feature. These aren't
 built:
 
 - Live sync between shops, cloud sync, online ordering, or email / SMS (on
-  purpose — the app has no internet access). Outlets send files to the main
-  shop by hand; the main shop doesn't yet send products, prices, customers or
-  stock back to the outlets
+  purpose — the app has no internet access). Shops swap files by hand: the
+  outlets' day files go to the main shop and its catalog comes back. Stock is
+  shared only as often as you swap files, so two shops can briefly sell the
+  last item. Product photos aren't sent in a catalog
 - Money received without a bill is not in an outlet's day file or on the
   Outlets screen
 - Per-line discounts in the cart (discounts are at order level)
@@ -343,8 +371,10 @@ app/src/main/java/com/openpos/app/
     BackupManager.kt Backup .zip export/import (tables, settings, photos)
     BackupHistory.kt This phone's log of backup exports and imports
     ShopIdentity.kt  Which shop this phone is (single, main, outlet) + code
-    outlets/         End-of-day files between shops: file format, builder,
-                     store (main shop) and per-shop figures
+    outlets/         Files between shops: the day file (format, builder,
+                     store, per-shop figures) and the main shop's catalog
+                     (CatalogFile, CatalogSync, and CatalogLogic: the pure
+                     matching / stock / merge rules, unit-tested)
     SettingsPrefs.kt Local preferences (currency, bill design, theme, ...)
     Permissions.kt   Cashier permissions
     HeldOrderCodec.kt, ChargeCodec.kt   Small JSON codecs for held orders,
@@ -366,7 +396,7 @@ app/src/main/java/com/openpos/app/
     reports/         Charts, profit/loss and export
     staff/           PIN lock + staff accounts
     outlets/         Main shop's Outlets screen (import day files, all shops)
-    settings/        Business details, theme, backup/restore
+    settings/        Business details, theme, backup/restore, shops + catalog
     navigation/      Bottom nav + NavHost wiring
     common/          Shared pieces (search bar, permission gate, images)
     theme/           Material 3 theme

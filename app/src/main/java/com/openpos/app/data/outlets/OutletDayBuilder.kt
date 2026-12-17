@@ -21,6 +21,10 @@ object OutletDayBuilder {
         val from = OutletDays.startOf(day) ?: throw IllegalArgumentException("Not a valid day: $day")
         val to = OutletDays.endOf(day) ?: throw IllegalArgumentException("Not a valid day: $day")
         val db = repository.rawDb()
+        // Taken before anything is read: a stock movement made up to this
+        // moment is in the file, and the main shop counts exactly those as
+        // covered (SharedStock.pendingByProduct).
+        val madeAt = System.currentTimeMillis()
 
         return db.withTransaction {
             val customers = db.customerDao().getAll()
@@ -70,10 +74,12 @@ object OutletDayBuilder {
                         dueAmount = sale.dueAmount
                     )
                 }
-            val stock = db.productDao().getAll()
+            val products = db.productDao().getAll()
+            val stock = products
                 .filter { it.isActive && it.trackStock }
                 .map {
                     OutletStockLine(
+                        uid = it.uid,
                         name = it.name,
                         sku = it.sku,
                         barcode = it.barcode,
@@ -83,13 +89,29 @@ object OutletDayBuilder {
                     )
                 }
 
+            val productById = products.associateBy { it.id }
+            val dayMoves = db.stockMovementDao().getAll()
+                .filter { it.createdAt in from..to && SharedStock.counts(it.reason) }
+            val movements = SharedStock.netByProduct(
+                dayMoves.map { SharedStock.Move(it.productId, it.createdAt, it.changeQty, it.reason) }
+            ).map { (productId, net) ->
+                val product = productById[productId]
+                OutletMovement(
+                    uid = product?.uid,
+                    name = product?.name ?: dayMoves.firstOrNull { it.productId == productId }?.productName,
+                    sku = product?.sku,
+                    barcode = product?.barcode,
+                    net = net
+                )
+            }
+
             OutletDayFile(
                 kind = OutletDays.KIND,
                 formatVersion = OutletDays.FORMAT_VERSION,
                 shopCode = ShopIdentity.code(context),
                 shopName = ShopIdentity.displayName(context),
                 day = day,
-                exportedAt = System.currentTimeMillis(),
+                exportedAt = madeAt,
                 currency = Money.symbol,
                 sales = sales,
                 refunds = refunds,
@@ -99,7 +121,8 @@ object OutletDayBuilder {
                     .filter { it.createdAt in from..to }
                     .map { OutletCustomerLine(name = it.name, phone = it.phone) },
                 dues = owed,
-                stock = stock
+                stock = stock,
+                movements = movements
             )
         }
     }
