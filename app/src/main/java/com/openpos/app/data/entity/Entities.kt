@@ -47,7 +47,15 @@ data class Product(
     /** Path to a copy of the photo in this app's own internal storage — never a remote URL. */
     val imageUri: String? = null,
     /** Unit of measurement this product is sold in — "pcs", "kg", "l", a custom label, etc. */
-    val unit: String = "pcs"
+    val unit: String = "pcs",
+    /**
+     * A permanent id that never changes and is the same on every phone the
+     * product was sent to (see CatalogFile), so a price or stock change can
+     * find "the same product" in another shop even after it is renamed.
+     * Filled in by the migration and by every new product; null only in the
+     * instant before saving, and in a backup older than version 13.
+     */
+    val uid: String? = null
 )
 
 @Entity(

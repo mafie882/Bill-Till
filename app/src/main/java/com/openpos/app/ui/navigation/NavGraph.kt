@@ -262,7 +262,10 @@ fun OpenPosNavGraph() {
             composable(Screen.Outlets.route) {
                 // Every shop's takings and profit: the same permission as Reports.
                 RequiresPermission(cartViewModel, Permission.VIEW_REPORTS) {
-                    OutletsScreen(onBack = { navController.popBackStack() })
+                    OutletsScreen(
+                        onBack = { navController.popBackStack() },
+                        canAdjustStock = cartViewModel.can(Permission.ADJUST_STOCK)
+                    )
                 }
             }
             composable(Screen.Quotations.route) {

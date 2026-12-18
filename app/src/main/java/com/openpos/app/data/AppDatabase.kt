@@ -30,7 +30,7 @@ import com.openpos.app.data.entity.*
         MoneyIn::class,
         BorrowedItem::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -92,6 +92,15 @@ abstract class AppDatabase : RoomDatabase() {
                 "JOIN sale_items si ON si.id = ri.saleItemId " +
                 "WHERE ri.refundId = refunds.id $putBack), 0) WHERE costBack IS NULL"
         }
+
+        /**
+         * Gives every product that has no [Product.uid] a random 32-character
+         * one. randomblob() is evaluated for each row, so no two are alike.
+         * Used when upgrading to v13 and after restoring products from a
+         * backup made before it.
+         */
+        const val FILL_PRODUCT_UIDS_SQL =
+            "UPDATE products SET uid = lower(hex(randomblob(16))) WHERE uid IS NULL OR uid = ''"
 
         /**
          * v5 -> v6: quotations remember which saved customer they were made
@@ -230,6 +239,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * v12 -> v13: every product gets a permanent id (see Product.uid),
+         * so the main shop and the outlets can tell they mean the same
+         * product. One nullable column, nothing else is touched.
+         */
+        private val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE products ADD COLUMN uid TEXT")
+                db.execSQL(FILL_PRODUCT_UIDS_SQL)
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -243,7 +264,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // older APK installed over a newer one) stops the app
                     // instead of being wiped: installing the newer APK again
                     // brings everything back.
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
                     .fallbackToDestructiveMigrationFrom(1, 2, 3, 4)
                     .build().also { INSTANCE = it }
             }

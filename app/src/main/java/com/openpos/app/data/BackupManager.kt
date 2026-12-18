@@ -366,7 +366,13 @@ class BackupManager(private val repository: PosRepository) {
         val recoveryBefore = SettingsPrefs.recoveryCodeHash(context)
         val shopBefore = ShopIdentity.mode(context) to
             Pair(ShopIdentity.code(context), ShopIdentity.name(context))
+        val syncBefore = SettingsPrefs.stockShareFrom(context) to SettingsPrefs.catalogImportedAt(context)
         SettingsPrefs.replaceAll(context, decodeSettings(data.settings.orEmpty()))
+        // Where this phone is in the main shop <-> outlet stock sharing belongs
+        // to the phone too: a restored older value would make the main shop
+        // stop applying outlet files, or an outlet take an old catalog again.
+        if (syncBefore.first != null) SettingsPrefs.setStockShareFrom(context, syncBefore.first)
+        if (syncBefore.second > 0L) SettingsPrefs.setCatalogImportedAt(context, syncBefore.second)
         // Which shop this phone is belongs to the phone, like the recovery
         // code: restoring another shop's backup must not turn an outlet into
         // the main shop. A phone that isn't set up yet takes the backup's.
@@ -556,6 +562,7 @@ class BackupManager(private val repository: PosRepository) {
 
     companion object {
         /**
+         * 11 = products carry a permanent id (uid).
          * 10 = voided bills record when, why and by whom.
          * 9 = returns record the cost of what was put back into stock.
          * 8 = returns record the extra charges given back.
@@ -563,7 +570,7 @@ class BackupManager(private val repository: PosRepository) {
          * held orders' customerId). 5 = zip with photos and settings. 4 and below = the older bare .json files.
          * Any of them restores: a field a file lacks arrives as null.
          */
-        const val FORMAT_VERSION = 10
+        const val FORMAT_VERSION = 11
         private const val JSON_ENTRY = "openpos-backup.json"
 
         /** Only these paths are ever written from a zip, so a crafted file can't touch anything else. */

@@ -39,6 +39,8 @@ object SettingsPrefs {
     private const val KEY_SHOP_MODE = "shop_mode"
     private const val KEY_SHOP_CODE = "shop_code"
     private const val KEY_SHOP_NAME = "shop_name"
+    private const val KEY_STOCK_SHARE_FROM = "stock_share_from"
+    private const val KEY_CATALOG_IMPORTED_AT = "catalog_imported_at"
     private const val KEY_RECEIPT_TEMPLATE = "receipt_template"
     private const val KEY_APP_LANGUAGE = "app_language"
     private const val KEY_BILL_LANGUAGE = "bill_language"
@@ -92,6 +94,27 @@ object SettingsPrefs {
             .putString(KEY_SHOP_CODE, code)
             .putString(KEY_SHOP_NAME, name)
             .apply()
+    }
+
+    // --- Catalog sync between the main shop and its outlets (see CatalogSync) ---
+
+    /**
+     * On the main shop: the first day (yyyy-MM-dd) a catalog with stock was
+     * sent. From that day the outlets' day files add to and take off the
+     * main shop's count. Null until a catalog with stock has been made.
+     */
+    fun stockShareFrom(context: Context): String? =
+        prefs(context).getString(KEY_STOCK_SHARE_FROM, null)?.takeIf { it.isNotBlank() }
+
+    fun setStockShareFrom(context: Context, day: String?) {
+        prefs(context).edit().putString(KEY_STOCK_SHARE_FROM, day).apply()
+    }
+
+    /** On an outlet: when the newest catalog it took was made (the sender's clock), or 0. */
+    fun catalogImportedAt(context: Context): Long = prefs(context).getLong(KEY_CATALOG_IMPORTED_AT, 0L)
+
+    fun setCatalogImportedAt(context: Context, at: Long) {
+        prefs(context).edit().putLong(KEY_CATALOG_IMPORTED_AT, at).apply()
     }
 
     /** "salt:hash" of the admin-PIN recovery code (see RecoveryCode), or null if none was made. */

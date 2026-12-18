@@ -2,6 +2,7 @@ package com.openpos.app.i18n
 
 import com.openpos.app.i18n.str
 import com.openpos.app.R
+import com.openpos.app.data.outlets.SharedStock
 import com.openpos.app.data.repository.STOCK_NOTE_PRODUCT_EDIT
 import com.openpos.app.data.repository.STOCK_REASON_ADJUSTMENT
 
@@ -37,6 +38,8 @@ object StoredText {
         "Return" -> str(R.string.reason_return)
         "Restock" -> str(R.string.reason_restock)
         "Void" -> str(R.string.reason_void)
+        SharedStock.REASON_OUTLET -> str(R.string.reason_outlet)
+        SharedStock.REASON_SYNC -> str(R.string.reason_sync)
         STOCK_REASON_ADJUSTMENT -> str(R.string.reason_adjustment)
         else -> stored
     }
@@ -66,6 +69,8 @@ object StoredText {
             str(R.string.note_refund_of, note.removePrefix("Refund of "))
         reason == "Void" && note.startsWith("Void of ") ->
             str(R.string.note_void_of, note.removePrefix("Void of "))
+        reason == SharedStock.REASON_SYNC && note.startsWith("Catalog ") ->
+            str(R.string.note_catalog_of, note.removePrefix("Catalog "))
         reason == STOCK_REASON_ADJUSTMENT -> {
             val cut = note.indexOf(": ")
             if (cut < 0) countReason(note) else countReason(note.substring(0, cut)) + note.substring(cut)

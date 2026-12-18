@@ -38,14 +38,14 @@ private class DialogLine(val left: String, val right: String, val warn: Boolean 
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OutletsScreen(onBack: () -> Unit) {
+fun OutletsScreen(onBack: () -> Unit, canAdjustStock: Boolean) {
     val context = LocalContext.current
     val vm = appViewModel { app -> OutletsViewModel(app.repository, app) }
     var dialogTitle by remember { mutableStateOf<String?>(null) }
     var dialogLines by remember { mutableStateOf<List<DialogLine>>(emptyList()) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) vm.importFiles(uris)
+        if (uris.isNotEmpty()) vm.importFiles(uris, canAdjustStock)
     }
 
     dialogTitle?.let { title ->

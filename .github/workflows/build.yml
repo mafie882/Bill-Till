@@ -66,3 +66,35 @@ jobs:
           git add -f dist/OpenPOS-debug.apk
           git commit -m "Add built debug APK to dist/ [skip ci]" || echo "Nothing to commit"
           git push
+
+  # The unit tests of the plain-Kotlin rules (CatalogLogicTest). A separate job
+  # on purpose: a failing test never stops the APK from being built, but
+  # master is only merged when both jobs are green (see CLAUDE.md).
+  test:
+    if: "!contains(github.event.head_commit.message, '[skip ci]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Regenerate Gradle wrapper
+        # Same as in the build job above.
+        run: |
+          gen="$RUNNER_TEMP/wrapper-gen"
+          mkdir -p "$gen"
+          touch "$gen/settings.gradle.kts"
+          gradle wrapper --gradle-version 8.7 -p "$gen"
+          mkdir -p gradle/wrapper
+          cp "$gen"/gradle/wrapper/* gradle/wrapper/
+          cp "$gen/gradlew" "$gen/gradlew.bat" .
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace

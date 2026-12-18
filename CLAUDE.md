@@ -8,11 +8,13 @@ on it.
 
 - The cloud sandbox has no Android SDK, so nothing can be compiled locally.
   GitHub Actions (`.github/workflows/build.yml`, runs `./gradlew assembleDebug`)
-  is the only compile check, and the project has no automated tests. Say
-  plainly what was NOT run on a real device.
+  is the only compile check. The only automated tests are the plain-Kotlin unit
+  tests of `CatalogLogic.kt` (`app/src/test`), run by the separate `test` job in
+  the same workflow: it never blocks the APK, so check BOTH jobs before merging.
+  Say plainly what was NOT run on a real device.
 - Make changes on a branch, push it, watch the run
   (`gh run list` / `gh run watch <id> --exit-status`), and merge to `master`
-  only when it is green. A failed build never overwrites `dist/OpenPOS-debug.apk`,
+  only when it is green (both jobs). A failed build never overwrites `dist/OpenPOS-debug.apk`,
   but it leaves `master` uncompilable.
 - Every push builds, and a successful build commits `dist/OpenPOS-debug.apk`
   back to that same branch with `[skip ci]`. So fetch before merging (`master`
@@ -31,7 +33,7 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_11_12`; the version is currently 12). A new
+  `Migration` (see `MIGRATION_12_13`; the version is currently 13). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   Destructive fallback is limited to versions 1–4
@@ -114,9 +116,34 @@ on it.
   Reports and the Outlets screen both take sales and profit from
   `ShopFigures`, so they can't disagree. Money at the till is cash net of
   change minus what was paid later. A restore
-  keeps this phone's shop identity, like the recovery code. Planned, not built:
-  the main shop sending products, prices, customers, staff and stock back to
-  the outlets (needs a permanent product id, so a schema change).
+  keeps this phone's shop identity, like the recovery code, and also its
+  place in the stock sharing below (`stock_share_from`, `catalog_imported_at`).
+- Catalog from the main shop to the outlets (`outlets/CatalogFile.kt`,
+  `CatalogSync.kt`; the rules, as plain Kotlin with unit tests, are in
+  `CatalogLogic.kt`). `Product.uid` is a permanent id (32 hex, schema 13): new
+  products and duplicates get one (`newProductUid`), `saveProduct` keeps the
+  saved one (the edit screen builds a `Product` without it), a restore fills
+  blanks (`AppDatabase.FILL_PRODUCT_UIDS_SQL`). Matching is uid, then barcode,
+  SKU, name, and a weaker key never overrides two different filled-in barcodes
+  (or SKUs, for names). A catalog never deletes anything, never sends photos,
+  never overwrites a filled-in customer field, keeps the outlet's own staff,
+  and is applied in one transaction (the preview and the apply both run
+  `CatalogSync.execute`). Staff are skipped for a PIN under 4 characters, a PIN
+  held by another account, or when it would leave the PIN lock with no admin
+  (`StaffMerge`, plus a last check that rolls the import back).
+- Shared stock (only when the catalog was sent with stock): the main shop's
+  count is the real one. An outlet day file carries `movements` (net change per
+  product per day, every stock reason except "Sync" and "Outlet", which are the
+  sync's own entries and must never travel). The main shop adds them once:
+  `StockSync.applyStored` works from the stored files from `stock_share_from`
+  on, and the ledger is its own stock history, entries with reason "Outlet" and
+  note "CODE yyyy-MM-dd", so it adds only the part not yet added and is safe to
+  run again. An outlet taking a catalog sets each count to the main count plus
+  its own movements the main shop hasn't applied (`SharedStock.pendingByProduct`,
+  using the catalog's `applied` list), logged as "Sync". A day file's
+  `exportedAt` is taken BEFORE the data is read: movements up to that moment
+  count as covered. Don't change a reason string without updating
+  `SharedStock.counts`.
 - The default currency symbol is ৳ (`SettingsPrefs`). The owner's shop is in
   Bangladesh, and the bank quick-pick chips are local banks plus bKash/Nagad.
 - Not in the UI, so don't claim them: per-line discounts (the data model has

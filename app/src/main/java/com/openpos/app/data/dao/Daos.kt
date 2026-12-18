@@ -166,6 +166,9 @@ interface StockMovementDao {
     @Query("SELECT * FROM stock_movements")
     suspend fun getAll(): List<StockMovement>
 
+    @Query("SELECT * FROM stock_movements WHERE reason = :reason")
+    suspend fun getByReason(reason: String): List<StockMovement>
+
     @Insert
     suspend fun insert(movement: StockMovement): Long
 

@@ -43,7 +43,23 @@ data class OutletDayFile(
     /** Every bill still owed when the file was made (all days, not just [day]). */
     val dues: List<OutletDue>? = null,
     /** Stock of every stock-tracked product when the file was made. */
-    val stock: List<OutletStockLine>? = null
+    val stock: List<OutletStockLine>? = null,
+    /**
+     * What happened to each product's stock on [day]: the net change of its
+     * sales, returns, restocks and corrections. The main shop adds it to its
+     * own count when stock is shared (see SharedStock). Null in files from
+     * before stock sharing.
+     */
+    val movements: List<OutletMovement>? = null
+)
+
+data class OutletMovement(
+    val uid: String? = null,
+    val name: String? = null,
+    val sku: String? = null,
+    val barcode: String? = null,
+    /** Net change that day: negative for sales. */
+    val net: Double? = null
 )
 
 data class OutletSale(
@@ -82,6 +98,7 @@ data class OutletDue(
 )
 
 data class OutletStockLine(
+    val uid: String? = null,
     val name: String? = null,
     val sku: String? = null,
     val barcode: String? = null,
