@@ -19,6 +19,12 @@ reach a receipt printer you paired yourself).
 - **Sell screen** — product grid with photo, price per unit and stock;
   category filter chips; search by name / SKU / barcode; scan a barcode with
   the camera to add the item; tap a product to add it, long-press to edit it
+- **Favourites** — tap the star on a product to make it a favourite. Favourites
+  are listed first on the Sell screen, under a *Favourites* heading, with the
+  other products below them (it follows the search and category filter). Tap
+  the star again to remove it. Starring needs the permission to add and edit
+  products; a cashier without it still sees the Favourites section, just no
+  stars. Editing a product keeps its star; a duplicate starts without one
 - **Cart** — change quantity with +/– or by typing; a description per item
   that prints on the bill; an internal "sourced from another shop" note, with
   the amount owed to them, that never prints; extra charges (labour, delivery,

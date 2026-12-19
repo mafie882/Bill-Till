@@ -9,6 +9,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items as listItems
@@ -20,10 +22,13 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.RequestQuote
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -168,26 +173,70 @@ fun ProductListScreen(
                     )
                 }
             } else {
+                // Starred products first, under their own heading. With none
+                // starred the grid looks exactly as it did before.
+                val (favourites, others) = visible.partition { it.isFavorite == true }
+                val addToCart: (Product) -> Unit = { cartViewModel.addProduct(it) }
+                val edit: (Product) -> Unit = { product ->
+                    if (canManageProducts) onEditProduct(product.id)
+                    else Toast.makeText(context, str(R.string.edit_needs_permission), Toast.LENGTH_SHORT).show()
+                }
+                // Starring changes the product list, so only those who may edit products can do it.
+                val toggleFavorite: ((Product) -> Unit)? = if (canManageProducts) {
+                    { product: Product -> vm.setFavorite(product, product.isFavorite != true) }
+                } else {
+                    null
+                }
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(minSize = 150.dp),
                     contentPadding = PaddingValues(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(visible, key = { it.id }) { product ->
-                        ProductTile(
-                            product = product,
-                            onClick = { cartViewModel.addProduct(product) },
-                            onLongClick = {
-                                if (canManageProducts) onEditProduct(product.id)
-                                else Toast.makeText(context, str(R.string.edit_needs_permission), Toast.LENGTH_SHORT).show()
+                    if (favourites.isNotEmpty()) {
+                        item(key = "header_favourites", span = { GridItemSpan(maxLineSpan) }) {
+                            SectionHeader(str(R.string.favourites))
+                        }
+                        productTiles(favourites, addToCart, edit, toggleFavorite)
+                        if (others.isNotEmpty()) {
+                            item(key = "header_other_products", span = { GridItemSpan(maxLineSpan) }) {
+                                SectionHeader(str(R.string.other_products))
                             }
-                        )
+                        }
                     }
+                    productTiles(others, addToCart, edit, toggleFavorite)
                 }
             }
         }
     }
+}
+
+private fun LazyGridScope.productTiles(
+    list: List<Product>,
+    onAdd: (Product) -> Unit,
+    onEdit: (Product) -> Unit,
+    /** Null when this person may not star products: the tile then has no star. */
+    onToggleFavorite: ((Product) -> Unit)?
+) {
+    items(list, key = { it.id }) { product ->
+        ProductTile(
+            product = product,
+            onClick = { onAdd(product) },
+            onLongClick = { onEdit(product) },
+            onToggleFavorite = if (onToggleFavorite == null) null else ({ onToggleFavorite(product) })
+        )
+    }
+}
+
+@Composable
+private fun SectionHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 4.dp)
+    )
 }
 
 @Composable
@@ -211,7 +260,12 @@ private fun LazyRowCategoryChips(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ProductTile(product: Product, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun ProductTile(
+    product: Product,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onToggleFavorite: (() -> Unit)?
+) {
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -229,7 +283,24 @@ private fun ProductTile(product: Product, onClick: () -> Unit, onLongClick: () -
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            Text(product.name, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            Row(verticalAlignment = Alignment.Top) {
+                Text(
+                    product.name,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    modifier = Modifier.weight(1f)
+                )
+                if (onToggleFavorite != null) {
+                    val starred = product.isFavorite == true
+                    IconButton(onClick = onToggleFavorite, modifier = Modifier.size(32.dp)) {
+                        Icon(
+                            imageVector = if (starred) Icons.Default.Star else Icons.Default.StarBorder,
+                            contentDescription = str(if (starred) R.string.remove_favourite else R.string.add_favourite),
+                            tint = if (starred) Color(0xFFF5A623) else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.height(6.dp))
             Text(
                 "${Money.format(product.sellPrice)} / ${product.unit}",

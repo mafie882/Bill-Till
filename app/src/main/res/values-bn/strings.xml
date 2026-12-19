@@ -198,6 +198,10 @@
     <string name="no_products_ask">এখনো কোনো পণ্য নেই। অ্যাডমিনকে যোগ করতে বলুন।</string>
     <string name="edit_needs_permission">পণ্য সম্পাদনায় অ্যাডমিনের অনুমতি লাগে</string>
     <string name="all">সব</string>
+    <string name="favourites">পছন্দের পণ্য</string>
+    <string name="other_products">অন্যান্য পণ্য</string>
+    <string name="add_favourite">পছন্দের তালিকায় যোগ করুন</string>
+    <string name="remove_favourite">পছন্দের তালিকা থেকে সরান</string>
     <string name="stock_qty">স্টক: %1$s %2$s</string>
     <string name="copy_created">কপি তৈরি হয়েছে — এখানে সম্পাদনা করুন</string>
     <string name="copies_created">%1$sটি কপি তৈরি হয়েছে</string>

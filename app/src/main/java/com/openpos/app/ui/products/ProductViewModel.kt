@@ -78,6 +78,11 @@ class ProductViewModel(private val repository: PosRepository) : ViewModel() {
         }
     }
 
+    /** Stars or un-stars [product]; the Sell screen re-sorts by itself when the list updates. */
+    fun setFavorite(product: Product, favorite: Boolean) {
+        viewModelScope.launch { repository.setFavorite(product.id, favorite) }
+    }
+
     fun deleteProduct(product: Product) {
         viewModelScope.launch { repository.deleteProduct(product) }
     }

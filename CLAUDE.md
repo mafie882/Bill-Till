@@ -45,7 +45,7 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_12_13`; the version is currently 13). A new
+  `Migration` (see `MIGRATION_13_14`; the version is currently 14). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   Destructive fallback is limited to versions 1–4
@@ -114,6 +114,13 @@ on it.
   unambiguous), starts stock at 0 unless asked, and copies the photo file
   (`ImageStore.duplicate`). Replacing one product's photo deletes the old file,
   so two products must never share one.
+- Favourite products (`Product.isFavorite`, schema 14, nullable: null means not
+  starred): the Sell screen lists starred products first under a "Favourites"
+  heading. The star is set only through `PosRepository.setFavorite` (a one-column
+  UPDATE); `saveProduct` copies the saved value onto the edited product because
+  the edit screen builds a `Product` without it, and a duplicate starts
+  un-starred. The star button shows only with `canManageProducts`. A catalog
+  never carries it, so each phone keeps its own stars.
 - Search (`util/SearchUtil.kt`): every typed word must match, and phone numbers
   compare by digits only. Quotations remember their customer via `customerId`;
   an older quotation, or a free-typed name, has no phone to search.

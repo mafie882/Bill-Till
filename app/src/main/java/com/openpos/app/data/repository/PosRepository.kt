@@ -77,12 +77,27 @@ class PosRepository(private val db: AppDatabase) {
             db.productDao().insert(product.copy(stockQty = newStock ?: 0.0, uid = product.uid ?: newProductUid()))
         } else {
             val current = db.productDao().getById(product.id) ?: return@withTransaction product.id
-            // The edit screen doesn't know the permanent id: keep the saved one.
-            db.productDao().update(product.copy(stockQty = current.stockQty, uid = current.uid ?: newProductUid()))
+            // The edit screen doesn't know the permanent id or the star: keep the saved ones.
+            db.productDao().update(
+                product.copy(
+                    stockQty = current.stockQty,
+                    uid = current.uid ?: newProductUid(),
+                    isFavorite = current.isFavorite
+                )
+            )
             if (newStock != null) adjustStock(product, newStock, STOCK_NOTE_PRODUCT_EDIT)
             product.id
         }
     }
+
+    /**
+     * Stars or un-stars a product for the Sell screen. A targeted UPDATE of
+     * this one column, so it can't undo a price, stock or photo change made
+     * at the same moment (and saving the edit screen keeps the star, see
+     * [saveProduct]).
+     */
+    suspend fun setFavorite(productId: Long, favorite: Boolean) =
+        db.productDao().setFavorite(productId, favorite)
 
     suspend fun deleteProduct(product: Product) = db.productDao().delete(product)
 
@@ -121,8 +136,10 @@ class PosRepository(private val db: AppDatabase) {
                         barcode = null,
                         stockQty = if (copyStock) source.stockQty else 0.0,
                         imageUri = copyImage(source.imageUri),
-                        // A copy is a different product: it must not share the id.
-                        uid = newProductUid()
+                        // A copy is a different product: it must not share the id,
+                        // and it starts un-starred.
+                        uid = newProductUid(),
+                        isFavorite = null
                     )
                 )
             }
