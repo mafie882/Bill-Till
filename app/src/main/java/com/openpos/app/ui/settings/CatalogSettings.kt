@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,13 +38,13 @@ fun CatalogSendSection() {
     val app = openPosApp()
     val scope = rememberCoroutineScope()
 
-    var products by remember { mutableStateOf(true) }
-    var stock by remember { mutableStateOf(true) }
-    var customers by remember { mutableStateOf(false) }
-    var staff by remember { mutableStateOf(false) }
+    var products by rememberSaveable { mutableStateOf(true) }
+    var stock by rememberSaveable { mutableStateOf(true) }
+    var customers by rememberSaveable { mutableStateOf(false) }
+    var staff by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf<String?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    var failed by rememberSaveable { mutableStateOf(false) }
 
     Spacer(Modifier.height(20.dp))
     Text(str(R.string.cat_send_title), style = MaterialTheme.typography.labelLarge)
@@ -119,8 +120,8 @@ fun CatalogReceiveSection() {
     val scope = rememberCoroutineScope()
 
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf<String?>(null) }
-    var failed by remember { mutableStateOf(false) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
+    var failed by rememberSaveable { mutableStateOf(false) }
     var preview by remember { mutableStateOf<CatalogSync.Report?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

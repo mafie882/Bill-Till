@@ -13,6 +13,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -56,6 +60,19 @@ private fun typedNumber(text: String): Double? = text.trim().latinDigits().repla
 private fun quantityText(quantity: Double): String =
     BigDecimal.valueOf(quantity).setScale(6, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
 
+/** Saves a map of typed values by bill-line id (a SnapshotStateMap can't go in a Bundle as it is). */
+@Suppress("UNCHECKED_CAST")
+private fun <V : Any> stateMapSaver(): Saver<SnapshotStateMap<Long, V>, Any> = listSaver(
+    save = { map -> map.entries.flatMap { listOf<Any>(it.key, it.value) } },
+    restore = { flat ->
+        val map = mutableStateMapOf<Long, V>()
+        for (i in flat.indices step 2) {
+            map[flat[i] as Long] = flat[i + 1] as V
+        }
+        map
+    }
+)
+
 /**
  * Takes goods back from a bill: what is coming back, how much of it is given
  * back (all, an amount, or less a percentage), and then either finish, or go
@@ -85,19 +102,21 @@ fun ReturnScreen(
         )
     }
 
-    val quantities = remember { mutableStateMapOf<Long, String>() }
-    val notRestocked = remember { mutableStateMapOf<Long, Boolean>() }
-    var type by remember { mutableStateOf(RefundType.FULL) }
-    var amountText by remember { mutableStateOf("") }
-    var percentText by remember { mutableStateOf("") }
-    var includeCharges by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf("") }
-    var chosenMethod by remember { mutableStateOf<String?>(null) }
-    var chosenBank by remember { mutableStateOf<String?>(null) }
-    var confirmFinish by remember { mutableStateOf(false) }
-    var confirmClearCart by remember { mutableStateOf(false) }
+    // What was typed survives a turn of the phone. `bill` is read again from saleId
+    // above, and `saving` stays plain: a return in flight ends on the old screen.
+    val quantities = rememberSaveable(saver = stateMapSaver<String>()) { mutableStateMapOf<Long, String>() }
+    val notRestocked = rememberSaveable(saver = stateMapSaver<Boolean>()) { mutableStateMapOf<Long, Boolean>() }
+    var type by rememberSaveable { mutableStateOf(RefundType.FULL) }
+    var amountText by rememberSaveable { mutableStateOf("") }
+    var percentText by rememberSaveable { mutableStateOf("") }
+    var includeCharges by rememberSaveable { mutableStateOf(false) }
+    var note by rememberSaveable { mutableStateOf("") }
+    var chosenMethod by rememberSaveable { mutableStateOf<String?>(null) }
+    var chosenBank by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmFinish by rememberSaveable { mutableStateOf(false) }
+    var confirmClearCart by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {

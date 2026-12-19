@@ -65,8 +65,8 @@ private fun BorrowedItemsList(onOpenReceipt: (Long) -> Unit) {
     val repository = openPosApp().repository
     val scope = rememberCoroutineScope()
     val items by remember { repository.observeBorrowedItems() }.collectAsState(initial = emptyList())
-    var showAdd by remember { mutableStateOf(false) }
-    var openId by remember { mutableStateOf<Long?>(null) }
+    var showAdd by rememberSaveable { mutableStateOf(false) }
+    var openId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     // Open ones first; each group stays newest first.
     val sorted = items.sortedBy { it.settledAt != null }
@@ -155,11 +155,11 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
     val repository = openPosApp().repository
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var priceText by remember(item.id, item.amountOwed) {
+    var priceText by rememberSaveable(item.id, item.amountOwed) {
         mutableStateOf(if (item.amountOwed > 0.0) item.amountOwed.trimZeros() else "")
     }
-    var payText by remember(item.id, item.paidAmount) { mutableStateOf("") }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var payText by rememberSaveable(item.id, item.paidAmount) { mutableStateOf("") }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val isOpen = item.settledAt == null
 
     if (confirmDelete) {
@@ -258,12 +258,12 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
 
 @Composable
 private fun AddBorrowedItemDialog(onDismiss: () -> Unit, onSave: (BorrowedItem) -> Unit) {
-    var shop by remember { mutableStateOf("") }
-    var itemName by remember { mutableStateOf("") }
-    var quantityText by remember { mutableStateOf("1") }
-    var unit by remember { mutableStateOf("pcs") }
-    var amountText by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
+    var shop by rememberSaveable { mutableStateOf("") }
+    var itemName by rememberSaveable { mutableStateOf("") }
+    var quantityText by rememberSaveable { mutableStateOf("1") }
+    var unit by rememberSaveable { mutableStateOf("pcs") }
+    var amountText by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
     val quantity = quantityText.toAmountOrNull() ?: 0.0
 
     AlertDialog(

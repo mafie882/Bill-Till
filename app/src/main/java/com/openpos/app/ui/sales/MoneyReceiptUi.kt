@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -173,10 +174,10 @@ fun ReceiveDuePaymentDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val banks = remember { SettingsPrefs.bankNames(context) }
-    var amountText by remember(sale.id) { mutableStateOf("") }
-    var method by remember(sale.id) { mutableStateOf(paymentMethods.first()) }
-    var bankName by remember(sale.id) { mutableStateOf("") }
-    var note by remember(sale.id) { mutableStateOf("") }
+    var amountText by rememberSaveable(sale.id) { mutableStateOf("") }
+    var method by rememberSaveable(sale.id) { mutableStateOf(paymentMethods.first()) }
+    var bankName by rememberSaveable(sale.id) { mutableStateOf("") }
+    var note by rememberSaveable(sale.id) { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 

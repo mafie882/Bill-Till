@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -43,16 +44,18 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     var savedMode by remember(refreshKey) { mutableStateOf(ShopIdentity.mode(context)) }
-    var mode by remember(refreshKey) { mutableStateOf(ShopIdentity.mode(context)) }
-    var code by remember(refreshKey) { mutableStateOf(ShopIdentity.code(context)) }
-    var name by remember(refreshKey) { mutableStateOf(ShopIdentity.name(context)) }
-    var message by remember { mutableStateOf<String?>(null) }
+    // What was typed survives a turn of the phone; `savedMode` is read from the
+    // saved identity and `sending` (a send in flight) stay plain.
+    var mode by rememberSaveable(refreshKey) { mutableStateOf(ShopIdentity.mode(context)) }
+    var code by rememberSaveable(refreshKey) { mutableStateOf(ShopIdentity.code(context)) }
+    var name by rememberSaveable(refreshKey) { mutableStateOf(ShopIdentity.name(context)) }
+    var message by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var day by remember { mutableStateOf(OutletDays.dayString(DateFmt.daysAgo(0) + HALF_DAY)) }
-    var showPicker by remember { mutableStateOf(false) }
+    var day by rememberSaveable { mutableStateOf(OutletDays.dayString(DateFmt.daysAgo(0) + HALF_DAY)) }
+    var showPicker by rememberSaveable { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
-    var sendStatus by remember { mutableStateOf<String?>(null) }
-    var sendFailed by remember { mutableStateOf(false) }
+    var sendStatus by rememberSaveable { mutableStateOf<String?>(null) }
+    var sendFailed by rememberSaveable { mutableStateOf(false) }
 
     if (showPicker) {
         val pickerState = rememberDatePickerState()

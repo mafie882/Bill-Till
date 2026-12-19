@@ -210,16 +210,16 @@ internal fun PayablesTab() {
     val repository = app.repository
     val scope = rememberCoroutineScope()
     val payables by repository.observePayables().collectAsState(initial = emptyList())
-    var showAddDialog by remember { mutableStateOf(false) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var settlingPayable by remember { mutableStateOf<Payable?>(null) }
 
     val unsettled = payables.filter { !it.isSettled }
     val totalOwed = unsettled.sumOf { it.totalAmount - it.paidAmount }
 
     if (showAddDialog) {
-        var payeeName by remember { mutableStateOf("") }
-        var amountText by remember { mutableStateOf("") }
-        var note by remember { mutableStateOf("") }
+        var payeeName by rememberSaveable { mutableStateOf("") }
+        var amountText by rememberSaveable { mutableStateOf("") }
+        var note by rememberSaveable { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
             title = { Text(str(R.string.borrowed_money_title)) },
@@ -366,7 +366,7 @@ internal fun AdvanceOrdersTab() {
     val repository = app.repository
     val scope = rememberCoroutineScope()
     val orders by repository.observeAdvanceOrders().collectAsState(initial = emptyList())
-    var showAddDialog by remember { mutableStateOf(false) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var receiptToShow by remember { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
 
     receiptToShow?.let { (receipt, heading) ->
@@ -374,11 +374,11 @@ internal fun AdvanceOrdersTab() {
     }
 
     if (showAddDialog) {
-        var customerName by remember { mutableStateOf("") }
-        var itemsDescription by remember { mutableStateOf("") }
-        var totalText by remember { mutableStateOf("") }
-        var advanceText by remember { mutableStateOf("") }
-        var note by remember { mutableStateOf("") }
+        var customerName by rememberSaveable { mutableStateOf("") }
+        var itemsDescription by rememberSaveable { mutableStateOf("") }
+        var totalText by rememberSaveable { mutableStateOf("") }
+        var advanceText by rememberSaveable { mutableStateOf("") }
+        var note by rememberSaveable { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
             title = { Text(str(R.string.new_advance_order)) },
