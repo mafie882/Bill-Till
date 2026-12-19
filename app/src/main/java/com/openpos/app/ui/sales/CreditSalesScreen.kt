@@ -419,19 +419,21 @@ internal fun AdvanceOrdersTab() {
                     enabled = customerName.isNotBlank() && itemsDescription.isNotBlank() && (advanceText.toAmountOrNull() ?: 0.0) > 0,
                     onClick = {
                         scope.launch {
-                            val count = repository.rawDb().advanceOrderDao().getAll().size
-                            val order = AdvanceOrder(
-                                orderNo = "ADV-${(count + 1).toString().padStart(4, '0')}",
-                                customerName = customerName.trim(),
-                                itemsDescription = itemsDescription.trim(),
-                                totalEstimate = totalText.toAmountOrNull() ?: 0.0,
-                                advanceAmount = advanceText.toAmountOrNull() ?: 0.0,
-                                note = note.trim().ifBlank { null }
+                            // The repository gives the order its ADV- number, inside the
+                            // transaction that saves it (orderNo here is a placeholder).
+                            val saved = repository.createAdvanceOrder(
+                                AdvanceOrder(
+                                    orderNo = "",
+                                    customerName = customerName.trim(),
+                                    itemsDescription = itemsDescription.trim(),
+                                    totalEstimate = totalText.toAmountOrNull() ?: 0.0,
+                                    advanceAmount = advanceText.toAmountOrNull() ?: 0.0,
+                                    note = note.trim().ifBlank { null }
+                                )
                             )
-                            val id = repository.saveAdvanceOrder(order)
                             showAddDialog = false
                             // Straight to its receipt, so it can be printed or shared for the customer.
-                            receiptToShow = MoneyReceipts.advanceOrder(order.copy(id = id)) to str(R.string.advance_saved)
+                            receiptToShow = MoneyReceipts.advanceOrder(saved) to str(R.string.advance_saved)
                         }
                     }
                 ) { Text(str(R.string.save)) }
