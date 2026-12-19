@@ -8,10 +8,11 @@ on it.
 
 - The cloud sandbox has no Android SDK, so nothing can be compiled locally.
   GitHub Actions (`.github/workflows/build.yml`, runs `./gradlew assembleDebug`)
-  is the only compile check. The only automated tests are the plain-Kotlin unit
-  tests of `CatalogLogic.kt` (`app/src/test`), run by the separate `test` job in
-  the same workflow: it never blocks the APK, so check BOTH jobs before merging.
-  Say plainly what was NOT run on a real device.
+  is the only compile check. The only automated tests are plain-Kotlin unit
+  tests in `app/src/test` (the catalog rules in `CatalogLogic.kt`; the bill
+  designer's `ReceiptTemplate`, `DesignRules.kt` and `DesignLibrary.kt`), run by
+  the separate `test` job in the same workflow: it never blocks the APK, so
+  check BOTH jobs before merging. Say plainly what was NOT run on a real device.
 - Make changes on a branch, push it, watch the run
   (`gh run list` / `gh run watch <id> --exit-status`), and merge to `master`
   only when it is green (both jobs). A failed build never overwrites `dist/OpenPOS-debug.apk`,
@@ -29,6 +30,17 @@ on it.
 - To hand the owner the app, send `dist/OpenPOS-debug.apk` from `master` as a file.
 - Before the owner installs a build that changes the database, tell them to
   export a backup first (Settings → Backup & restore).
+- Since nothing compiles locally, read the diff as the compiler would before
+  pushing: every `when` over an enum that gained entries (grep the whole repo,
+  not only the files you touched), every `R.string.*` exists in both strings
+  files, and every caller of a function whose signature changed. The big
+  bill-designer upgrade built green first time this way. A review sub-agent
+  can be refused (usage limit); then do the same read yourself.
+- A build takes about 4 minutes and the tests about 3, so
+  `timeout 580 gh run watch <id> --exit-status` fits in one tool call.
+- The local `master` can be stale. After fetching both refs, sync it with
+  `git checkout master && git reset --hard origin/master` before merging (work
+  lives on branches, so nothing local is lost).
 
 ## Data safety (the owner's real shop data lives in this DB)
 
@@ -226,12 +238,39 @@ on it.
   `receipt_template` setting; with none saved the default is built from the old
   bill settings. The A4 invoice, shared text and in-app receipt keep their own
   fixed layouts. An item's "sourced from" note must never reach any of them.
-- There is one bill designer, `ui/receipt/`. Its ready-made layouts and sample
-  bills are in `receipt/ReceiptPresets.kt`. Every layout must print payments,
-  change, refunded and the due amount: those lines hide themselves when they
-  don't apply. Changes to the layout are stored only on Save (*Reset to
-  default* is the exception, and asks first). The Fields sheet, the logo and
-  the item-notes switch are settings and apply at once.
+- There is one bill designer, `ui/receipt/`. Its seven ready-made layouts and
+  seven sample bills are in `receipt/ReceiptPresets.kt`. Every layout must
+  print payments, change, refunded and the due amount: those lines hide
+  themselves when they don't apply. Changes to the layout are stored only on
+  Save (*Reset to default* is the exception, and asks first). The Fields
+  sheet, the logo and the item-notes switch are settings and apply at once.
+- The saved design is JSON (`ReceiptTemplate`, `BillElement`). Every field
+  added to either needs a default that prints as before, or designs saved by
+  older versions change on the owner's bills; `ReceiptTemplateTest` loads a
+  first-version design, so keep it passing. A choice an older version doesn't
+  know falls back to its default, but `BillElement.type` has none, so a design
+  using a new block type won't load on an older app. A new `ElementType` needs
+  a branch in every exhaustive `when` over it (`ReceiptRenderer.isHidden` and
+  `draw`, `DesignerLabels.kt`); `heightFor` and `resize` have an `else`, check
+  it fits.
+- Template units are printer dots: 58 mm paper is 384 wide, 80 mm is 576, 8
+  dots to the millimetre. *Extra paper after the bill* (`feedMm`) is added by
+  `ReceiptTemplate.printHeightDp` for the thermal bitmap only, not the PDF.
+- A block's "print only when" (`showWhen`) is decided from `BillData.tags` by
+  the plain-Kotlin rules in `receipt/DesignRules.kt` (a voided bill is neither
+  paid nor due). A block that doesn't apply counts as hidden, like an empty
+  field, so the blocks under it close up. Keep rules of this kind in plain
+  Kotlin with unit tests.
+- A new `{{placeholder}}` goes in `BillData.PLACEHOLDERS` (the text editor's
+  chips) AND in the `values` map in `BillData.of`.
+- My designs (`DesignLibrary`, at most 12) are the `receipt_saved_designs`
+  setting, so a backup carries them. A design that comes from outside the
+  designer, an imported file or one read back from that setting, goes through
+  `ReceiptTemplate.sanitized()` first (it caps the number of blocks, the text
+  and the sizes), and a file is read with a 1 MB limit. Design files are plain
+  JSON; there is no network.
+- The barcode block is Code 128 (`Code128Writer`): plain ASCII only, other
+  text draws nothing rather than failing the bill.
 - Show stored photos with `LocalProductImage`, which decodes them at the size
   they are shown (`ProductPhotos`). Decoding a camera photo in full takes about
   50 MB and can crash a cheap phone.
@@ -249,7 +288,9 @@ on it.
   language. Stored values ("Cash", stock reasons, order status, roles) stay
   English and are translated only on display (`i18n/StoredText.kt`). Don't
   call `Locale.setDefault`: digits must stay 0-9. Read typed numbers with
-  `toAmountOrNull()`, which accepts Bangla digits.
+  `toAmountOrNull()`, which accepts Bangla digits. In `strings.xml` write an
+  apostrophe as `\'` and give a string with an argument `%1$s`, or aapt fails
+  the build.
 - Keep the README "Features" and "What's not included" sections in step with any
   feature change. The README's License section is the owner's own wording —
   leave it alone.
