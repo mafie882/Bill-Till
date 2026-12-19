@@ -119,8 +119,11 @@ on it.
   heading. The star is set only through `PosRepository.setFavorite` (a one-column
   UPDATE); `saveProduct` copies the saved value onto the edited product because
   the edit screen builds a `Product` without it, and a duplicate starts
-  un-starred. The star button shows only with `canManageProducts`. A catalog
-  never carries it, so each phone keeps its own stars.
+  un-starred. The star button is in the app bar of the product edit screen,
+  beside Duplicate, and shows only for a saved product; that screen already
+  needs `MANAGE_PRODUCTS`. It acts at once, not on Save. It used to sit on the
+  Sell tiles and was tapped by accident while selling, so don't put it back
+  there. A catalog never carries it, so each phone keeps its own stars.
 - Search (`util/SearchUtil.kt`): every typed word must match, and phone numbers
   compare by digits only. Quotations remember their customer via `customerId`;
   an older quotation, or a free-typed name, has no phone to search.
