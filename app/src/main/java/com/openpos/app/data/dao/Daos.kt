@@ -62,6 +62,9 @@ interface ProductDao {
 
     @Query("UPDATE products SET stockQty = stockQty + :delta WHERE id = :productId")
     suspend fun adjustStock(productId: Long, delta: Double)
+
+    @Query("UPDATE products SET isFavorite = :favorite WHERE id = :productId")
+    suspend fun setFavorite(productId: Long, favorite: Boolean)
 }
 
 @Dao

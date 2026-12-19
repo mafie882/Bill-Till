@@ -55,7 +55,14 @@ data class Product(
      * Filled in by the migration and by every new product; null only in the
      * instant before saving, and in a backup older than version 13.
      */
-    val uid: String? = null
+    val uid: String? = null,
+    /**
+     * Starred on the Sell screen, which lists starred products first. Null
+     * (never starred, and every product in a backup older than version 14)
+     * means the same as false. Stays nullable on purpose, see CLAUDE.md.
+     * Only [com.openpos.app.data.repository.PosRepository.setFavorite] changes it.
+     */
+    val isFavorite: Boolean? = null
 )
 
 @Entity(

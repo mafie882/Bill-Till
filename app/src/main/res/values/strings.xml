@@ -201,6 +201,10 @@
     <string name="no_products_ask">No products yet. Ask an admin to add them.</string>
     <string name="edit_needs_permission">Editing products needs admin permission</string>
     <string name="all">All</string>
+    <string name="favourites">Favourites</string>
+    <string name="other_products">Other products</string>
+    <string name="add_favourite">Add to favourites</string>
+    <string name="remove_favourite">Remove from favourites</string>
     <string name="stock_qty">Stock: %1$s %2$s</string>
     <string name="copy_created">Copy created — edit it here</string>
     <string name="copies_created">Created %1$s copies</string>
