@@ -52,7 +52,7 @@ object SettingsPrefs {
     val defaultBillFieldOrder = listOf("ADDRESS", "PHONE", "CUSTOMER", "STAFF")
 
     private val defaultBankNames = listOf(
-        "DBBL", " PBL", "BRAC Bank", "IBBL", "Sonali Bank", "City Bank", " Bkash", "Nagad"
+        "DBBL", "PBL", "BRAC Bank", "IBBL", "Sonali Bank", "City Bank", "Bkash", "Nagad"
     )
 
     private fun prefs(context: Context) =
