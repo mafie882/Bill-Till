@@ -34,6 +34,7 @@ object DateFmt {
 
     private const val DATE_TIME = "dd MMM yyyy, hh:mm a"
     private const val DATE = "dd MMM yyyy"
+    private const val TIME = "hh:mm a"
 
     fun full(millis: Long): String = format(DATE_TIME, Lang.screenLocale, millis)
     fun day(millis: Long): String = format(DATE, Lang.screenLocale, millis)
@@ -46,6 +47,8 @@ object DateFmt {
     /** As [full] and [day], in the language of bills and receipts. */
     fun billFull(millis: Long): String = format(DATE_TIME, Lang.billLocale, millis)
     fun billDay(millis: Long): String = format(DATE, Lang.billLocale, millis)
+    /** The time of day only, for a bill. */
+    fun billTime(millis: Long): String = format(TIME, Lang.billLocale, millis)
 
     fun startOfDay(millis: Long = System.currentTimeMillis()): Long {
         val cal = java.util.Calendar.getInstance()

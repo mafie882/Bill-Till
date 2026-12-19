@@ -3,6 +3,7 @@ package com.openpos.app.ui.receipt
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -22,7 +23,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.receipt.ElementType
+import com.openpos.app.receipt.ReceiptTemplate
 import com.openpos.app.util.ImageStore
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+
+/** A design file is a few tens of kilobytes; anything much bigger isn't one. */
+private const val MAX_DESIGN_FILE_BYTES = 1_000_000
+
+/** The text in [stream], or null if it is longer than [limit] bytes. */
+private fun readLimited(stream: InputStream, limit: Int): String? {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val n = stream.read(buffer)
+        if (n < 0) break
+        out.write(buffer, 0, n)
+        if (out.size() > limit) return null
+    }
+    return out.toString(Charsets.UTF_8.name())
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,11 +51,17 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
     var showAdd by remember { mutableStateOf(false) }
     var showFields by remember { mutableStateOf(false) }
     var showLayouts by remember { mutableStateOf(false) }
+    var showStyle by remember { mutableStateOf(false) }
+    var showBlocks by remember { mutableStateOf(false) }
+    var showPage by remember { mutableStateOf(false) }
+    var showDesigns by remember { mutableStateOf(false) }
     var editingText by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { vm.load(context) }
+
+    fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 
     fun setLogo(path: String?) {
         ImageStore.delete(SettingsPrefs.businessLogoPath(context))
@@ -46,6 +72,32 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
         if (uri != null) ImageStore.copyToInternal(context, uri, ImageStore.BUSINESS_LOGO_DIR)?.let(::setLogo)
     }
     val pickLogo = { logoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+
+    // The design as a file, to keep or to move to another phone. Plain text, like a backup: no network.
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+        val json = vm.template?.toJson()
+        if (uri != null && json != null) {
+            val saved = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray(Charsets.UTF_8)) } != null
+            }.getOrDefault(false)
+            toast(str(if (saved) R.string.design_exported else R.string.design_export_failed))
+        }
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { readLimited(it, MAX_DESIGN_FILE_BYTES) }
+            }.getOrNull()
+            // A file that isn't a design (or has no blocks in it) leaves the design on screen alone.
+            val design = text?.let { ReceiptTemplate.fromJson(it) }?.takeIf { it.elements.isNotEmpty() }
+            if (design == null) {
+                toast(str(R.string.design_import_failed))
+            } else {
+                vm.loadDesign(context, design)
+                toast(str(R.string.design_imported))
+            }
+        }
+    }
 
     fun leave() {
         if (vm.dirty) confirmDiscard = true else onBack()
@@ -70,7 +122,7 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
                         enabled = vm.dirty,
                         onClick = {
                             vm.save(context)
-                            android.widget.Toast.makeText(context, str(R.string.design_saved), android.widget.Toast.LENGTH_SHORT).show()
+                            toast(str(R.string.design_saved))
                         }
                     ) { Text(str(R.string.save)) }
                 }
@@ -83,7 +135,8 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
                     onEditText = { editingText = true },
                     onPickLogo = pickLogo,
                     onRemoveLogo = { setLogo(null) },
-                    onAddBlock = { showAdd = true }
+                    onAddBlock = { showAdd = true },
+                    onStyle = { showStyle = true }
                 )
             } else {
                 PreviewHint()
@@ -91,7 +144,13 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
         }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            DesignerToolbar(vm, onLayouts = { showLayouts = true })
+            DesignerToolbar(
+                vm,
+                onLayouts = { showLayouts = true },
+                onBlocks = { showBlocks = true },
+                onPage = { showPage = true },
+                onDesigns = { showDesigns = true }
+            )
             ReceiptCanvas(vm, Modifier.weight(1f).fillMaxWidth())
         }
     }
@@ -99,15 +158,27 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
     if (showAdd) AddBlockSheet(vm, onPickLogo = pickLogo, onDismiss = { showAdd = false })
     if (showFields) FieldsSheet(vm, onDismiss = { showFields = false })
     if (showLayouts) LayoutsSheet(vm, onDismiss = { showLayouts = false })
+    if (showStyle) BlockStyleSheet(vm, onDismiss = { showStyle = false })
+    if (showBlocks) BlocksSheet(vm, onDismiss = { showBlocks = false })
+    if (showPage) PageSheet(vm, onDismiss = { showPage = false })
+    if (showDesigns) {
+        DesignsSheet(
+            vm,
+            onDismiss = { showDesigns = false },
+            onExport = { exporter.launch("OpenPOS-bill-design.json") },
+            onImport = { importer.launch(arrayOf("*/*")) }
+        )
+    }
 
     if (editingText) {
         vm.selected?.let { element ->
             TextEditorDialog(
                 initial = element.content,
+                preview = { vm.renderer?.resolve(it) ?: it },
                 onDismiss = { editingText = false },
                 onConfirm = { text ->
                     val type = when {
-                        element.type == ElementType.QR_CODE -> element.type
+                        element.type == ElementType.QR_CODE || element.type == ElementType.BARCODE -> element.type
                         "{{" in text -> ElementType.DYNAMIC_FIELD
                         else -> ElementType.TEXT
                     }

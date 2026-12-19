@@ -42,6 +42,7 @@ object SettingsPrefs {
     private const val KEY_STOCK_SHARE_FROM = "stock_share_from"
     private const val KEY_CATALOG_IMPORTED_AT = "catalog_imported_at"
     private const val KEY_RECEIPT_TEMPLATE = "receipt_template"
+    private const val KEY_SAVED_DESIGNS = "receipt_saved_designs"
     private const val KEY_APP_LANGUAGE = "app_language"
     private const val KEY_BILL_LANGUAGE = "bill_language"
     /** What older versions stored for "no footer of my own". */
@@ -271,6 +272,13 @@ object SettingsPrefs {
 
     fun setReceiptTemplate(context: Context, json: String?) {
         prefs(context).edit().putString(KEY_RECEIPT_TEMPLATE, json).apply()
+    }
+
+    /** The owner's named bill designs as JSON (see DesignLibrary), or null for none. Backed up with the settings. */
+    fun savedDesigns(context: Context): String? = prefs(context).getString(KEY_SAVED_DESIGNS, null)
+
+    fun setSavedDesigns(context: Context, json: String?) {
+        prefs(context).edit().putString(KEY_SAVED_DESIGNS, json).apply()
     }
 
     // --- Backup / restore (BackupManager) ---

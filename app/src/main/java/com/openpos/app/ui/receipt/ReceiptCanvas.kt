@@ -31,10 +31,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.openpos.app.receipt.BillElement
+import com.openpos.app.receipt.ElementType
 import com.openpos.app.receipt.ReceiptTemplate
 
 /** Blank space around the paper, in template units, so edge handles stay reachable. */
 private const val MARGIN = 20f
+
+/** Distance between the lines of the grid, in template units. */
+private const val GRID_LINES = 16f
 
 private enum class Grab { MOVE, RESIZE, DELETE }
 
@@ -54,7 +58,7 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
 
     BoxWithConstraints(modifier) {
         val unit = constraints.maxWidth / (shown.widthDp + 2 * MARGIN) // pixels per template unit
-        val height = with(LocalDensity.current) { ((shown.canvasHeightDp + 3 * MARGIN) * unit).toDp() }
+        val height = with(LocalDensity.current) { ((shown.printHeightDp + 3 * MARGIN) * unit).toDp() }
 
         LaunchedEffect(vm.reveal) {
             val element = vm.template?.elements?.firstOrNull { it.id == vm.reveal } ?: return@LaunchedEffect
@@ -80,6 +84,8 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
                         val point = down.position / unit - Offset(MARGIN, MARGIN)
                         val start = vm.selected
                         val grab = start?.let {
+                            // A locked block has no handles and can't be dragged: a touch on it only selects.
+                            if (it.locked) return@let null
                             val (close, corner) = handles(it, dp)
                             val toClose = (point - close).getDistance()
                             val toCorner = (point - corner).getDistance()
@@ -129,11 +135,41 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
                 scale(unit, unit, Offset.Zero)
                 translate(MARGIN, MARGIN)
             }) {
-                drawRect(Color.White, size = Size(shown.widthDp, shown.canvasHeightDp))
+                drawRect(Color.White, size = Size(shown.widthDp, shown.printHeightDp))
+                if (editing && vm.gridOn) {
+                    val faint = Color(0x22000000)
+                    var gx = GRID_LINES
+                    while (gx < shown.widthDp) {
+                        drawLine(faint, Offset(gx, 0f), Offset(gx, shown.printHeightDp), strokeWidth = px)
+                        gx += GRID_LINES
+                    }
+                    var gy = GRID_LINES
+                    while (gy < shown.printHeightDp) {
+                        drawLine(faint, Offset(0f, gy), Offset(shown.widthDp, gy), strokeWidth = px)
+                        gy += GRID_LINES
+                    }
+                }
                 drawIntoCanvas { canvas ->
+                    renderer.drawFrame(canvas.nativeCanvas, shown)
                     shown.elements.forEach {
                         if (renderer.isHidden(it)) renderer.drawFaded(canvas.nativeCanvas, it)
                         else renderer.draw(canvas.nativeCanvas, it)
+                    }
+                }
+                if (editing) {
+                    // Blocks with nothing to see (spacers) get an outline, so they can be found and tapped.
+                    shown.elements.filter { it.type == ElementType.SPACER }.forEach {
+                        drawRect(
+                            Color.Gray, Offset(it.x, it.y), Size(it.width, it.height),
+                            style = Stroke(1.5f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * px, 4 * px)))
+                        )
+                    }
+                    // Where the bill ends and the extra paper begins.
+                    if (shown.feedMm > 0) {
+                        drawLine(
+                            Color.Gray, Offset(0f, shown.canvasHeightDp), Offset(shown.widthDp, shown.canvasHeightDp),
+                            strokeWidth = 1.5f * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2 * px, 5 * px))
+                        )
                     }
                 }
                 if (vm.guide) {
@@ -156,6 +192,14 @@ private fun handles(e: BillElement, dp: Float): Pair<Offset, Offset> {
 }
 
 private fun DrawScope.drawSelection(e: BillElement, px: Float, accent: Color, danger: Color) {
+    if (e.locked) {
+        // Dashed and without handles: it can't be moved, resized or removed until it is unlocked.
+        drawRect(
+            accent, Offset(e.x, e.y), Size(e.width, e.height),
+            style = Stroke(2 * px, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6 * px, 4 * px)))
+        )
+        return
+    }
     drawRect(accent, Offset(e.x, e.y), Size(e.width, e.height), style = Stroke(2 * px))
 
     val (close, corner) = handles(e, px)

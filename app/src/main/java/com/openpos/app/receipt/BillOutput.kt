@@ -61,6 +61,7 @@ object BillOutput {
             val page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create())
             page.canvas.translate(margin, margin)
             page.canvas.scale(scale, scale)
+            renderer.drawFrame(page.canvas, laid)
             laid.elements.forEach { renderer.draw(page.canvas, it) }
             document.finishPage(page)
             file.outputStream().use { document.writeTo(it) }

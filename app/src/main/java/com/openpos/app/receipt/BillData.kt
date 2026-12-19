@@ -39,9 +39,22 @@ class BillData(
     /** The bill's additional information, typed in the cart; null for none. */
     val note: String? = null,
     /** A voided bill prints marked as such, whatever the design. */
-    val voided: Boolean = false
+    val voided: Boolean = false,
+    /** Which "show only when" conditions this bill meets (see [BillRules]). */
+    val tags: Set<ShowWhen> = setOf(ShowWhen.ALWAYS)
 ) {
-    data class Item(val name: String, val detail: String, val total: String, val note: String?)
+    /** [qty] and [price] are the same figures as [detail], apart, for the items table's columns. */
+    data class Item(
+        val name: String,
+        val detail: String,
+        val total: String,
+        val note: String?,
+        val qty: String = "",
+        val price: String = ""
+    )
+
+    /** Whether a block waiting for [condition] prints on this bill. */
+    fun shows(condition: ShowWhen): Boolean = BillRules.shows(condition, tags)
 
     /**
      * Fills the placeholders. A line whose placeholders all come out blank is
@@ -60,7 +73,8 @@ class BillData(
         val PLACEHOLDERS = listOf(
             "shop_name", "address", "phone", "invoice_no", "date", "customer_name", "staff_name",
             "grand_total", "total_in_words", "paid_amount", "due_amount", "qr_payload",
-            "payments", "payment_method", "change", "refunded", "payment_status", "footer"
+            "payments", "payment_method", "change", "refunded", "payment_status", "footer",
+            "subtotal", "discount", "tax", "item_count", "total_qty", "date_only", "time"
         )
 
         fun of(
@@ -125,7 +139,22 @@ class BillData(
                     sale.isPaid -> sale.settledLabel(onBill = true)
                     else -> ""
                 },
-                "footer" to clean(SettingsPrefs.footerMessage(context))
+                "footer" to clean(SettingsPrefs.footerMessage(context)),
+                "subtotal" to Money.format(sale.subTotal),
+                "discount" to if (sale.discountAmount > 0) "-" + Money.format(sale.discountAmount) else "",
+                "tax" to if (sale.taxAmount > 0) Money.format(sale.taxAmount) else "",
+                "item_count" to items.size.toString(),
+                "total_qty" to items.sumOf { it.quantity }.qtyText(),
+                "date_only" to DateFmt.billDay(sale.createdAt),
+                "time" to DateFmt.billTime(sale.createdAt)
+            )
+
+            val tags = BillRules.tags(
+                voided = sale.isVoided,
+                paid = sale.isPaid,
+                hasDiscount = sale.discountAmount > 0,
+                hasRefund = sale.refundedAmount > 0,
+                hasCustomer = values.getValue("customer_name").isNotBlank()
             )
 
             val summary = buildList {
@@ -144,11 +173,13 @@ class BillData(
                     name = clean(it.productName),
                     detail = "${it.quantity.qtyText()}${it.unit} x ${Money.format(it.unitPrice)}",
                     total = Money.format(it.quantity * it.unitPrice - it.lineDiscount),
-                    note = shown(showNotes, it.note).ifBlank { null }
+                    note = shown(showNotes, it.note).ifBlank { null },
+                    qty = "${it.quantity.qtyText()}${clean(it.unit)}",
+                    price = Money.format(it.unitPrice)
                 )
             }
             val note = clean(sale.note).trim().ifBlank { null }
-            return BillData(values, lines, summary, logo, note, voided = sale.isVoided)
+            return BillData(values, lines, summary, logo, note, voided = sale.isVoided, tags = tags)
         }
 
         /** A made-up sale for the designer preview, with this shop's real details and settings. */

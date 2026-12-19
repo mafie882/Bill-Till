@@ -21,6 +21,13 @@ object TemplateStore {
     fun save(context: Context, template: ReceiptTemplate) =
         SettingsPrefs.setReceiptTemplate(context, template.toJson())
 
+    /** The designs saved under a name ("My designs"), newest first. */
+    fun savedDesigns(context: Context): List<SavedDesign> =
+        DesignLibrary.decode(SettingsPrefs.savedDesigns(context))
+
+    fun setSavedDesigns(context: Context, list: List<SavedDesign>) =
+        SettingsPrefs.setSavedDesigns(context, if (list.isEmpty()) null else DesignLibrary.encode(list))
+
     /** Forgets the saved design and returns the default. */
     fun reset(context: Context): ReceiptTemplate {
         SettingsPrefs.setReceiptTemplate(context, null)

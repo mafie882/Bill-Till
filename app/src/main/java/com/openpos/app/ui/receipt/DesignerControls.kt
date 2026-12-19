@@ -26,50 +26,12 @@ import com.openpos.app.receipt.BillElement
 import com.openpos.app.receipt.BillFontStyle
 import com.openpos.app.receipt.ElementShape
 import com.openpos.app.receipt.ElementType
+import com.openpos.app.receipt.LineStyle
 import com.openpos.app.receipt.PreviewScenario
 import com.openpos.app.receipt.ReceiptPreset
 
-private fun ElementType.label() = str(
-    when (this) {
-        ElementType.LOGO -> R.string.logo
-        ElementType.TEXT -> R.string.el_text
-        ElementType.DYNAMIC_FIELD -> R.string.el_dynamic_field
-        ElementType.ITEMS_TABLE -> R.string.block_items
-        ElementType.DIVIDER -> R.string.block_divider
-        ElementType.QR_CODE -> R.string.block_qr
-    }
-)
-
-private fun BillFontStyle.label() = str(
-    when (this) {
-        BillFontStyle.NORMAL -> R.string.font_normal
-        BillFontStyle.BOLD -> R.string.font_bold
-        BillFontStyle.ITALIC -> R.string.font_italic
-        BillFontStyle.BOLD_ITALIC -> R.string.font_bold_italic
-        BillFontStyle.MONOSPACE -> R.string.font_monospace
-    }
-)
-
-private fun BillAlign.label() = str(
-    when (this) {
-        BillAlign.LEFT -> R.string.align_left
-        BillAlign.CENTER -> R.string.align_center
-        BillAlign.RIGHT -> R.string.align_right
-    }
-)
-
-private fun ElementShape.label() = str(
-    when (this) {
-        ElementShape.NONE -> R.string.shape_none
-        ElementShape.RECTANGLE -> R.string.shape_rectangle
-        ElementShape.ROUNDED_RECT -> R.string.shape_rounded
-        ElementShape.PILL -> R.string.shape_pill
-        ElementShape.CIRCLE -> R.string.shape_circle
-        ElementShape.DASHED_BOX -> R.string.shape_dashed
-    }
-)
-
-private inline fun <reified T : Enum<T>> T.next(): T = enumValues<T>().let { it[(ordinal + 1) % it.size] }
+/** Handy characters for the text editor. Symbols, not words, so they need no translation. */
+private val SYMBOLS = listOf("\u09F3", "\u2605", "\u2713", "\u2665", "\u260E", "\u2702", "\u27A4", "\u2022", "\u2550", "\u2500")
 
 /** The bar under the preview: what can be changed on the selected block, plus "Add block". */
 @Composable
@@ -78,12 +40,13 @@ fun PropertyBar(
     onEditText: () -> Unit,
     onPickLogo: () -> Unit,
     onRemoveLogo: () -> Unit,
-    onAddBlock: () -> Unit
+    onAddBlock: () -> Unit,
+    onStyle: () -> Unit
 ) {
     val context = LocalContext.current
     val e = vm.selected
     var positioning by remember { mutableStateOf(false) }
-    val sized = e != null && e.type in listOf(ElementType.TEXT, ElementType.DYNAMIC_FIELD, ElementType.ITEMS_TABLE)
+    val sized = e != null && (e.isText || e.type == ElementType.ITEMS_TABLE || e.type == ElementType.BARCODE)
 
     Surface(tonalElevation = 4.dp) {
         // Two rows of fixed height, so the preview doesn't jump when the selection changes.
@@ -125,8 +88,11 @@ fun PropertyBar(
                     fun chip(label: String, onClick: () -> Unit) =
                         AssistChip(onClick = onClick, label = { Text(label) })
 
-                    val isText = e.type == ElementType.TEXT || e.type == ElementType.DYNAMIC_FIELD
-                    if (isText || e.type == ElementType.QR_CODE) chip(str(R.string.edit_text), onEditText)
+                    val isText = e.isText
+                    val spacer = e.type == ElementType.SPACER
+                    if (isText || e.type == ElementType.QR_CODE || e.type == ElementType.BARCODE) {
+                        chip(str(R.string.edit_text), onEditText)
+                    }
                     if (isText || e.type == ElementType.ITEMS_TABLE) {
                         chip(str(R.string.font_x, e.fontStyle.label())) { vm.update(e.copy(fontStyle = e.fontStyle.next<BillFontStyle>())) }
                     }
@@ -138,11 +104,11 @@ fun PropertyBar(
                         chip(str(R.string.remove_image), onRemoveLogo)
                     }
                     if (e.type == ElementType.DIVIDER) {
-                        val dashed = e.shape == ElementShape.DASHED_BOX
-                        chip(if (dashed) str(R.string.line_dashed) else str(R.string.line_solid)) {
-                            vm.update(e.copy(shape = if (dashed) ElementShape.NONE else ElementShape.DASHED_BOX))
+                        // A divider saved as a dashed box (older designs) counts as dashed; the next style replaces it.
+                        chip(str(R.string.line_style_x, e.lineKind.label())) {
+                            vm.update(e.copy(lineStyle = e.lineKind.next<LineStyle>(), shape = ElementShape.NONE))
                         }
-                    } else {
+                    } else if (!spacer) {
                         chip(str(R.string.shape_x, e.shape.label())) {
                             var next = e.shape.next<ElementShape>()
                             // Round outlines would cut through a tall list of items.
@@ -152,10 +118,10 @@ fun PropertyBar(
                             vm.update(e.copy(shape = next))
                         }
                     }
-                    if (e.type == ElementType.DIVIDER || e.shape != ElementShape.NONE) {
+                    if (e.type == ElementType.DIVIDER || (!spacer && e.shape != ElementShape.NONE)) {
                         chip(str(R.string.line_width_n, e.borderWidth.toInt())) { vm.update(e.copy(borderWidth = e.borderWidth.toInt() % 4 + 1f)) }
                     }
-                    if (e.type != ElementType.DIVIDER && e.type != ElementType.LOGO) {
+                    if (e.type != ElementType.DIVIDER && e.type != ElementType.LOGO && !spacer) {
                         FilterChip(
                             selected = e.invertedColors,
                             onClick = { vm.update(e.copy(invertedColors = !e.invertedColors)) },
@@ -174,6 +140,19 @@ fun PropertyBar(
                             label = { Text(str(R.string.item_notes)) }
                         )
                     }
+                    if (e.type == ElementType.BARCODE) {
+                        FilterChip(
+                            selected = e.caption,
+                            onClick = { vm.update(e.copy(caption = !e.caption)) },
+                            label = { Text(str(R.string.barcode_caption)) }
+                        )
+                    }
+                    chip(str(R.string.style_more), onStyle)
+                    FilterChip(
+                        selected = e.locked,
+                        onClick = { vm.update(e.copy(locked = !e.locked), reflow = false) },
+                        label = { Text(str(R.string.lock_block)) }
+                    )
                     FilterChip(
                         selected = positioning,
                         onClick = { positioning = !positioning },
@@ -188,9 +167,15 @@ fun PropertyBar(
     }
 }
 
-/** Under the top bar: undo and redo, ready-made layouts, paper width, and which bill to look at. */
+/** Under the top bar: undo and redo, layouts, paper width, page tools, and which bill to look at. */
 @Composable
-fun DesignerToolbar(vm: BillDesignerViewModel, onLayouts: () -> Unit) {
+fun DesignerToolbar(
+    vm: BillDesignerViewModel,
+    onLayouts: () -> Unit,
+    onBlocks: () -> Unit,
+    onPage: () -> Unit,
+    onDesigns: () -> Unit
+) {
     val context = LocalContext.current
     val template = vm.template ?: return
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
@@ -206,6 +191,9 @@ fun DesignerToolbar(vm: BillDesignerViewModel, onLayouts: () -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = str(R.string.redo))
             }
             AssistChip(onClick = onLayouts, label = { Text(str(R.string.ready_layouts)) })
+            AssistChip(onClick = onDesigns, label = { Text(str(R.string.my_designs)) })
+            AssistChip(onClick = onBlocks, label = { Text(str(R.string.blocks_list)) })
+            AssistChip(onClick = onPage, label = { Text(str(R.string.page_options)) })
             listOf(58, 80).forEach { mm ->
                 FilterChip(
                     selected = template.paperWidthMm == mm,
@@ -306,6 +294,11 @@ fun AddBlockSheet(vm: BillDesignerViewModel, onPickLogo: () -> Unit, onDismiss: 
             option(str(R.string.block_payment), str(R.string.block_payment_detail)) {
                 vm.add(text(docStr(R.string.block_payment_text), height = 62f))
             }
+            option(str(R.string.block_counts), str(R.string.block_counts_detail)) {
+                vm.add(
+                    text(docStr(R.string.doc_items_line, "{{item_count}}") + "||" + docStr(R.string.doc_qty_line, "{{total_qty}}"))
+                )
+            }
             option(str(R.string.block_qr), str(R.string.block_qr_detail)) {
                 vm.add(
                     BillElement(
@@ -314,8 +307,19 @@ fun AddBlockSheet(vm: BillDesignerViewModel, onPickLogo: () -> Unit, onDismiss: 
                     )
                 )
             }
+            option(str(R.string.block_barcode), str(R.string.block_barcode_detail)) {
+                vm.add(
+                    BillElement(
+                        type = ElementType.BARCODE, content = "{{invoice_no}}",
+                        x = 8f, y = 0f, width = full, height = 70f, fontSize = 18f
+                    )
+                )
+            }
             option(str(R.string.block_divider), str(R.string.block_divider_detail)) {
                 vm.add(BillElement(type = ElementType.DIVIDER, x = 8f, y = 0f, width = full, height = 10f))
+            }
+            option(str(R.string.block_spacer), str(R.string.block_spacer_detail)) {
+                vm.add(BillElement(type = ElementType.SPACER, x = 8f, y = 0f, width = full, height = 24f))
             }
             if (template.elements.none { it.type == ElementType.ITEMS_TABLE }) {
                 option(str(R.string.block_items), str(R.string.block_items_detail)) {
@@ -368,31 +372,56 @@ fun FieldsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * Edits a block's text. [preview] turns what is typed into what it prints for
+ * the sample bill, shown under the field as it is typed.
+ */
 @Composable
-fun TextEditorDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+fun TextEditorDialog(initial: String, preview: (String) -> String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    fun insert(token: String) {
+        value = TextFieldValue(
+            value.text.replaceRange(value.selection.min, value.selection.max, token),
+            TextRange(value.selection.min + token.length)
+        )
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(str(R.string.edit_text)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(value = value, onValueChange = { value = it }, modifier = Modifier.fillMaxWidth(), maxLines = 6)
                 Text(str(R.string.split_hint), style = MaterialTheme.typography.bodySmall)
+
+                Spacer(Modifier.height(8.dp))
+                Text(str(R.string.text_preview), style = MaterialTheme.typography.labelMedium)
+                val shown = preview(value.text).replace("||", "     ")
+                Surface(tonalElevation = 2.dp, shape = MaterialTheme.shapes.small, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        if (shown.isBlank()) str(R.string.text_preview_empty) else shown,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(8.dp)
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Text(str(R.string.insert_field), style = MaterialTheme.typography.labelMedium)
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     BillData.PLACEHOLDERS.forEach { name ->
-                        SuggestionChip(
-                            onClick = {
-                                val token = "{{$name}}"
-                                value = TextFieldValue(
-                                    value.text.replaceRange(value.selection.min, value.selection.max, token),
-                                    TextRange(value.selection.min + token.length)
-                                )
-                            },
-                            label = { Text(name) }
-                        )
+                        SuggestionChip(onClick = { insert("{{$name}}") }, label = { Text(name) })
+                    }
+                }
+
+                Text(str(R.string.insert_symbol), style = MaterialTheme.typography.labelMedium)
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    SYMBOLS.forEach { symbol ->
+                        SuggestionChip(onClick = { insert(symbol) }, label = { Text(symbol) })
                     }
                 }
             }

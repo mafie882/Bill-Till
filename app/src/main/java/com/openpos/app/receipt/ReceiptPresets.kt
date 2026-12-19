@@ -15,7 +15,10 @@ enum class ReceiptPreset(@StringRes val title: Int, @StringRes val detail: Int) 
     CLASSIC(R.string.layout_classic, R.string.layout_classic_detail),
     COMPACT(R.string.layout_compact, R.string.layout_compact_detail),
     DUE(R.string.layout_due, R.string.layout_due_detail),
-    QR(R.string.layout_qr, R.string.layout_qr_detail)
+    QR(R.string.layout_qr, R.string.layout_qr_detail),
+    MODERN(R.string.layout_modern, R.string.layout_modern_detail),
+    COLUMNS(R.string.layout_columns, R.string.layout_columns_detail),
+    ELEGANT(R.string.layout_elegant, R.string.layout_elegant_detail)
 }
 
 /** Made-up bills the designer can show a design with. */
@@ -23,7 +26,10 @@ enum class PreviewScenario(@StringRes val label: Int) {
     PAID(R.string.preview_paid),
     DUE(R.string.preview_due),
     NOTES(R.string.preview_notes),
-    BANGLA(R.string.preview_bangla)
+    BANGLA(R.string.preview_bangla),
+    REFUND(R.string.preview_refund),
+    VOID(R.string.preview_void),
+    LONG(R.string.preview_long)
 }
 
 /**
@@ -49,6 +55,8 @@ object ReceiptPresets {
 
         var y = 8f
         val elements = mutableListOf<BillElement>()
+        /** The typeface family of the text and items table placed from here on. */
+        var family = BillFontFamily.DEFAULT
 
         fun place(element: BillElement) {
             elements += element.copy(y = y)
@@ -60,13 +68,15 @@ object ReceiptPresets {
             size: Float = 20f,
             style: BillFontStyle = BillFontStyle.NORMAL,
             align: BillAlign = BillAlign.LEFT,
-            inverted: Boolean = false
+            inverted: Boolean = false,
+            shape: ElementShape = ElementShape.NONE
         ) = place(
             BillElement(
                 type = if ("{{" in content) ElementType.DYNAMIC_FIELD else ElementType.TEXT,
                 content = content, x = margin, y = y, width = full,
                 height = ceil(size * scale * 1.32f) + 2f, fontSize = size * scale,
-                fontStyle = style, textAlign = align, invertedColors = inverted
+                fontStyle = style, textAlign = align, invertedColors = inverted,
+                shape = shape, fontFamily = family
             )
         )
 
@@ -78,16 +88,34 @@ object ReceiptPresets {
             )
         )
 
+        /** A divider in one of the newer line styles. */
+        fun line(style: LineStyle, height: Float = 12f) = place(
+            BillElement(
+                type = ElementType.DIVIDER, x = margin, y = y, width = full, height = height,
+                lineStyle = style, borderWidth = 2f
+            )
+        )
+
         fun logo(width: Float, height: Float) = place(
             BillElement(type = ElementType.LOGO, x = (paper - width) / 2f, y = y, width = width, height = height)
         )
 
-        fun items(size: Float) = place(
-            BillElement(type = ElementType.ITEMS_TABLE, x = margin, y = y, width = full, height = 100f, fontSize = size * scale)
+        fun items(size: Float, columns: Boolean = false, serial: Boolean = false) = place(
+            BillElement(
+                type = ElementType.ITEMS_TABLE, x = margin, y = y, width = full, height = 100f, fontSize = size * scale,
+                tableLayout = if (columns) TableLayout.COLUMNS else TableLayout.LIST,
+                serialNumbers = serial, fontFamily = family
+            )
         )
 
         fun total(size: Float) =
             text(docStr(R.string.doc_total_caps) + "||{{grand_total}}", size, BillFontStyle.BOLD)
+
+        /** "Items: 3 || Qty: 5". */
+        fun counts(size: Float) = text(
+            docStr(R.string.doc_items_line, "{{item_count}}") + "||" + docStr(R.string.doc_qty_line, "{{total_qty}}"),
+            size
+        )
 
         /** Payments, change and refund. Every layout has all three. */
         fun paid(size: Float) {
@@ -98,6 +126,15 @@ object ReceiptPresets {
 
         fun due(size: Float, inverted: Boolean = false) =
             text(docStr(R.string.doc_due) + "||{{due_amount}}", size, BillFontStyle.BOLD, inverted = inverted)
+
+        fun barcode(height: Float) = place(
+            BillElement(
+                type = ElementType.BARCODE, content = "{{invoice_no}}", x = margin, y = y, width = full,
+                height = height, fontSize = 18f * scale
+            )
+        )
+
+        var frame = false
 
         // Address and phone always get a line each: on one line, an empty one
         // would leave its separator behind.
@@ -179,9 +216,69 @@ object ReceiptPresets {
                 )
                 text("{{footer}}", align = BillAlign.CENTER)
             }
+
+            ReceiptPreset.MODERN -> {
+                frame = true
+                logo(104f, 76f)
+                text("{{shop_name}}", 27f, BillFontStyle.BOLD, BillAlign.CENTER, inverted = true, shape = ElementShape.ROUNDED_RECT)
+                text("{{address}}", 18f, align = BillAlign.CENTER)
+                text("{{phone}}", 18f, align = BillAlign.CENTER)
+                line(LineStyle.DOTTED)
+                text("{{invoice_no}}||{{date}}", 18f, BillFontStyle.BOLD)
+                text(docStr(R.string.mr_customer_line, "{{customer_name}}"), 18f)
+                text(docStr(R.string.doc_served_by, "{{staff_name}}"), 18f)
+                line(LineStyle.DOTTED)
+                items(19f, columns = true, serial = true)
+                counts(18f)
+                line(LineStyle.DOUBLE)
+                total(26f)
+                paid(18f)
+                due(24f, inverted = true)
+                text("{{payment_status}}", 21f, BillFontStyle.BOLD, BillAlign.CENTER, shape = ElementShape.ROUNDED_RECT)
+                text("{{footer}}", 18f, align = BillAlign.CENTER)
+            }
+
+            ReceiptPreset.COLUMNS -> {
+                text("{{shop_name}}", 26f, BillFontStyle.BOLD, BillAlign.CENTER)
+                text("{{address}}", 18f, align = BillAlign.CENTER)
+                text("{{phone}}", 18f, align = BillAlign.CENTER)
+                divider(dashed = true)
+                text("{{invoice_no}}||{{date}}", 18f)
+                text(docStr(R.string.mr_customer_line, "{{customer_name}}"), 18f)
+                items(19f, columns = true, serial = true)
+                divider(dashed = true)
+                counts(18f)
+                total(26f)
+                paid(18f)
+                due(22f)
+                text("{{payment_status}}", 20f, BillFontStyle.BOLD, BillAlign.CENTER)
+                barcode(70f)
+                text("{{footer}}", 18f, align = BillAlign.CENTER)
+            }
+
+            ReceiptPreset.ELEGANT -> {
+                family = BillFontFamily.SERIF
+                logo(104f, 76f)
+                text("{{shop_name}}", 30f, BillFontStyle.BOLD, BillAlign.CENTER)
+                text("{{address}}", 18f, BillFontStyle.ITALIC, BillAlign.CENTER)
+                text("{{phone}}", 18f, BillFontStyle.ITALIC, BillAlign.CENTER)
+                line(LineStyle.DOUBLE)
+                text("{{invoice_no}}||{{date}}", 18f)
+                text(docStr(R.string.mr_customer_line, "{{customer_name}}"), 18f)
+                line(LineStyle.DOUBLE)
+                items(19f)
+                line(LineStyle.DOUBLE)
+                total(27f)
+                text("({{total_in_words}})", 17f, BillFontStyle.ITALIC)
+                paid(18f)
+                due(24f, inverted = true)
+                text("{{payment_status}}", 21f, BillFontStyle.BOLD, BillAlign.CENTER)
+                text("{{footer}}", 20f, BillFontStyle.ITALIC, BillAlign.CENTER)
+                line(LineStyle.CUT, height = 20f)
+            }
         }
 
-        return ReceiptTemplate(paperWidthMm = paperWidthMm, elements = elements)
+        return ReceiptTemplate(paperWidthMm = paperWidthMm, elements = elements, pageFrame = frame)
     }
 
     /** A made-up bill for [scenario], with this shop's real details and settings. Call on the main thread. */
@@ -219,6 +316,20 @@ object ReceiptPresets {
                 item(docStr(R.string.doc_sample_bn_item), 2.0, 350.0),
                 item(docStr(R.string.doc_sample_bn_item_other), 1.0, 250.0)
             )
+
+            PreviewScenario.REFUND -> paid.copy(refundedAmount = 450.0) to
+                listOf(item(first, 2.0, 500.0), item(second, 1.0, 450.0))
+
+            PreviewScenario.VOID -> paid.copy(isVoided = true) to
+                listOf(item(first, 2.0, 500.0), item(second, 1.0, 450.0))
+
+            PreviewScenario.LONG -> {
+                val lines = (1..12).map { n -> item("$first $n", (n % 3 + 1).toDouble(), 100.0 + n * 25.0) }
+                val sum = lines.sumOf { it.quantity * it.unitPrice }
+                paid.copy(
+                    subTotal = sum, discountAmount = 0.0, total = sum, amountPaid = sum, changeDue = 0.0
+                ) to lines
+            }
         }
         return BillData.of(context, sale, items, emptyList(), logo)
     }

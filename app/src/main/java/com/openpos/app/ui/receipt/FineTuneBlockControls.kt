@@ -1,8 +1,10 @@
 package com.openpos.app.ui.receipt
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -22,10 +24,16 @@ import com.openpos.app.i18n.str
 /** How far one tap moves a block, in template units (printer dots). */
 private const val STEP = 2f
 
-/** Moves the selected block a little at a time, for placing it more finely than a finger can. */
+/**
+ * Moves the selected block a little at a time, for placing it more finely than a finger can,
+ * and puts it against the margins or across the whole paper.
+ */
 @Composable
 fun FineTuneBlockControls(vm: BillDesignerViewModel) {
-    Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().height(48.dp).horizontalScroll(rememberScrollState()),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         IconButton(onClick = { vm.nudge(-STEP, 0f) }) {
             Icon(Icons.Default.ChevronLeft, contentDescription = str(R.string.move_left))
         }
@@ -38,6 +46,9 @@ fun FineTuneBlockControls(vm: BillDesignerViewModel) {
         IconButton(onClick = { vm.nudge(0f, STEP) }) {
             Icon(Icons.Default.KeyboardArrowDown, contentDescription = str(R.string.move_down))
         }
+        TextButton(onClick = { vm.alignLeft() }) { Text(str(R.string.edge_left)) }
         TextButton(onClick = { vm.centre() }) { Text(str(R.string.centre_block)) }
+        TextButton(onClick = { vm.alignRight() }) { Text(str(R.string.edge_right)) }
+        TextButton(onClick = { vm.fullWidth() }) { Text(str(R.string.full_width)) }
     }
 }
