@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.openpos.app.data.AppDatabase
 import com.openpos.app.data.ChargeCodec
 import com.openpos.app.data.CreditSplit
+import com.openpos.app.data.DocumentNumbers
 import com.openpos.app.data.ResolvedCharge
 import com.openpos.app.data.ReturnMath
 import com.openpos.app.data.ReturnRequest
@@ -157,18 +158,25 @@ class PosRepository(private val db: AppDatabase) {
         return candidate
     }
 
+    /**
+     * Adds [addQty] to [product]'s stock and logs a "Restock" movement. The new
+     * count and the history row are written in one transaction, so one can't
+     * be saved without the other.
+     */
     suspend fun restock(product: Product, addQty: Double, note: String?) {
-        db.productDao().adjustStock(product.id, addQty)
-        db.stockMovementDao().insert(
-            StockMovement(
-                productId = product.id,
-                productName = product.name,
-                changeQty = addQty,
-                reason = "Restock",
-                note = note,
-                createdAt = System.currentTimeMillis()
+        db.withTransaction {
+            db.productDao().adjustStock(product.id, addQty)
+            db.stockMovementDao().insert(
+                StockMovement(
+                    productId = product.id,
+                    productName = product.name,
+                    changeQty = addQty,
+                    reason = "Restock",
+                    note = note,
+                    createdAt = System.currentTimeMillis()
+                )
             )
-        )
+        }
     }
 
     /**
@@ -391,7 +399,8 @@ class PosRepository(private val db: AppDatabase) {
         )
         val payment = DuePayment(
             saleId = sale.id,
-            receiptNo = String.format(Locale.US, "PAY-%06d", db.duePaymentDao().count() + 1),
+            // Highest existing number + 1 (not a row count), worked out in this same transaction.
+            receiptNo = DocumentNumbers.nextDuePaymentReceiptNo(db.duePaymentDao().getAll().map { it.receiptNo }),
             amount = applied,
             dueBefore = sale.dueAmount,
             paymentMethod = paymentMethod,
@@ -761,14 +770,21 @@ class PosRepository(private val db: AppDatabase) {
         }
     suspend fun deletePayable(payable: Payable) = db.payableDao().delete(payable)
 
-    /** Records a payment this shop makes toward a payable, marking it settled once fully paid. */
-    suspend fun payTowardPayable(payable: Payable, amount: Double) {
-        val remaining = (payable.totalAmount - payable.paidAmount).coerceAtLeast(0.0)
+    /**
+     * Records a payment this shop makes toward a payable, marking it settled once
+     * fully paid. Only [payable]'s id is used: the row is read fresh inside the
+     * transaction (like [payBorrowedItem]), so two payments made from the same
+     * stale list item, or a double tap, add up instead of the second one
+     * overwriting the first.
+     */
+    suspend fun payTowardPayable(payable: Payable, amount: Double): Unit = db.withTransaction {
+        val current = db.payableDao().getById(payable.id) ?: return@withTransaction
+        val remaining = (current.totalAmount - current.paidAmount).coerceAtLeast(0.0)
         val applied = amount.coerceIn(0.0, remaining)
-        if (applied <= 0.0) return
-        val newPaid = payable.paidAmount + applied
+        if (applied <= 0.0) return@withTransaction
+        val newPaid = current.paidAmount + applied
         db.payableDao().update(
-            payable.copy(paidAmount = newPaid, isSettled = newPaid >= payable.totalAmount - 0.009)
+            current.copy(paidAmount = newPaid, isSettled = newPaid >= current.totalAmount - 0.009)
         )
     }
 
@@ -779,8 +795,28 @@ class PosRepository(private val db: AppDatabase) {
             db.advanceOrderDao().update(order); order.id
         }
     suspend fun deleteAdvanceOrder(order: AdvanceOrder) = db.advanceOrderDao().delete(order)
-    suspend fun updateAdvanceOrderStatus(order: AdvanceOrder, status: String) =
-        db.advanceOrderDao().update(order.copy(status = status))
+
+    /**
+     * Saves a NEW advance order and returns it with its id and its "ADV-0001"
+     * style number. [order]'s own `orderNo` and `id` are ignored: the number is
+     * the highest existing one + 1 (not a row count), worked out in the same
+     * transaction that inserts the row.
+     */
+    suspend fun createAdvanceOrder(order: AdvanceOrder): AdvanceOrder = db.withTransaction {
+        val orderNo = DocumentNumbers.nextAdvanceOrderNo(db.advanceOrderDao().getAll().map { it.orderNo })
+        val numbered = order.copy(id = 0L, orderNo = orderNo)
+        numbered.copy(id = db.advanceOrderDao().insert(numbered))
+    }
+
+    /**
+     * Sets an advance order's status. Only [order]'s id is used: the row is read
+     * fresh inside the transaction, so a stale list item can't write old values
+     * back over a newer row.
+     */
+    suspend fun updateAdvanceOrderStatus(order: AdvanceOrder, status: String): Unit = db.withTransaction {
+        val current = db.advanceOrderDao().getById(order.id) ?: return@withTransaction
+        db.advanceOrderDao().update(current.copy(status = status))
+    }
 
     // ---- Backup / restore (raw access for BackupManager) ----
 
