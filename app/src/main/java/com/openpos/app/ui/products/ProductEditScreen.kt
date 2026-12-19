@@ -20,10 +20,13 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -166,6 +169,22 @@ fun ProductEditScreen(
                 },
                 actions = {
                     if (existing != null) {
+                        // Favourite: applies at once (like Duplicate and Delete), not on
+                        // Save. It lives here and not on the Sell tiles, where it got
+                        // tapped by accident. Saving keeps the star (PosRepository.saveProduct).
+                        val starred = existing?.isFavorite == true
+                        IconButton(onClick = {
+                            existing?.let { product ->
+                                vm.setFavorite(product, !starred)
+                                existing = product.copy(isFavorite = !starred)
+                            }
+                        }) {
+                            Icon(
+                                imageVector = if (starred) Icons.Default.Star else Icons.Default.StarBorder,
+                                contentDescription = str(if (starred) R.string.remove_favourite else R.string.add_favourite),
+                                tint = if (starred) Color(0xFFF5A623) else LocalContentColor.current
+                            )
+                        }
                         IconButton(onClick = { showDuplicateDialog = true }) {
                             Icon(Icons.Default.ContentCopy, contentDescription = str(R.string.duplicate_product))
                         }
