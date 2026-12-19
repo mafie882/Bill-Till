@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -63,14 +64,14 @@ fun ReceiptScreen(
     var sale by remember { mutableStateOf<Sale?>(null) }
     var items by remember { mutableStateOf<List<SaleItem>>(emptyList()) }
     var duePayments by remember { mutableStateOf<List<DuePayment>>(emptyList()) }
-    var showReceivePayment by remember { mutableStateOf(false) }
+    var showReceivePayment by rememberSaveable { mutableStateOf(false) }
     var moneyReceipt by remember { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
     var returns by remember { mutableStateOf<List<Pair<Refund, List<RefundItem>>>>(emptyList()) }
     var returnedQty by remember { mutableStateOf<Map<Long, Double>>(emptyMap()) }
-    var showPrintMethodDialog by remember { mutableStateOf(false) }
-    var showPrinterPicker by remember { mutableStateOf(false) }
-    var showShareDialog by remember { mutableStateOf(false) }
-    var showVoidDialog by remember { mutableStateOf(false) }
+    var showPrintMethodDialog by rememberSaveable { mutableStateOf(false) }
+    var showPrinterPicker by rememberSaveable { mutableStateOf(false) }
+    var showShareDialog by rememberSaveable { mutableStateOf(false) }
+    var showVoidDialog by rememberSaveable { mutableStateOf(false) }
     var refreshTrigger by remember { mutableStateOf(0) }
 
     LaunchedEffect(saleId, refreshTrigger) {

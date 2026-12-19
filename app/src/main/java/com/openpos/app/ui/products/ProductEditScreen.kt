@@ -24,12 +24,16 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.widget.Toast
 import com.openpos.app.data.entity.Product
 import com.openpos.app.data.repository.MAX_PRODUCT_COPIES
@@ -38,9 +42,17 @@ import com.openpos.app.ui.common.LocalProductImage
 import com.openpos.app.util.ImageStore
 import com.openpos.app.util.rememberBarcodeScanner
 import kotlinx.coroutines.launch
+import java.io.File
 
 /** Common units of measurement; a product can also use a custom one typed in below. */
 val commonUnits = listOf("pcs", "kg", "g", "l", "ml", "box", "dozen", "pack", "m", "ft")
+
+/** The Activity behind a Compose [Context], which may be wrapped (null if there is none). */
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,11 +71,24 @@ fun ProductEditScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
+    // The activity restarts when the phone is turned (and a cheap phone can kill the
+    // whole app while the gallery or camera is open), so what the person typed is
+    // rememberSaveable. Two things stay plain `remember` on purpose: `existing` (a
+    // Product can't go in a Bundle; it is read again from productId below), and
+    // `saving` (a Save in flight finishes on the old screen, so a restored `true`
+    // would never clear). `loaded` also stays plain: the form waits for that re-read.
     var loaded by remember { mutableStateOf(productId == 0L) }
-    var imageUri by remember { mutableStateOf<String?>(null) }
+    // True once the fields hold the saved product's values or what was typed over
+    // them. A restored screen must not fill them from the database a second time.
+    var formFilled by rememberSaveable(productId) { mutableStateOf(false) }
+    // The stock count the form was filled with: "did the person change it?" is asked
+    // against this, not against `existing`, which a restore reads again from the
+    // database (a count changed meanwhile would otherwise be overwritten by the old text).
+    var filledStock by rememberSaveable(productId) { mutableStateOf<Double?>(null) }
+    var imageUri by rememberSaveable { mutableStateOf<String?>(null) }
     // The photo file the saved product points at. It stays on disk until a
     // different one has been saved.
-    var savedImage by remember { mutableStateOf<String?>(null) }
+    var savedImage by rememberSaveable { mutableStateOf<String?>(null) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         val picked = uri?.let { ImageStore.copyToInternal(context, it) }
         if (picked != null) {
@@ -71,26 +96,38 @@ fun ProductEditScreen(
             imageUri = picked
         }
     }
+    val activity = context.findActivity()
     // Leaving without saving: a newly picked photo belongs to no product.
     DisposableEffect(Unit) {
-        onDispose { if (imageUri != savedImage) ImageStore.delete(imageUri) }
+        onDispose {
+            // Turning the phone disposes this screen too, but it comes back with the
+            // same picked photo from its saved state, so the file has to stay.
+            val rotating = activity?.isChangingConfigurations == true
+            if (!rotating && imageUri != savedImage) ImageStore.delete(imageUri)
+        }
     }
-    var name by remember { mutableStateOf("") }
-    var sku by remember { mutableStateOf("") }
-    var barcode by remember { mutableStateOf("") }
-    var sellPrice by remember { mutableStateOf("") }
-    var costPrice by remember { mutableStateOf("") }
-    var taxPercent by remember { mutableStateOf("0") }
-    var stockQty by remember { mutableStateOf("0") }
-    var lowStockThreshold by remember { mutableStateOf("5") }
-    var trackStock by remember { mutableStateOf(true) }
-    var categoryId by remember { mutableStateOf<Long?>(null) }
-    var unit by remember { mutableStateOf("pcs") }
+    // A restored photo whose file is gone (the system can destroy the screen without
+    // a rotation) must never be saved: fall back to the saved one.
+    LaunchedEffect(Unit) {
+        val picked = imageUri
+        if (picked != null && picked != savedImage && !File(picked).exists()) imageUri = savedImage
+    }
+    var name by rememberSaveable { mutableStateOf("") }
+    var sku by rememberSaveable { mutableStateOf("") }
+    var barcode by rememberSaveable { mutableStateOf("") }
+    var sellPrice by rememberSaveable { mutableStateOf("") }
+    var costPrice by rememberSaveable { mutableStateOf("") }
+    var taxPercent by rememberSaveable { mutableStateOf("0") }
+    var stockQty by rememberSaveable { mutableStateOf("0") }
+    var lowStockThreshold by rememberSaveable { mutableStateOf("5") }
+    var trackStock by rememberSaveable { mutableStateOf(true) }
+    var categoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var unit by rememberSaveable { mutableStateOf("pcs") }
     var existing by remember { mutableStateOf<Product?>(null) }
-    var showDuplicateDialog by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var showDuplicateDialog by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     // Why the last press of Save didn't save.
-    var problem by remember { mutableStateOf<String?>(null) }
+    var problem by rememberSaveable { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     val stockEditable = if (productId == 0L) canAddStock else canCorrectStock
 
@@ -140,19 +177,25 @@ fun ProductEditScreen(
             val p = vm.getProduct(productId)
             if (p != null) {
                 existing = p
-                name = p.name
-                sku = p.sku ?: ""
-                barcode = p.barcode ?: ""
-                sellPrice = p.sellPrice.toString()
-                costPrice = p.costPrice.toString()
-                taxPercent = p.taxPercent.toString()
-                stockQty = p.stockQty.toString()
-                lowStockThreshold = p.lowStockThreshold.toString()
-                trackStock = p.trackStock
-                categoryId = p.categoryId
-                imageUri = p.imageUri
-                savedImage = p.imageUri
-                unit = p.unit
+                // After a restore the fields already hold what was typed (and the
+                // picked photo): only `existing` is read again.
+                if (!formFilled) {
+                    name = p.name
+                    sku = p.sku ?: ""
+                    barcode = p.barcode ?: ""
+                    sellPrice = p.sellPrice.toString()
+                    costPrice = p.costPrice.toString()
+                    taxPercent = p.taxPercent.toString()
+                    stockQty = p.stockQty.toString()
+                    lowStockThreshold = p.lowStockThreshold.toString()
+                    trackStock = p.trackStock
+                    categoryId = p.categoryId
+                    imageUri = p.imageUri
+                    savedImage = p.imageUri
+                    unit = p.unit
+                    filledStock = p.stockQty
+                    formFilled = true
+                }
             }
             loaded = true
         }
@@ -350,7 +393,7 @@ fun ProductEditScreen(
                     // Null leaves the saved count alone, so saving a price can't
                     // undo a sale or a count made since this screen opened.
                     val typedStock = stockQty.toAmountOrNull()
-                    val newStock = if (!trackStock || !stockEditable || typedStock == existing?.stockQty) null else typedStock
+                    val newStock = if (!trackStock || !stockEditable || typedStock == filledStock) null else typedStock
                     val product = Product(
                         id = productId,
                         name = name.trim(),
@@ -399,8 +442,8 @@ private fun DuplicateProductDialog(
     onDismiss: () -> Unit,
     onConfirm: (copies: Int, copyStock: Boolean) -> Unit
 ) {
-    var countText by remember { mutableStateOf("1") }
-    var copyStock by remember { mutableStateOf(false) }
+    var countText by rememberSaveable { mutableStateOf("1") }
+    var copyStock by rememberSaveable { mutableStateOf(false) }
     val count = countText.toIntOrNull()
     val valid = count != null && count in 1..MAX_PRODUCT_COPIES
 

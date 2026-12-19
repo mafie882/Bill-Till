@@ -15,6 +15,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -47,11 +50,16 @@ fun StaffListScreen(
 ) {
     val vm = appViewModel { app -> StaffViewModel(app.repository) }
     val staff by vm.staff.collectAsState()
-    var editing by remember { mutableStateOf<StaffUser?>(null) }
-    var showEditor by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf<StaffUser?>(null) }
+    // The account behind an open dialog is found again by id (a StaffUser can't go in a Bundle).
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val editing = staff.firstOrNull { it.id == editingId }
+    var showEditor by rememberSaveable { mutableStateOf(false) }
+    var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val deleting = staff.firstOrNull { it.id == deletingId }
 
-    if (showEditor) {
+    // After a restore the list may still be loading: wait for it, or an edit of an
+    // existing account would open as "New staff" and Save would add a second one.
+    if (showEditor && (editingId == null || editing != null)) {
         StaffEditDialog(
             initial = editing,
             allStaff = staff,
@@ -66,7 +74,7 @@ fun StaffListScreen(
     deleting?.let { target ->
         val problem = lastAdminProblem(requireStaffPin, staff, target, null)
         AlertDialog(
-            onDismissRequest = { deleting = null },
+            onDismissRequest = { deletingId = null },
             title = { Text(if (problem == null) str(R.string.delete_name_title, target.name) else str(R.string.cant_delete_name, target.name)) },
             text = {
                 Text(
@@ -80,14 +88,14 @@ fun StaffListScreen(
             },
             confirmButton = {
                 if (problem == null) {
-                    TextButton(onClick = { vm.deleteStaff(target); deleting = null }) { Text(str(R.string.delete)) }
+                    TextButton(onClick = { vm.deleteStaff(target); deletingId = null }) { Text(str(R.string.delete)) }
                 } else {
-                    TextButton(onClick = { deleting = null }) { Text(str(R.string.ok)) }
+                    TextButton(onClick = { deletingId = null }) { Text(str(R.string.ok)) }
                 }
             },
             dismissButton = {
                 if (problem == null) {
-                    TextButton(onClick = { deleting = null }) { Text(str(R.string.cancel)) }
+                    TextButton(onClick = { deletingId = null }) { Text(str(R.string.cancel)) }
                 }
             }
         )
@@ -103,7 +111,7 @@ fun StaffListScreen(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { editing = null; showEditor = true }) {
+            FloatingActionButton(onClick = { editingId = null; showEditor = true }) {
                 Icon(Icons.Default.Add, contentDescription = str(R.string.add_staff))
             }
         }
@@ -120,10 +128,10 @@ fun StaffListScreen(
                         supportingContent = { Text(staffSummary(s)) },
                         trailingContent = {
                             Row {
-                                IconButton(onClick = { editing = s; showEditor = true }) {
+                                IconButton(onClick = { editingId = s.id; showEditor = true }) {
                                     Icon(Icons.Default.Edit, contentDescription = str(R.string.edit))
                                 }
-                                IconButton(onClick = { deleting = s }) {
+                                IconButton(onClick = { deletingId = s.id }) {
                                     Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
                                 }
                             }
@@ -148,6 +156,12 @@ private fun staffSummary(s: StaffUser): String {
     return if (s.isActive) role else str(R.string.switched_off, role)
 }
 
+/** A set of permission keys, saved as a list (a Set may not be Bundle-safe). */
+private val StringSetSaver: Saver<Set<String>, Any> = listSaver(
+    save = { it.toList() },
+    restore = { it.toSet() }
+)
+
 @Composable
 private fun StaffEditDialog(
     initial: StaffUser?,
@@ -156,12 +170,12 @@ private fun StaffEditDialog(
     onDismiss: () -> Unit,
     onSave: (StaffUser) -> Unit
 ) {
-    var name by remember { mutableStateOf(initial?.name ?: "") }
-    var pin by remember { mutableStateOf(initial?.pin ?: "") }
+    var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
+    var pin by rememberSaveable { mutableStateOf(initial?.pin ?: "") }
     // The first account is usually the owner's, so suggest admin while there's no active admin.
-    var role by remember { mutableStateOf(initial?.role ?: if (allStaff.none { it.isActiveAdmin() }) "ADMIN" else "CASHIER") }
-    var isActive by remember { mutableStateOf(initial?.isActive ?: true) }
-    var permissions by remember { mutableStateOf(initial?.permissionSet() ?: emptySet()) }
+    var role by rememberSaveable { mutableStateOf(initial?.role ?: if (allStaff.none { it.isActiveAdmin() }) "ADMIN" else "CASHIER") }
+    var isActive by rememberSaveable { mutableStateOf(initial?.isActive ?: true) }
+    var permissions by rememberSaveable(stateSaver = StringSetSaver) { mutableStateOf<Set<String>>(initial?.permissionSet() ?: emptySet()) }
 
     val edited = (initial ?: StaffUser(name = "", pin = "")).copy(
         name = name.trim(),

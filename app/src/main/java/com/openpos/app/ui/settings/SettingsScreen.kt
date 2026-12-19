@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -61,6 +63,20 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** The backup parts ticked in the export dialog, saved by name. */
+private val BackupPartsSaver: Saver<Set<BackupPart>, Any> = listSaver(
+    save = { parts -> parts.map { it.name } },
+    restore = { names -> names.mapNotNull { n -> BackupPart.entries.firstOrNull { it.name == n } }.toSet() }
+)
+
+/** The parts an export in progress was asked for (null when none); saved by name. */
+private val PendingPartsSaver: Saver<Set<BackupPart>?, Any> = Saver(
+    save = { parts -> parts?.map { it.name } },
+    restore = { saved ->
+        (saved as List<*>).mapNotNull { n -> BackupPart.entries.firstOrNull { it.name == n } }.toSet()
+    }
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -90,15 +106,15 @@ fun SettingsScreen(
     // Live: follows the setting even when a restore changes it.
     val requireStaffPin = cartViewModel.requireStaffPin
     val staffList by staffVm.staff.collectAsState()
-    var showEnableLockDialog by remember { mutableStateOf(false) }
+    var showEnableLockDialog by rememberSaveable { mutableStateOf(false) }
     var shopMode by remember(settingsVersion) { mutableStateOf(ShopIdentity.mode(context)) }
     var hasRecoveryCode by remember(settingsVersion) { mutableStateOf(RecoveryCode.isSetUp(context)) }
     /** A code that was just made and must be shown, once, before anything else. */
     var newRecoveryCode by remember { mutableStateOf<String?>(null) }
-    var confirmReplaceRecovery by remember { mutableStateOf(false) }
+    var confirmReplaceRecovery by rememberSaveable { mutableStateOf(false) }
     var bankNames by remember(settingsVersion) { mutableStateOf(SettingsPrefs.bankNames(context)) }
     var paperWidthMm by remember(settingsVersion) { mutableStateOf(SettingsPrefs.paperWidthMm(context)) }
-    var newBankText by remember { mutableStateOf("") }
+    var newBankText by rememberSaveable { mutableStateOf("") }
 
     // Admin-only sensitive settings (business details, currency, staff
     // accounts, backup/restore). When staff PIN is off, there's only one
@@ -106,8 +122,8 @@ fun SettingsScreen(
     // CASHIER needs an ADMIN's PIN to get in here — entered once per visit
     // to this screen, not stored anywhere.
     var adminUnlockedThisVisit by remember { mutableStateOf(false) }
-    var showAdminPinDialog by remember { mutableStateOf(false) }
-    var adminPinError by remember { mutableStateOf<String?>(null) }
+    var showAdminPinDialog by rememberSaveable { mutableStateOf(false) }
+    var adminPinError by rememberSaveable { mutableStateOf<String?>(null) }
     val isAdmin = !requireStaffPin || cartViewModel.loggedInStaffRole == "ADMIN" || adminUnlockedThisVisit
 
     if (showAdminPinDialog) {
@@ -242,15 +258,17 @@ fun SettingsScreen(
     }
 
     val allBackupParts = remember { BackupPart.entries.toSet() }
-    var pendingExportParts by remember { mutableStateOf<Set<BackupPart>?>(null) }
-    var showBackupPartsDialog by remember { mutableStateOf(false) }
-    var selectedBackupParts by remember { mutableStateOf(allBackupParts) }
+    // Saved: the file picker for an export can restart the screen, and the callback
+    // needs to know what to export (otherwise the empty file it made is left behind).
+    var pendingExportParts by rememberSaveable(stateSaver = PendingPartsSaver) { mutableStateOf<Set<BackupPart>?>(null) }
+    var showBackupPartsDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedBackupParts by rememberSaveable(stateSaver = BackupPartsSaver) { mutableStateOf(allBackupParts) }
     /** Non-null while a backup is being saved, read or restored: what to show next to the spinner. */
     var backupBusy by remember { mutableStateOf<String?>(null) }
     var pendingRestore by remember { mutableStateOf<Pair<Uri, BackupManager.Preview>?>(null) }
     // This phone's log of exports and imports (see BackupHistory) — not a setting, so a restore keeps it.
     var backupHistory by remember { mutableStateOf(BackupHistory.all(context)) }
-    var showBackupHistory by remember { mutableStateOf(false) }
+    var showBackupHistory by rememberSaveable { mutableStateOf(false) }
     fun logBackup(entry: BackupHistory.Entry) {
         BackupHistory.add(context, entry)
         backupHistory = BackupHistory.all(context)
@@ -953,7 +971,7 @@ private fun BackupHistoryDialog(
     onClear: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var confirmClear by remember { mutableStateOf(false) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },

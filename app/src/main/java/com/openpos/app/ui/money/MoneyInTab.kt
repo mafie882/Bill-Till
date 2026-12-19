@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,8 +44,10 @@ internal fun MoneyInTab(staffName: String?) {
     val repository = openPosApp().repository
     val scope = rememberCoroutineScope()
     val entries by remember { repository.observeMoneyIn() }.collectAsState(initial = emptyList())
-    var showAdd by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<MoneyIn?>(null) }
+    var showAdd by rememberSaveable { mutableStateOf(false) }
+    // The entry being edited is found again by id (a MoneyIn can't go in a Bundle).
+    var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val editing = entries.firstOrNull { it.id == editingId }
     var receiptToShow by remember { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
 
     receiptToShow?.let { (receipt, heading) ->
@@ -55,7 +58,7 @@ internal fun MoneyInTab(staffName: String?) {
         val existing = editing
         fun close() {
             showAdd = false
-            editing = null
+            editingId = null
         }
         MoneyInDialog(
             existing = existing,
@@ -127,7 +130,7 @@ internal fun MoneyInTab(staffName: String?) {
                                     }
                                 }
                             },
-                            modifier = Modifier.clickable { editing = entry }
+                            modifier = Modifier.clickable { editingId = entry.id }
                         )
                         HorizontalDivider()
                     }
@@ -154,16 +157,16 @@ private fun MoneyInDialog(
 ) {
     val context = LocalContext.current
     val banks = remember { SettingsPrefs.bankNames(context) }
-    var amountText by remember { mutableStateOf(existing?.amount?.trimZeros() ?: "") }
-    var from by remember { mutableStateOf(existing?.receivedFrom ?: "") }
-    var phone by remember { mutableStateOf(existing?.phone ?: "") }
-    var reason by remember { mutableStateOf(existing?.reason ?: "") }
-    var method by remember { mutableStateOf(existing?.paymentMethod ?: paymentMethods.first()) }
-    var bankName by remember { mutableStateOf(existing?.bankName ?: "") }
-    var note by remember { mutableStateOf(existing?.note ?: "") }
-    var receivedAt by remember { mutableStateOf(existing?.createdAt ?: System.currentTimeMillis()) }
-    var showDatePicker by remember { mutableStateOf(false) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var amountText by rememberSaveable { mutableStateOf(existing?.amount?.trimZeros() ?: "") }
+    var from by rememberSaveable { mutableStateOf(existing?.receivedFrom ?: "") }
+    var phone by rememberSaveable { mutableStateOf(existing?.phone ?: "") }
+    var reason by rememberSaveable { mutableStateOf(existing?.reason ?: "") }
+    var method by rememberSaveable { mutableStateOf(existing?.paymentMethod ?: paymentMethods.first()) }
+    var bankName by rememberSaveable { mutableStateOf(existing?.bankName ?: "") }
+    var note by rememberSaveable { mutableStateOf(existing?.note ?: "") }
+    var receivedAt by rememberSaveable { mutableStateOf(existing?.createdAt ?: System.currentTimeMillis()) }
+    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val amount = amountText.toAmountOrNull() ?: 0.0
 
     if (showDatePicker) {

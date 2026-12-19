@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -38,13 +39,13 @@ fun CartScreen(
     onOpenHeldOrders: () -> Unit = {}
 ) {
     val lines by cartViewModel.lines
-    var showHoldDialog by remember { mutableStateOf(false) }
-    var editingQtyIndex by remember { mutableStateOf<Int?>(null) }
-    var editingNoteIndex by remember { mutableStateOf<Int?>(null) }
-    var showAddCharge by remember { mutableStateOf(false) }
+    var showHoldDialog by rememberSaveable { mutableStateOf(false) }
+    var editingQtyIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var editingNoteIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var showAddCharge by rememberSaveable { mutableStateOf(false) }
 
     if (showHoldDialog) {
-        var label by remember { mutableStateOf("") }
+        var label by rememberSaveable { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showHoldDialog = false },
             title = { Text(str(R.string.hold_order_title)) },
@@ -81,7 +82,7 @@ fun CartScreen(
     editingQtyIndex?.let { index ->
         val line = lines.getOrNull(index)
         if (line != null) {
-            var text by remember(index) { mutableStateOf(line.quantity.qtyText()) }
+            var text by rememberSaveable(index) { mutableStateOf(line.quantity.qtyText()) }
             AlertDialog(
                 onDismissRequest = { editingQtyIndex = null },
                 title = { Text(str(R.string.quantity)) },
@@ -108,9 +109,9 @@ fun CartScreen(
         }
     }
 
-    var showBillNote by remember { mutableStateOf(false) }
+    var showBillNote by rememberSaveable { mutableStateOf(false) }
     if (showBillNote) {
-        var draft by remember { mutableStateOf(cartViewModel.note) }
+        var draft by rememberSaveable { mutableStateOf(cartViewModel.note) }
         AlertDialog(
             onDismissRequest = { showBillNote = false },
             title = { Text(str(R.string.additional_info)) },
@@ -145,9 +146,9 @@ fun CartScreen(
     editingNoteIndex?.let { index ->
         val line = lines.getOrNull(index)
         if (line != null) {
-            var text by remember(index) { mutableStateOf(line.note ?: "") }
-            var sourcedFrom by remember(index) { mutableStateOf(line.sourcedFromShop ?: "") }
-            var costText by remember(index) { mutableStateOf(line.sourcedCost?.trimZeros() ?: "") }
+            var text by rememberSaveable(index) { mutableStateOf(line.note ?: "") }
+            var sourcedFrom by rememberSaveable(index) { mutableStateOf(line.sourcedFromShop ?: "") }
+            var costText by rememberSaveable(index) { mutableStateOf(line.sourcedCost?.trimZeros() ?: "") }
             AlertDialog(
                 onDismissRequest = { editingNoteIndex = null },
                 title = { Text(str(R.string.description_for, line.name)) },
@@ -398,9 +399,9 @@ private fun AddChargeDialog(
     onDismiss: () -> Unit,
     onAdd: (ChargeLine) -> Unit
 ) {
-    var label by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf(ChargeType.FIXED) }
-    var value by remember { mutableStateOf("") }
+    var label by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf(ChargeType.FIXED) }
+    var value by rememberSaveable { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,

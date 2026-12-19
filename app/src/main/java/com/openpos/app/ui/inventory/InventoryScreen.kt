@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -36,9 +37,12 @@ fun InventoryScreen(
     val products by vm.products.collectAsState()
     val movements by vm.recentMovements.collectAsState()
     val tracked = products.filter { it.isActive && it.trackStock }
-    var restockTarget by remember { mutableStateOf<Product?>(null) }
-    var countTarget by remember { mutableStateOf<Product?>(null) }
-    var tab by remember { mutableIntStateOf(0) }
+    // The product behind an open dialog is found again by id (a Product can't go in a Bundle).
+    var restockId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var countId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val restockTarget = products.firstOrNull { it.id == restockId }
+    val countTarget = products.firstOrNull { it.id == countId }
+    var tab by rememberSaveable { mutableStateOf(0) }
 
     Scaffold(topBar = { TopAppBar(title = { Text(str(R.string.inventory)) }) }) { padding ->
         Column(Modifier.padding(padding)) {
@@ -71,10 +75,10 @@ fun InventoryScreen(
                             trailingContent = {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (canCorrectStock) {
-                                        TextButton(onClick = { countTarget = product }) { Text(str(R.string.count)) }
+                                        TextButton(onClick = { countId = product.id }) { Text(str(R.string.count)) }
                                     }
                                     if (canRestock) {
-                                        OutlinedButton(onClick = { restockTarget = product }) {
+                                        OutlinedButton(onClick = { restockId = product.id }) {
                                             Text(str(R.string.restock))
                                         }
                                     }
@@ -91,10 +95,10 @@ fun InventoryScreen(
     restockTarget?.let { product ->
         RestockDialog(
             product = product,
-            onDismiss = { restockTarget = null },
+            onDismiss = { restockId = null },
             onConfirm = { qty, note ->
                 vm.restock(product, qty, note)
-                restockTarget = null
+                restockId = null
             }
         )
     }
@@ -104,10 +108,10 @@ fun InventoryScreen(
         val live = products.firstOrNull { it.id == target.id } ?: target
         StockCountDialog(
             product = live,
-            onDismiss = { countTarget = null },
+            onDismiss = { countId = null },
             onConfirm = { counted, note ->
                 vm.adjustStock(live, counted, note)
-                countTarget = null
+                countId = null
             }
         )
     }
@@ -119,8 +123,8 @@ private fun RestockDialog(
     onDismiss: () -> Unit,
     onConfirm: (Double, String?) -> Unit
 ) {
-    var qtyText by remember { mutableStateOf("") }
-    var note by remember { mutableStateOf("") }
+    var qtyText by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -172,9 +176,9 @@ private fun StockCountDialog(
     onDismiss: () -> Unit,
     onConfirm: (Double, String) -> Unit
 ) {
-    var countText by remember { mutableStateOf("") }
-    var reason by remember { mutableStateOf(COUNT_REASONS.first()) }
-    var note by remember { mutableStateOf("") }
+    var countText by rememberSaveable { mutableStateOf("") }
+    var reason by rememberSaveable { mutableStateOf(COUNT_REASONS.first()) }
+    var note by rememberSaveable { mutableStateOf("") }
 
     val counted = countText.trim().toAmountOrNull()
     val valid = counted != null && counted >= 0
