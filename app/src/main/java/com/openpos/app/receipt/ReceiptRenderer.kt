@@ -16,6 +16,7 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
+import com.google.zxing.oned.Code128Writer
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlin.math.ceil
@@ -28,12 +29,21 @@ import kotlin.math.min
  */
 class ReceiptRenderer(private val data: BillData) {
 
-    /** True when this block has nothing to show for this sale (empty field, toggled off, no logo). */
-    fun isHidden(e: BillElement): Boolean = when (e.type) {
-        ElementType.TEXT, ElementType.DYNAMIC_FIELD, ElementType.QR_CODE ->
-            e.content.isNotBlank() && data.resolve(e.content).isBlank()
-        ElementType.LOGO -> data.logo == null
-        ElementType.ITEMS_TABLE, ElementType.DIVIDER -> false
+    /** [content] with this bill's values filled in, as it prints (the text editor previews with it). */
+    fun resolve(content: String): String = data.resolve(content)
+
+    /**
+     * True when this block has nothing to show for this sale: its "show only
+     * when" condition isn't met, a field is empty or switched off, or there is no logo.
+     */
+    fun isHidden(e: BillElement): Boolean {
+        if (!data.shows(e.showWhen)) return true
+        return when (e.type) {
+            ElementType.TEXT, ElementType.DYNAMIC_FIELD, ElementType.QR_CODE, ElementType.BARCODE ->
+                e.content.isNotBlank() && data.resolve(e.content).isBlank()
+            ElementType.LOGO -> data.logo == null
+            ElementType.ITEMS_TABLE, ElementType.DIVIDER, ElementType.SPACER -> false
+        }
     }
 
     /** The height this block needs for the current data. */
@@ -60,12 +70,24 @@ class ReceiptRenderer(private val data: BillData) {
     /** Off-screen black-and-white image for a thermal printer: 384 or 576 pixels wide. */
     fun bitmap(template: ReceiptTemplate): Bitmap {
         val laid = layout(template)
-        val height = ceil(laid.canvasHeightDp).toInt().coerceAtLeast(1)
+        val height = ceil(laid.printHeightDp).toInt().coerceAtLeast(1)
         val bitmap = Bitmap.createBitmap(laid.widthDp.toInt(), height, Bitmap.Config.RGB_565)
         val canvas = Canvas(bitmap)
         canvas.drawColor(Color.WHITE)
+        drawFrame(canvas, laid)
         laid.elements.forEach { draw(canvas, it, mono = true) }
         return bitmap
+    }
+
+    /** The border around the whole bill, if the design has one. Draw it before the blocks. */
+    fun drawFrame(canvas: Canvas, laid: ReceiptTemplate) {
+        if (!laid.pageFrame) return
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            style = Paint.Style.STROKE
+            strokeWidth = FRAME
+        }
+        canvas.drawRect(FRAME / 2, FRAME / 2, laid.widthDp - FRAME / 2, laid.canvasHeightDp - FRAME / 2, paint)
     }
 
     /** Draws a laid-out block. [mono] dithers the logo for 1-bit printing. */
@@ -80,25 +102,33 @@ class ReceiptRenderer(private val data: BillData) {
                 table(canvas, e)
                 canvas.restore()
             }
-            ElementType.DIVIDER -> {
-                val y = e.y + e.height / 2
-                rule(canvas, e.x, e.x + e.width, y, e.borderWidth, ink(e), e.shape == ElementShape.DASHED_BOX)
-            }
+            ElementType.DIVIDER -> drawDivider(canvas, e)
             ElementType.LOGO -> drawLogo(canvas, e, mono)
             ElementType.QR_CODE -> drawQr(canvas, e, content)
+            ElementType.BARCODE -> drawBarcode(canvas, e, content)
+            ElementType.SPACER -> Unit
         }
     }
 
-    /** A block with nothing to show, as the designer displays it: its raw placeholders, faded. */
+    /**
+     * A block with nothing to show, as the designer displays it: faded. A field
+     * shows its raw placeholders; a block that only waits for a condition shows as it would print.
+     */
     fun drawFaded(canvas: Canvas, e: BillElement) {
         canvas.saveLayerAlpha(RectF(e.x, e.y, e.x + e.width, e.y + e.height), 80)
-        drawShape(canvas, e)
-        if (e.type == ElementType.LOGO) {
-            rule(canvas, e.x, e.x + e.width, e.y + 1, 2f, Color.BLACK, true)
-            rule(canvas, e.x, e.x + e.width, e.y + e.height - 1, 2f, Color.BLACK, true)
-            drawText(canvas, e.copy(textAlign = BillAlign.CENTER), str(R.string.logo))
-        } else {
-            drawText(canvas, e, e.content)
+        when {
+            e.type == ElementType.LOGO && data.logo == null -> {
+                drawShape(canvas, e)
+                rule(canvas, e.x, e.x + e.width, e.y + 1, 2f, Color.BLACK, true)
+                rule(canvas, e.x, e.x + e.width, e.y + e.height - 1, 2f, Color.BLACK, true)
+                drawText(canvas, e.copy(textAlign = BillAlign.CENTER), str(R.string.logo))
+            }
+            e.isText || e.type == ElementType.QR_CODE || e.type == ElementType.BARCODE -> {
+                drawShape(canvas, e)
+                // Raw placeholders, so the letter case is left as typed.
+                drawText(canvas, e.copy(textCase = TextCase.AS_TYPED), e.content)
+            }
+            else -> draw(canvas, e)
         }
         canvas.restore()
     }
@@ -109,15 +139,22 @@ class ReceiptRenderer(private val data: BillData) {
         TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = size
             color = ink(e)
+            isUnderlineText = e.underline
+            isStrikeThruText = e.strikethrough
+            letterSpacing = e.letterSpacing
             val style = when (e.fontStyle) {
                 BillFontStyle.BOLD -> Typeface.BOLD
                 BillFontStyle.ITALIC -> if (bold) Typeface.BOLD_ITALIC else Typeface.ITALIC
                 BillFontStyle.BOLD_ITALIC -> Typeface.BOLD_ITALIC
                 else -> if (bold) Typeface.BOLD else Typeface.NORMAL
             }
-            typeface = Typeface.create(
-                if (e.fontStyle == BillFontStyle.MONOSPACE) Typeface.MONOSPACE else Typeface.DEFAULT, style
-            )
+            typeface = when {
+                e.fontStyle == BillFontStyle.MONOSPACE -> Typeface.create(Typeface.MONOSPACE, style)
+                e.fontFamily == BillFontFamily.SERIF -> Typeface.create("serif", style)
+                e.fontFamily == BillFontFamily.CONDENSED -> Typeface.create("sans-serif-condensed", style)
+                e.fontFamily == BillFontFamily.CURSIVE -> Typeface.create("cursive", style)
+                else -> Typeface.create(Typeface.DEFAULT, style)
+            }
         }
 
     private fun padX(e: BillElement) = when (e.shape) {
@@ -131,8 +168,13 @@ class ReceiptRenderer(private val data: BillData) {
     private fun drawText(canvas: Canvas, e: BillElement, text: String) {
         if (text.isBlank()) return
         val height = textBlock(null, e, text)
+        val top = when (e.verticalAlign) {
+            BillVAlign.TOP -> padY(e)
+            BillVAlign.MIDDLE -> max(padY(e), (e.height - height) / 2)
+            BillVAlign.BOTTOM -> max(padY(e), e.height - height - padY(e))
+        }
         canvas.save()
-        canvas.translate(e.x + padX(e), e.y + max(padY(e), (e.height - height) / 2))
+        canvas.translate(e.x + padX(e), e.y + top)
         textBlock(canvas, e, text)
         canvas.restore()
     }
@@ -142,12 +184,16 @@ class ReceiptRenderer(private val data: BillData) {
         val paint = paint(e)
         val width = e.width - 2 * padX(e)
         var y = 0f
-        text.split('\n').forEach { y += line(canvas, it, paint, e.textAlign, width, y) }
+        TextTools.applyCase(text, e.textCase).split('\n').forEach {
+            y += line(canvas, it, paint, e.textAlign, width, y, e.lineSpacing)
+        }
         return y
     }
 
     /** One line: plain, or "left||right" pushed to both edges. Returns its height. */
-    private fun line(canvas: Canvas?, text: String, paint: TextPaint, align: BillAlign, width: Float, y: Float): Float {
+    private fun line(
+        canvas: Canvas?, text: String, paint: TextPaint, align: BillAlign, width: Float, y: Float, spacing: Float = 1f
+    ): Float {
         val cut = text.indexOf("||")
         if (cut < 0) {
             val alignment = when (align) {
@@ -155,22 +201,24 @@ class ReceiptRenderer(private val data: BillData) {
                 BillAlign.CENTER -> Layout.Alignment.ALIGN_CENTER
                 BillAlign.RIGHT -> Layout.Alignment.ALIGN_OPPOSITE
             }
-            return place(canvas, text, paint, alignment, width, 0f, y)
+            return place(canvas, text, paint, alignment, width, 0f, y, spacing)
         }
         val left = text.substring(0, cut).trimEnd()
         val right = text.substring(cut + 2).trimStart()
         val rightWidth = min(ceil(paint.measureText(right)) + 1, width * 0.65f)
-        val leftHeight = place(canvas, left, paint, Layout.Alignment.ALIGN_NORMAL, width - rightWidth - 6, 0f, y)
-        val rightHeight = place(canvas, right, paint, Layout.Alignment.ALIGN_OPPOSITE, rightWidth, width - rightWidth, y)
+        val leftHeight = place(canvas, left, paint, Layout.Alignment.ALIGN_NORMAL, width - rightWidth - 6, 0f, y, spacing)
+        val rightHeight = place(canvas, right, paint, Layout.Alignment.ALIGN_OPPOSITE, rightWidth, width - rightWidth, y, spacing)
         return max(leftHeight, rightHeight)
     }
 
     private fun place(
-        canvas: Canvas?, text: String, paint: TextPaint, alignment: Layout.Alignment, width: Float, x: Float, y: Float
+        canvas: Canvas?, text: String, paint: TextPaint, alignment: Layout.Alignment, width: Float, x: Float, y: Float,
+        spacing: Float = 1f
     ): Float {
         val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width.toInt().coerceAtLeast(1))
             .setAlignment(alignment)
             .setIncludePad(false)
+            .setLineSpacing(0f, spacing)
             .build()
         if (canvas != null) {
             canvas.save()
@@ -181,12 +229,55 @@ class ReceiptRenderer(private val data: BillData) {
         return layout.height.toFloat()
     }
 
+    /** Widths of the items table's columns, when it is laid out as columns and they fit. */
+    private class Columns(val serial: Float, val name: Float, val qty: Float, val price: Float, val amount: Float)
+
+    private fun columns(e: BillElement, body: TextPaint, heading: TextPaint, width: Float): Columns? {
+        if (e.tableLayout != TableLayout.COLUMNS) return null
+        fun fit(header: String, values: List<String>): Float {
+            val head = if (e.tableHeader) heading.measureText(header) else 0f
+            val rows = values.maxOfOrNull { body.measureText(it) } ?: 0f
+            return ceil(max(head, rows)) + 1f
+        }
+        val serial = if (e.serialNumbers) {
+            ceil(max(body.measureText("${data.items.size}."), heading.measureText("#"))) + 1f
+        } else 0f
+        val qty = fit(docStr(R.string.doc_qty), data.items.map { it.qty })
+        val price = fit(docStr(R.string.doc_price), data.items.map { it.price })
+        val amount = fit(docStr(R.string.doc_amount), data.items.map { it.total })
+        val gaps = if (e.serialNumbers) 4 else 3
+        val name = width - serial - qty - price - amount - COLUMN_GAP * gaps
+        // Too narrow for the names: fall back to the list layout rather than squeeze them.
+        return if (name >= width * 0.25f) Columns(serial, name, qty, price, amount) else null
+    }
+
+    /** One row of the column layout, drawn from [y]; returns its height. */
+    private fun columnRow(
+        canvas: Canvas?, c: Columns, y: Float,
+        serial: String, name: String, qty: String, price: String, amount: String,
+        paint: TextPaint
+    ): Float {
+        val nameX = if (c.serial > 0f) c.serial + COLUMN_GAP else 0f
+        val qtyX = nameX + c.name + COLUMN_GAP
+        val priceX = qtyX + c.qty + COLUMN_GAP
+        val amountX = priceX + c.price + COLUMN_GAP
+        var height = place(canvas, name, paint, Layout.Alignment.ALIGN_NORMAL, c.name, nameX, y)
+        if (c.serial > 0f && serial.isNotEmpty()) {
+            height = max(height, place(canvas, serial, paint, Layout.Alignment.ALIGN_NORMAL, c.serial, 0f, y))
+        }
+        height = max(height, place(canvas, qty, paint, Layout.Alignment.ALIGN_OPPOSITE, c.qty, qtyX, y))
+        height = max(height, place(canvas, price, paint, Layout.Alignment.ALIGN_OPPOSITE, c.price, priceX, y))
+        height = max(height, place(canvas, amount, paint, Layout.Alignment.ALIGN_OPPOSITE, c.amount, amountX, y))
+        return height
+    }
+
     /** Items then the totals above the grand total. Returns the height used. */
     private fun table(canvas: Canvas?, e: BillElement): Float {
         val body = paint(e)
         val heading = paint(e, bold = true)
         val note = paint(e, size = e.fontSize * 0.85f)
         val width = e.width - 2 * padX(e)
+        val cols = columns(e, body, heading, width)
         var y = 0f
         fun text(value: String, p: TextPaint) { y += line(canvas, value, p, BillAlign.LEFT, width, y) }
         fun separator() {
@@ -198,11 +289,27 @@ class ReceiptRenderer(private val data: BillData) {
             y += line(canvas, docStr(R.string.doc_void), heading, BillAlign.CENTER, width, y)
             separator()
         }
-        text(docStr(R.string.doc_item) + "||" + docStr(R.string.doc_amount), heading)
-        separator()
-        data.items.forEach { item ->
-            text(item.name, body)
-            text("  ${item.detail}||${item.total}", body)
+        if (e.tableHeader) {
+            if (cols != null) {
+                y += columnRow(
+                    canvas, cols, y, if (e.serialNumbers) "#" else "", docStr(R.string.doc_item),
+                    docStr(R.string.doc_qty), docStr(R.string.doc_price), docStr(R.string.doc_amount), heading
+                )
+            } else {
+                text(docStr(R.string.doc_item) + "||" + docStr(R.string.doc_amount), heading)
+            }
+            separator()
+        }
+        data.items.forEachIndexed { index, item ->
+            if (cols != null) {
+                y += columnRow(
+                    canvas, cols, y, if (e.serialNumbers) "${index + 1}." else "", item.name,
+                    item.qty, item.price, item.total, body
+                )
+            } else {
+                text((if (e.serialNumbers) "${index + 1}. " else "") + item.name, body)
+                text("  ${item.detail}||${item.total}", body)
+            }
             item.note?.let { text("  $it", note) }
         }
         // Part of the table, so a bill design saved before notes existed prints it too.
@@ -215,19 +322,56 @@ class ReceiptRenderer(private val data: BillData) {
         return y
     }
 
-    private fun rule(canvas: Canvas, from: Float, to: Float, y: Float, thickness: Float, color: Int, dashed: Boolean) {
+    private fun rule(canvas: Canvas, from: Float, to: Float, y: Float, thickness: Float, color: Int, dashed: Boolean) =
+        stroke(canvas, from, to, y, thickness, color, if (dashed) floatArrayOf(8f, 6f) else null)
+
+    /** A horizontal line, solid or with the dash pattern [intervals] (on, off, on, off, ...). */
+    private fun stroke(canvas: Canvas, from: Float, to: Float, y: Float, thickness: Float, color: Int, intervals: FloatArray?) {
         val paint = Paint().apply {
             this.color = color
             style = Paint.Style.STROKE
             strokeWidth = thickness.coerceAtLeast(1f)
-            if (dashed) pathEffect = DashPathEffect(floatArrayOf(8f, 6f), 0f)
+            if (intervals != null) pathEffect = DashPathEffect(intervals, 0f)
         }
         // A path, not drawLine: hardware canvases before API 28 ignore dashes on lines.
         canvas.drawPath(Path().apply { moveTo(from, y); lineTo(to, y) }, paint)
     }
 
+    private fun drawDivider(canvas: Canvas, e: BillElement) {
+        val y = e.y + e.height / 2
+        val t = e.borderWidth.coerceAtLeast(1f)
+        val from = e.x
+        val to = e.x + e.width
+        val colour = ink(e)
+        when (e.lineKind) {
+            LineStyle.SOLID -> stroke(canvas, from, to, y, t, colour, null)
+            LineStyle.DASHED -> rule(canvas, from, to, y, t, colour, true)
+            LineStyle.DOTTED -> stroke(canvas, from, to, y, t, colour, floatArrayOf(t, 2f * t + 1f))
+            LineStyle.DOUBLE -> {
+                val offset = t + 1f
+                stroke(canvas, from, to, y - offset, t, colour, null)
+                stroke(canvas, from, to, y + offset, t, colour, null)
+            }
+            LineStyle.CUT -> {
+                // A pair of scissors at the left end of a dashed line, if this phone's font has them.
+                val glyph = "\u2702"
+                val scissors = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    textSize = 16f
+                    color = colour
+                }
+                if (scissors.hasGlyph(glyph)) {
+                    val baseline = y - (scissors.ascent() + scissors.descent()) / 2f
+                    canvas.drawText(glyph, from + 6f, baseline, scissors)
+                    rule(canvas, from + scissors.measureText(glyph) + 14f, to, y, t, colour, true)
+                } else {
+                    rule(canvas, from, to, y, t, colour, true)
+                }
+            }
+        }
+    }
+
     private fun drawShape(canvas: Canvas, e: BillElement) {
-        if (e.type == ElementType.DIVIDER) return
+        if (e.type == ElementType.DIVIDER || e.type == ElementType.SPACER) return
         fun shape(box: RectF, paint: Paint) = when (e.shape) {
             ElementShape.ROUNDED_RECT -> canvas.drawRoundRect(box, 12f, 12f, paint)
             ElementShape.PILL -> canvas.drawRoundRect(box, box.height() / 2, box.height() / 2, paint)
@@ -323,7 +467,47 @@ class ReceiptRenderer(private val data: BillData) {
         }
     }
 
+    /** A Code 128 barcode of [text], with the text under the bars unless switched off. */
+    private fun drawBarcode(canvas: Canvas, e: BillElement, text: String) {
+        if (text.isBlank()) return
+        // Code 128 holds plain ASCII only; anything else draws nothing rather than failing the bill.
+        val matrix = runCatching {
+            Code128Writer().encode(text, BarcodeFormat.CODE_128, 0, 0, mapOf(EncodeHintType.MARGIN to 0))
+        }.getOrNull() ?: return
+        val pad = 4f
+        val captionHeight = if (e.caption) ceil(e.fontSize * 1.3f) else 0f
+        val barsHeight = (e.height - captionHeight - 2 * pad).coerceAtLeast(8f)
+        // Whole dots per bar keep the code sharp on paper; one too long for the block is cut at its edges.
+        val module = ((e.width - 2 * pad) / matrix.width).toInt().coerceAtLeast(1)
+        val full = (module * matrix.width).toFloat()
+        val left = (e.x + (e.width - full) / 2).toInt().toFloat()
+        val top = e.y + pad
+        canvas.save()
+        canvas.clipRect(e.x, e.y, e.x + e.width, e.y + e.height)
+        val paint = Paint()
+        // Always dark on white, with a quiet zone, so scanners can read it.
+        if (e.invertedColors) {
+            paint.color = Color.WHITE
+            canvas.drawRect(left - 8, top - pad, left + full + 8, top + barsHeight + pad, paint)
+        }
+        paint.color = Color.BLACK
+        for (x in 0 until matrix.width) {
+            if (matrix[x, 0]) {
+                canvas.drawRect(left + x * module, top, left + (x + 1) * module, top + barsHeight, paint)
+            }
+        }
+        if (e.caption) {
+            place(
+                canvas, text, paint(e), Layout.Alignment.ALIGN_CENTER, e.width - 2 * pad, e.x + pad,
+                top + barsHeight + pad
+            )
+        }
+        canvas.restore()
+    }
+
     private companion object {
         const val PAD = 2f
+        const val FRAME = 2f
+        const val COLUMN_GAP = 8f
     }
 }

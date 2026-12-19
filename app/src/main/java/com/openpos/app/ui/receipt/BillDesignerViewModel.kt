@@ -10,6 +10,7 @@ import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.receipt.BillData
 import com.openpos.app.receipt.BillElement
 import com.openpos.app.receipt.BillLayout
+import com.openpos.app.receipt.BlockOrder
 import com.openpos.app.receipt.ElementType
 import com.openpos.app.receipt.PreviewScenario
 import com.openpos.app.receipt.ReceiptPreset
@@ -19,6 +20,7 @@ import com.openpos.app.receipt.ReceiptTemplate
 import com.openpos.app.receipt.TemplateStore
 import java.util.UUID
 import kotlin.math.abs
+import kotlin.math.round
 
 /** The design being edited. Survives rotation; written to storage only on [save]. */
 class BillDesignerViewModel : ViewModel() {
@@ -32,6 +34,9 @@ class BillDesignerViewModel : ViewModel() {
 
     /** True while the dragged block is snapped to the middle of the paper. */
     var guide by mutableStateOf(false)
+
+    /** Whether the grid is showing and blocks snap to it as they are dragged. Only while editing; not saved. */
+    var gridOn by mutableStateOf(false)
 
     /** A just-added block the canvas should scroll to. */
     var reveal by mutableStateOf<String?>(null)
@@ -85,20 +90,35 @@ class BillDesignerViewModel : ViewModel() {
     fun update(element: BillElement, reflow: Boolean = true) =
         replace(template?.elements.orEmpty().map { if (it.id == element.id) element else it }, reflow)
 
+    /** Drags [start] by ([dx], [dy]). Snaps to the middle of the paper, to the side margins and, with the grid on, to the grid. */
     fun move(start: BillElement, dx: Float, dy: Float, snap: Float) {
+        if (start.locked) return
         val paper = template?.widthDp ?: return
-        var x = (start.x + dx).coerceIn(0f, (paper - start.width).coerceAtLeast(0f))
+        val maxX = (paper - start.width).coerceAtLeast(0f)
+        var x = (start.x + dx).coerceIn(0f, maxX)
+        var y = (start.y + dy).coerceAtLeast(0f)
+        if (gridOn) {
+            x = (round(x / GRID) * GRID).coerceIn(0f, maxX)
+            y = round(y / GRID) * GRID
+        }
         guide = abs(x + start.width / 2 - paper / 2) < snap
-        if (guide) x = (paper - start.width) / 2
-        update(start.copy(x = x, y = (start.y + dy).coerceAtLeast(0f)), reflow = false)
+        if (guide) {
+            x = maxX / 2
+        } else if (abs(x - EDGE) < snap) {
+            x = EDGE.coerceAtMost(maxX)
+        } else if (abs(x + start.width - (paper - EDGE)) < snap) {
+            x = (paper - EDGE - start.width).coerceIn(0f, maxX)
+        }
+        update(start.copy(x = x, y = y), reflow = false)
     }
 
     fun resize(start: BillElement, dx: Float, dy: Float) {
+        if (start.locked) return
         val paper = template?.widthDp ?: return
         val width = (start.width + dx).coerceIn(32f, (paper - start.x).coerceAtLeast(32f))
         val height = when (start.type) {
             ElementType.ITEMS_TABLE -> start.height // follows the number of items
-            ElementType.DIVIDER -> (start.height + dy).coerceAtLeast(8f)
+            ElementType.DIVIDER, ElementType.SPACER -> (start.height + dy).coerceAtLeast(8f)
             else -> (start.height + dy).coerceAtLeast(20f)
         }
         update(start.copy(width = width, height = height), reflow = false)
@@ -108,6 +128,7 @@ class BillDesignerViewModel : ViewModel() {
 
     fun nudge(dx: Float, dy: Float) {
         val e = selected ?: return
+        if (e.locked) return
         val paper = template?.widthDp ?: return
         val x = (e.x + dx).coerceIn(0f, (paper - e.width).coerceAtLeast(0f))
         update(e.copy(x = x, y = (e.y + dy).coerceAtLeast(0f)), reflow = false)
@@ -115,8 +136,63 @@ class BillDesignerViewModel : ViewModel() {
 
     fun centre() {
         val e = selected ?: return
+        if (e.locked) return
         val paper = template?.widthDp ?: return
         update(e.copy(x = ((paper - e.width) / 2).coerceAtLeast(0f)), reflow = false)
+    }
+
+    /** The selected block against the left margin. */
+    fun alignLeft() {
+        val e = selected ?: return
+        if (e.locked) return
+        update(e.copy(x = EDGE), reflow = false)
+    }
+
+    /** The selected block against the right margin. */
+    fun alignRight() {
+        val e = selected ?: return
+        if (e.locked) return
+        val paper = template?.widthDp ?: return
+        update(e.copy(x = (paper - EDGE - e.width).coerceAtLeast(0f)), reflow = false)
+    }
+
+    /** The selected block as wide as the paper allows, inside the margins. */
+    fun fullWidth() {
+        val e = selected ?: return
+        if (e.locked) return
+        val paper = template?.widthDp ?: return
+        update(e.copy(x = EDGE, width = (paper - 2 * EDGE).coerceAtLeast(32f)))
+    }
+
+    /** Trades places with the block above ([direction] below zero) or under it. */
+    fun moveInOrder(id: String, direction: Int) {
+        endGesture()
+        replace(BlockOrder.move(template?.elements.orEmpty(), id, direction), reflow = true)
+    }
+
+    /** A border around the whole bill, on or off. */
+    fun setFrame(on: Boolean) {
+        endGesture()
+        val current = template ?: return
+        change(current.copy(pageFrame = on))
+    }
+
+    /** Extra paper after the bill. A slider calls this many times between [beginGesture] and [endGesture]. */
+    fun setFeed(mm: Int) {
+        val current = template ?: return
+        change(current.copy(feedMm = mm.coerceIn(0, ReceiptTemplate.MAX_FEED_MM)))
+    }
+
+    /**
+     * Puts a saved or imported design in place of the one on screen, on this
+     * phone's paper width. Like any other edit it can be undone, and it isn't stored until [save].
+     */
+    fun loadDesign(context: Context, design: ReceiptTemplate) {
+        endGesture()
+        val current = template ?: return
+        change(design.sanitized().resizedTo(current.paperWidthMm).normalized())
+        selectedId = null
+        show(context, null)
     }
 
     /** Puts [element] under the selected block, or at the end. */
@@ -224,4 +300,12 @@ class BillDesignerViewModel : ViewModel() {
     }
 
     private fun ReceiptTemplate.normalized() = renderer?.normalize(this) ?: this
+
+    private companion object {
+        /** The grid step, in template units (printer dots). */
+        const val GRID = 8f
+
+        /** The side margin the designs start from. */
+        const val EDGE = 8f
+    }
 }

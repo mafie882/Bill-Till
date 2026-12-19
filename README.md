@@ -57,11 +57,42 @@ reach a receipt printer you paired yourself).
   customer info, payment / due, a QR code or a divider. Text can use fields
   such as `{{invoice_no}}` or `{{grand_total}}`, and `||` pushes the rest of a
   line to the right. A block can be duplicated, or moved a little at a time
-  with *Position*, and changes can be undone and redone. Start from one of four
-  *Ready-made layouts* (classic, compact, due and credit, with QR code), switch
-  between 58 and 80 mm paper, and look at the design as a paid bill, a due
-  bill, a bill with notes and tax or a Bangla bill before saving it. *Reset to
-  default* brings back the starting layout
+  with *Position* (which also puts it against either margin or across the
+  whole paper), and changes can be undone and redone. Start from one of seven
+  *Ready-made layouts* (classic, compact, due and credit, with QR code, modern,
+  item columns with a barcode, elegant), switch between 58 and 80 mm paper, and
+  look at the design as a paid bill, a due bill, a bill with notes and tax, a
+  Bangla bill, a bill with a refund, a voided bill or a long bill before saving
+  it. *Reset to default* brings back the starting layout
+  - **More blocks** — a Code 128 *barcode* of the bill number (so a bill can be
+    scanned; it needs a plain English invoice number), a *spacer* for blank
+    space, and an *item count* line
+  - **Text styling** (*Style* on a selected block) — typeface (standard, serif,
+    condensed, handwriting), underline, strikethrough, letter spacing, line
+    spacing, UPPERCASE / lowercase / Title Case, and top / middle / bottom
+    position inside the block. Dividers can be solid, dashed, dotted, double or
+    a cut line with scissors
+  - **Items table** — the original list, or Item | Qty | Price | Amount
+    columns (it falls back to the list when the paper is too narrow for them),
+    with optional item numbers and a header row
+  - **Print only when** — a block can wait for a condition: a paid bill, a due
+    bill, a discount, a refund, a customer name or a voided bill. For example, a
+    "please pay soon" note that prints on due bills only. In the editor a block
+    waiting for its condition shows faded; pick a sample bill to see the result
+  - **More fields** — `{{subtotal}}`, `{{discount}}`, `{{tax}}`,
+    `{{item_count}}`, `{{total_qty}}`, `{{date_only}}` and `{{time}}`. The text
+    editor shows what the text will print as, and offers fields and symbols
+  - **Page** — a border around the whole bill, up to 40 mm of extra blank paper
+    after it (so it clears the printer's tear bar), and a grid that blocks snap
+    to (they also snap to the centre and the side margins)
+  - **Blocks list and Lock** — every block from top to bottom: tap one to
+    select it, or move it up or down a place. A locked block can't be dragged,
+    resized or nudged by accident
+  - **My designs** — keep up to 12 designs under names (backed up with the
+    settings) and use one later, or export a design as a file and import it on
+    another phone, for example to send the main shop's layout to its outlets. A
+    file holds only the layout, not the shop's details or logo. Using a design
+    changes only what is on screen until you tap Save
 - The design is what prints on the thermal printer and goes into the PDF. The
   items table grows with the number of items and pushes everything below it
   down; empty or switched-off fields close up. Thermal bills are printed as a
@@ -380,7 +411,8 @@ app/src/main/java/com/openpos/app/
     HeldOrderCodec.kt, ChargeCodec.kt   Small JSON codecs for held orders,
                                         quotations and extra charges
   receipt/           Bill template (JSON), layout, renderer (preview, thermal
-                     bitmap, PDF) and the saved/default design
+                     bitmap, PDF) and the saved/default design; DesignRules
+                     and DesignLibrary are plain Kotlin with unit tests
   ui/
     receipt/         The bill designer screen
     products/        Sell screen + product editor (incl. duplicate)
