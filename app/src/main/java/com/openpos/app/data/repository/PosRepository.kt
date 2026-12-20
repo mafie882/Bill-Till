@@ -9,6 +9,7 @@ import com.openpos.app.data.ResolvedCharge
 import com.openpos.app.data.ReturnMath
 import com.openpos.app.data.ReturnRequest
 import com.openpos.app.data.ReturnedLine
+import com.openpos.app.data.SaleTotal
 import com.openpos.app.data.chargesBackToDateOf
 import com.openpos.app.data.returnValueOf
 import com.openpos.app.data.entity.*
@@ -49,7 +50,6 @@ class PosRepository(private val db: AppDatabase) {
 
     // ---- Categories ----
     fun observeCategories(): Flow<List<Category>> = db.categoryDao().observeAll()
-    suspend fun allCategories() = db.categoryDao().getAll()
     suspend fun saveCategory(category: Category) =
         if (category.id == 0L) db.categoryDao().insert(category) else {
             db.categoryDao().update(category); category.id
@@ -57,7 +57,6 @@ class PosRepository(private val db: AppDatabase) {
     suspend fun deleteCategory(category: Category) = db.categoryDao().delete(category)
 
     // ---- Products ----
-    fun observeActiveProducts(): Flow<List<Product>> = db.productDao().observeActive()
     fun observeAllProducts(): Flow<List<Product>> = db.productDao().observeAll()
     fun observeLowStock(): Flow<List<Product>> = db.productDao().observeLowStock()
     suspend fun allProducts() = db.productDao().getAll()
@@ -233,10 +232,7 @@ class PosRepository(private val db: AppDatabase) {
         discountAmount: Double,
         extraCharges: List<ResolvedCharge>,
         roundOffAdjustment: Double
-    ): Double = (
-        lines.sumOf { it.lineSubtotal } - discountAmount + lines.sumOf { it.lineTax } +
-            extraCharges.sumOf { it.amount } + roundOffAdjustment
-        ).coerceAtLeast(0.0)
+    ): Double = SaleTotal.of(lines, discountAmount, extraCharges, roundOffAdjustment)
 
     suspend fun completeSale(
         lines: List<CartLine>,
@@ -352,7 +348,6 @@ class PosRepository(private val db: AppDatabase) {
     suspend fun getSaleItems(saleId: Long) = db.saleItemDao().getForSale(saleId)
     suspend fun salesBetween(from: Long, to: Long) = db.saleDao().getBetween(from, to)
     suspend fun allSales() = db.saleDao().getAll()
-    suspend fun allSaleItems() = db.saleItemDao().getAll()
 
     /** All sales still owed, oldest first — the "who owes us money" list. */
     fun observeCreditSales(): Flow<List<Sale>> = db.saleDao().observeDue()
@@ -360,7 +355,6 @@ class PosRepository(private val db: AppDatabase) {
     // ---- Due payments (money received later against a credit / due sale) ----
     fun observeDuePayments(): Flow<List<DuePayment>> = db.duePaymentDao().observeCounted()
     suspend fun duePaymentsForSale(saleId: Long) = db.duePaymentDao().getForSale(saleId)
-    suspend fun duePaymentsBetween(from: Long, to: Long) = db.duePaymentDao().getBetween(from, to)
     /** Due payments that count as money received, i.e. not on a voided bill. */
     suspend fun countedDuePayments() = db.duePaymentDao().getCounted()
 
@@ -471,7 +465,6 @@ class PosRepository(private val db: AppDatabase) {
 
     // ---- Expenses ----
     fun observeExpenses(): Flow<List<Expense>> = db.expenseDao().observeAll()
-    suspend fun allExpenses() = db.expenseDao().getAll()
     suspend fun expensesBetween(from: Long, to: Long) = db.expenseDao().getBetween(from, to)
     suspend fun saveExpense(expense: Expense) =
         if (expense.id == 0L) db.expenseDao().insert(expense) else {
@@ -480,13 +473,11 @@ class PosRepository(private val db: AppDatabase) {
     suspend fun deleteExpense(expense: Expense) = db.expenseDao().delete(expense)
 
     fun observeExpenseCategories(): Flow<List<ExpenseCategory>> = db.expenseCategoryDao().observeAll()
-    suspend fun allExpenseCategories() = db.expenseCategoryDao().getAll()
     suspend fun addExpenseCategory(name: String) = db.expenseCategoryDao().insert(ExpenseCategory(name = name))
     suspend fun deleteExpenseCategory(category: ExpenseCategory) = db.expenseCategoryDao().delete(category)
 
     // ---- Customers ----
     fun observeCustomers(): Flow<List<Customer>> = db.customerDao().observeAll()
-    suspend fun allCustomers() = db.customerDao().getAll()
     suspend fun getCustomer(id: Long) = db.customerDao().getById(id)
     suspend fun saveCustomer(customer: Customer): Long =
         if (customer.id == 0L) db.customerDao().insert(customer) else {
@@ -758,7 +749,6 @@ class PosRepository(private val db: AppDatabase) {
 
     // ---- Quotations (price checks that never touch stock or reports) ----
     fun observeQuotations(): Flow<List<Quotation>> = db.quotationDao().observeAll()
-    suspend fun getQuotation(id: Long) = db.quotationDao().getById(id)
     suspend fun saveQuotation(quotation: Quotation): Long = db.quotationDao().insert(quotation)
     suspend fun deleteQuotation(quotation: Quotation) = db.quotationDao().delete(quotation)
 
