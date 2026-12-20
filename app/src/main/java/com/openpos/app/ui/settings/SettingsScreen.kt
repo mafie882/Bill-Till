@@ -513,7 +513,7 @@ fun SettingsScreen(
                     value = currencySymbol,
                     onValueChange = {
                         currencySymbol = it
-                        Money.symbol = it.ifBlank { "$" }
+                        Money.symbol = it.ifBlank { "৳" }
                         SettingsPrefs.setCurrencySymbol(context, it)
                     },
                     modifier = Modifier.fillMaxWidth(0.4f)
