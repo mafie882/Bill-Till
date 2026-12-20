@@ -10,9 +10,14 @@ on it.
   GitHub Actions (`.github/workflows/build.yml`, runs `./gradlew assembleDebug`)
   is the only compile check. The only automated tests are plain-Kotlin unit
   tests in `app/src/test` (the catalog rules in `CatalogLogic.kt`; the bill
-  designer's `ReceiptTemplate`, `DesignRules.kt` and `DesignLibrary.kt`), run by
+  designer's `ReceiptTemplate`, `DesignRules.kt` and `DesignLibrary.kt`; the
+  money sums: `ReturnMath`, `SaleMoney`, `SaleTotal`, `ShopFigures`; and
+  `DocumentNumbers`), run by
   the separate `test` job in the same workflow: it never blocks the APK, so
   check BOTH jobs before merging. Say plainly what was NOT run on a real device.
+  Keep new money rules in plain Kotlin like these (no `PosRepository`, no
+  `str()`) so they can be tested: `PosRepository.saleTotal` only calls
+  `SaleTotal.of`.
 - Make changes on a branch, push it, watch the run
   (`gh run list` / `gh run watch <id> --exit-status`), and merge to `master`
   only when it is green (both jobs). A failed build never overwrites `dist/OpenPOS-debug.apk`,

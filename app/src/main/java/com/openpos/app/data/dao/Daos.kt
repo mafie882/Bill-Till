@@ -27,9 +27,6 @@ interface CategoryDao {
 
 @Dao
 interface ProductDao {
-    @Query("SELECT * FROM products WHERE isActive = 1 ORDER BY name")
-    fun observeActive(): Flow<List<Product>>
-
     @Query("SELECT * FROM products ORDER BY name")
     fun observeAll(): Flow<List<Product>>
 
@@ -160,9 +157,6 @@ interface ExpenseCategoryDao {
 
 @Dao
 interface StockMovementDao {
-    @Query("SELECT * FROM stock_movements WHERE productId = :productId ORDER BY createdAt DESC")
-    fun observeForProduct(productId: Long): Flow<List<StockMovement>>
-
     @Query("SELECT * FROM stock_movements ORDER BY createdAt DESC LIMIT 200")
     fun observeRecent(): Flow<List<StockMovement>>
 
@@ -269,9 +263,6 @@ interface DuePaymentDao {
     /** The payments that count as money received: not those on a voided bill. */
     @Query("SELECT * FROM due_payments WHERE saleId NOT IN (SELECT id FROM sales WHERE isVoided = 1)")
     suspend fun getCounted(): List<DuePayment>
-
-    @Query("SELECT * FROM due_payments WHERE createdAt BETWEEN :from AND :to ORDER BY createdAt DESC")
-    suspend fun getBetween(from: Long, to: Long): List<DuePayment>
 
     @Query("SELECT * FROM due_payments")
     suspend fun getAll(): List<DuePayment>
