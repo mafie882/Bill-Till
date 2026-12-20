@@ -36,14 +36,14 @@ class ReceiptRenderer(private val data: BillData) {
      * True when this block has nothing to show for this sale: its "show only
      * when" condition isn't met, a field is empty or switched off, or there is no logo.
      */
-    fun isHidden(e: BillElement): Boolean {
-        if (!data.shows(e.showWhen)) return true
-        return when (e.type) {
-            ElementType.TEXT, ElementType.DYNAMIC_FIELD, ElementType.QR_CODE, ElementType.BARCODE ->
-                e.content.isNotBlank() && data.resolve(e.content).isBlank()
-            ElementType.LOGO -> data.logo == null
-            ElementType.ITEMS_TABLE, ElementType.DIVIDER, ElementType.SPACER -> false
-        }
+    fun isHidden(e: BillElement): Boolean = !data.shows(e.showWhen) || hasNothingToShow(e)
+
+    /** True when the block's own content is empty for this sale (apart from any "print only when" condition). */
+    private fun hasNothingToShow(e: BillElement): Boolean = when (e.type) {
+        ElementType.TEXT, ElementType.DYNAMIC_FIELD, ElementType.QR_CODE, ElementType.BARCODE ->
+            e.content.isNotBlank() && data.resolve(e.content).isBlank()
+        ElementType.LOGO -> data.logo == null
+        ElementType.ITEMS_TABLE, ElementType.DIVIDER, ElementType.SPACER -> false
     }
 
     /** The height this block needs for the current data. */
@@ -62,6 +62,36 @@ class ReceiptRenderer(private val data: BillData) {
     fun layout(template: ReceiptTemplate): ReceiptTemplate {
         val hidden = template.elements.filter(::isHidden).map { it.id }.toSet()
         return template.withElements(BillLayout.flow(BillLayout.collapse(template.elements, hidden), ::heightFor))
+    }
+
+    /**
+     * The design as plain text, for the share sheet: the blocks that print, top to bottom, with
+     * this bill's values. The logo, QR code, barcode and spacers have no text and are left out.
+     */
+    fun plainText(template: ReceiptTemplate): String {
+        val lines = mutableListOf<String>()
+        template.elements.filterNot(::isHidden).sortedWith(compareBy({ it.y }, { it.x })).forEach { e ->
+            when (e.type) {
+                ElementType.TEXT, ElementType.DYNAMIC_FIELD ->
+                    TextTools.applyCase(data.resolve(e.content), e.textCase).split('\n').forEach {
+                        // "||" pushes the rest of a line to the right edge; in text it is a gap.
+                        lines += it.replace("||", "  ").trimEnd()
+                    }
+                ElementType.ITEMS_TABLE -> {
+                    if (data.voided) lines += "*** ${docStr(R.string.doc_void)} ***"
+                    data.items.forEachIndexed { index, item ->
+                        lines += TextTools.applyCase((if (e.serialNumbers) "${index + 1}. " else "") + item.name, e.textCase)
+                        lines += "  ${item.detail}  ${item.total}"
+                        item.note?.let { lines += "  $it" }
+                    }
+                    data.note?.let { lines += docStr(R.string.mr_note_line, it) }
+                    data.summary.forEach { (label, value) -> lines += "$label: $value" }
+                }
+                ElementType.DIVIDER -> lines += "------------------------------"
+                ElementType.LOGO, ElementType.QR_CODE, ElementType.BARCODE, ElementType.SPACER -> Unit
+            }
+        }
+        return lines.filter { it.isNotBlank() }.joinToString("\n")
     }
 
     private fun ReceiptTemplate.withElements(elements: List<BillElement>) =
@@ -116,7 +146,10 @@ class ReceiptRenderer(private val data: BillData) {
      */
     fun drawFaded(canvas: Canvas, e: BillElement) {
         canvas.saveLayerAlpha(RectF(e.x, e.y, e.x + e.width, e.y + e.height), 80)
+        // Only waiting for its condition: the block would print, so it is drawn as it would print.
+        val waitingOnly = !data.shows(e.showWhen) && !hasNothingToShow(e)
         when {
+            waitingOnly -> draw(canvas, e)
             e.type == ElementType.LOGO && data.logo == null -> {
                 drawShape(canvas, e)
                 rule(canvas, e.x, e.x + e.width, e.y + 1, 2f, Color.BLACK, true)
@@ -235,8 +268,8 @@ class ReceiptRenderer(private val data: BillData) {
     private fun columns(e: BillElement, body: TextPaint, heading: TextPaint, width: Float): Columns? {
         if (e.tableLayout != TableLayout.COLUMNS) return null
         fun fit(header: String, values: List<String>): Float {
-            val head = if (e.tableHeader) heading.measureText(header) else 0f
-            val rows = values.maxOfOrNull { body.measureText(it) } ?: 0f
+            val head = if (e.tableHeader) heading.measureText(TextTools.applyCase(header, e.textCase)) else 0f
+            val rows = values.maxOfOrNull { body.measureText(TextTools.applyCase(it, e.textCase)) } ?: 0f
             return ceil(max(head, rows)) + 1f
         }
         val serial = if (e.serialNumbers) {
@@ -251,49 +284,64 @@ class ReceiptRenderer(private val data: BillData) {
         return if (name >= width * 0.25f) Columns(serial, name, qty, price, amount) else null
     }
 
-    /** One row of the column layout, drawn from [y]; returns its height. */
+    /**
+     * One row of the column layout, drawn from [y]; returns its height. The item name follows
+     * the block's alignment; the figures stay against their columns' right edges.
+     */
     private fun columnRow(
         canvas: Canvas?, c: Columns, y: Float,
         serial: String, name: String, qty: String, price: String, amount: String,
-        paint: TextPaint
+        paint: TextPaint, nameAlignment: Layout.Alignment, spacing: Float
     ): Float {
         val nameX = if (c.serial > 0f) c.serial + COLUMN_GAP else 0f
         val qtyX = nameX + c.name + COLUMN_GAP
         val priceX = qtyX + c.qty + COLUMN_GAP
         val amountX = priceX + c.price + COLUMN_GAP
-        var height = place(canvas, name, paint, Layout.Alignment.ALIGN_NORMAL, c.name, nameX, y)
+        var height = place(canvas, name, paint, nameAlignment, c.name, nameX, y, spacing)
         if (c.serial > 0f && serial.isNotEmpty()) {
-            height = max(height, place(canvas, serial, paint, Layout.Alignment.ALIGN_NORMAL, c.serial, 0f, y))
+            height = max(height, place(canvas, serial, paint, Layout.Alignment.ALIGN_NORMAL, c.serial, 0f, y, spacing))
         }
-        height = max(height, place(canvas, qty, paint, Layout.Alignment.ALIGN_OPPOSITE, c.qty, qtyX, y))
-        height = max(height, place(canvas, price, paint, Layout.Alignment.ALIGN_OPPOSITE, c.price, priceX, y))
-        height = max(height, place(canvas, amount, paint, Layout.Alignment.ALIGN_OPPOSITE, c.amount, amountX, y))
+        height = max(height, place(canvas, qty, paint, Layout.Alignment.ALIGN_OPPOSITE, c.qty, qtyX, y, spacing))
+        height = max(height, place(canvas, price, paint, Layout.Alignment.ALIGN_OPPOSITE, c.price, priceX, y, spacing))
+        height = max(height, place(canvas, amount, paint, Layout.Alignment.ALIGN_OPPOSITE, c.amount, amountX, y, spacing))
         return height
     }
 
-    /** Items then the totals above the grand total. Returns the height used. */
+    /**
+     * Items then the totals above the grand total. Returns the height used. Like a text block,
+     * the table follows the block's letter case, line spacing and alignment (item names; a
+     * line pushed to both edges with "||" always keeps its two ends).
+     */
     private fun table(canvas: Canvas?, e: BillElement): Float {
         val body = paint(e)
         val heading = paint(e, bold = true)
         val note = paint(e, size = e.fontSize * 0.85f)
         val width = e.width - 2 * padX(e)
         val cols = columns(e, body, heading, width)
+        val spacing = e.lineSpacing
+        val nameAlignment = when (e.textAlign) {
+            BillAlign.LEFT -> Layout.Alignment.ALIGN_NORMAL
+            BillAlign.CENTER -> Layout.Alignment.ALIGN_CENTER
+            BillAlign.RIGHT -> Layout.Alignment.ALIGN_OPPOSITE
+        }
+        fun cased(value: String) = TextTools.applyCase(value, e.textCase)
         var y = 0f
-        fun text(value: String, p: TextPaint) { y += line(canvas, value, p, BillAlign.LEFT, width, y) }
+        fun text(value: String, p: TextPaint) { y += line(canvas, cased(value), p, e.textAlign, width, y, spacing) }
         fun separator() {
             if (canvas != null) rule(canvas, 0f, width, y + 5, 2f, ink(e), true)
             y += 10
         }
         // Part of the table, like the note below, so every saved design prints it.
         if (data.voided) {
-            y += line(canvas, docStr(R.string.doc_void), heading, BillAlign.CENTER, width, y)
+            y += line(canvas, cased(docStr(R.string.doc_void)), heading, BillAlign.CENTER, width, y, spacing)
             separator()
         }
         if (e.tableHeader) {
             if (cols != null) {
                 y += columnRow(
-                    canvas, cols, y, if (e.serialNumbers) "#" else "", docStr(R.string.doc_item),
-                    docStr(R.string.doc_qty), docStr(R.string.doc_price), docStr(R.string.doc_amount), heading
+                    canvas, cols, y, if (e.serialNumbers) "#" else "", cased(docStr(R.string.doc_item)),
+                    cased(docStr(R.string.doc_qty)), cased(docStr(R.string.doc_price)), cased(docStr(R.string.doc_amount)),
+                    heading, nameAlignment, spacing
                 )
             } else {
                 text(docStr(R.string.doc_item) + "||" + docStr(R.string.doc_amount), heading)
@@ -303,8 +351,8 @@ class ReceiptRenderer(private val data: BillData) {
         data.items.forEachIndexed { index, item ->
             if (cols != null) {
                 y += columnRow(
-                    canvas, cols, y, if (e.serialNumbers) "${index + 1}." else "", item.name,
-                    item.qty, item.price, item.total, body
+                    canvas, cols, y, if (e.serialNumbers) "${index + 1}." else "", cased(item.name),
+                    cased(item.qty), cased(item.price), cased(item.total), body, nameAlignment, spacing
                 )
             } else {
                 text((if (e.serialNumbers) "${index + 1}. " else "") + item.name, body)

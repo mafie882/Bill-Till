@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +30,7 @@ import com.openpos.app.receipt.ElementType
 import com.openpos.app.receipt.LineStyle
 import com.openpos.app.receipt.PreviewScenario
 import com.openpos.app.receipt.ReceiptPreset
+import kotlin.math.roundToInt
 
 /** Handy characters for the text editor. Symbols, not words, so they need no translation. */
 private val SYMBOLS = listOf("\u09F3", "\u2605", "\u2713", "\u2665", "\u260E", "\u2702", "\u27A4", "\u2022", "\u2550", "\u2500")
@@ -45,7 +47,7 @@ fun PropertyBar(
 ) {
     val context = LocalContext.current
     val e = vm.selected
-    var positioning by remember { mutableStateOf(false) }
+    var positioning by rememberSaveable { mutableStateOf(false) }
     val sized = e != null && (e.isText || e.type == ElementType.ITEMS_TABLE || e.type == ElementType.BARCODE)
 
     Surface(tonalElevation = 4.dp) {
@@ -96,7 +98,7 @@ fun PropertyBar(
                     if (isText || e.type == ElementType.ITEMS_TABLE) {
                         chip(str(R.string.font_x, e.fontStyle.label())) { vm.update(e.copy(fontStyle = e.fontStyle.next<BillFontStyle>())) }
                     }
-                    if (isText) {
+                    if (isText || e.type == ElementType.ITEMS_TABLE) {
                         chip(str(R.string.align_x, e.textAlign.label())) { vm.update(e.copy(textAlign = e.textAlign.next<BillAlign>())) }
                     }
                     if (e.type == ElementType.LOGO) {
@@ -148,6 +150,10 @@ fun PropertyBar(
                         )
                     }
                     chip(str(R.string.style_more), onStyle)
+                    if (!spacer) chip(str(R.string.copy_style)) { vm.copyStyle() }
+                    if (!spacer && vm.styleSource != null && vm.styleSource?.id != e.id && !e.locked) {
+                        chip(str(R.string.paste_style)) { vm.pasteStyle() }
+                    }
                     FilterChip(
                         selected = e.locked,
                         onClick = { vm.update(e.copy(locked = !e.locked), reflow = false) },
@@ -201,6 +207,10 @@ fun DesignerToolbar(
                     label = { Text(str(R.string.paper_mm_n, mm.toString())) }
                 )
             }
+            AssistChip(
+                onClick = { vm.cycleZoom() },
+                label = { Text(str(R.string.zoom_n, (vm.zoom * 100).roundToInt())) }
+            )
         }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -378,7 +388,9 @@ fun FieldsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
  */
 @Composable
 fun TextEditorDialog(initial: String, preview: (String) -> String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    var value by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
+    }
     fun insert(token: String) {
         value = TextFieldValue(
             value.text.replaceRange(value.selection.min, value.selection.max, token),

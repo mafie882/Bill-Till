@@ -187,4 +187,60 @@ class DesignRulesTest {
         val back = DesignLibrary.decode(DesignLibrary.encode(listOf(SavedDesign("Wild", 1L, wild))))
         assertEquals(96f, back.single().template.elements.single().fontSize, 0f)
     }
+
+    // ------------------------------------------------- copying a block's style
+
+    private val loud = BillElement(
+        id = "loud", type = ElementType.TEXT, x = 8f, y = 8f, width = 120f, height = 40f, content = "Sale!",
+        fontSize = 36f, fontStyle = BillFontStyle.BOLD, textAlign = BillAlign.CENTER, shape = ElementShape.PILL,
+        borderWidth = 3f, invertedColors = true, underline = true, textCase = TextCase.UPPER,
+        letterSpacing = 0.1f, lineSpacing = 1.5f, showWhen = ShowWhen.DUE, locked = true
+    )
+
+    @Test fun aCopiedStyleKeepsThePlaceTextAndConditionsOfTheTarget() {
+        val plain = block("p", 100f).copy(content = "Thanks", height = 22f)
+        val styled = BlockStyles.apply(loud, plain)
+        assertEquals(36f, styled.fontSize, 0f)
+        assertEquals(BillFontStyle.BOLD, styled.fontStyle)
+        assertEquals(BillAlign.CENTER, styled.textAlign)
+        assertEquals(ElementShape.PILL, styled.shape)
+        assertTrue(styled.invertedColors)
+        assertEquals(TextCase.UPPER, styled.textCase)
+        // Its own place, size, words, condition and lock stay.
+        assertEquals("Thanks", styled.content)
+        assertEquals(100f, styled.y, 0f)
+        assertEquals(22f, styled.height, 0f)
+        assertEquals(ShowWhen.ALWAYS, styled.showWhen)
+        assertFalse(styled.locked)
+    }
+
+    @Test fun aTextStyleNeverLandsOnADivider() {
+        val line = BillElement(id = "d", type = ElementType.DIVIDER, x = 8f, y = 60f, width = 100f, height = 10f)
+        val out = BlockStyles.apply(loud, line)
+        assertEquals(line.fontSize, out.fontSize, 0f)
+        assertEquals(ElementShape.NONE, out.shape)
+        assertFalse(out.invertedColors)
+    }
+
+    @Test fun aDividersLineStyleCopiesToAnotherDivider() {
+        val dotted = BillElement(
+            id = "a", type = ElementType.DIVIDER, x = 8f, y = 0f, width = 100f, height = 10f,
+            lineStyle = LineStyle.DOTTED, borderWidth = 3f
+        )
+        // An older divider saved as a dashed box still counts as dashed and takes the new line.
+        val old = dotted.copy(id = "b", y = 30f, lineStyle = LineStyle.SOLID, shape = ElementShape.DASHED_BOX, borderWidth = 1.5f)
+        val out = BlockStyles.apply(dotted, old)
+        assertEquals(LineStyle.DOTTED, out.lineKind)
+        assertEquals(ElementShape.NONE, out.shape)
+        assertEquals(3f, out.borderWidth, 0f)
+    }
+
+    @Test fun anItemsTableNeverGetsARoundOutline() {
+        val table = BillElement(id = "t", type = ElementType.ITEMS_TABLE, x = 8f, y = 0f, width = 300f, height = 100f)
+        val out = BlockStyles.apply(loud, table)
+        assertEquals(ElementShape.ROUNDED_RECT, out.shape)
+        // ...but it does take the text style, which it follows now.
+        assertEquals(BillAlign.CENTER, out.textAlign)
+        assertEquals(1.5f, out.lineSpacing, 0f)
+    }
 }

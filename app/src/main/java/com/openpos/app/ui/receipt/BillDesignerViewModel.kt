@@ -10,6 +10,7 @@ import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.receipt.BillData
 import com.openpos.app.receipt.BillElement
 import com.openpos.app.receipt.BillLayout
+import com.openpos.app.receipt.BlockStyles
 import com.openpos.app.receipt.BlockOrder
 import com.openpos.app.receipt.ElementType
 import com.openpos.app.receipt.PreviewScenario
@@ -37,6 +38,14 @@ class BillDesignerViewModel : ViewModel() {
 
     /** Whether the grid is showing and blocks snap to it as they are dragged. Only while editing; not saved. */
     var gridOn by mutableStateOf(false)
+
+    /** How much the preview is magnified: 1 fits the screen width. Only while editing; not saved. */
+    var zoom by mutableStateOf(1f)
+        private set
+
+    /** The block whose look *Copy style* took, to be put on another block with *Paste style*. */
+    var styleSource by mutableStateOf<BillElement?>(null)
+        private set
 
     /** A just-added block the canvas should scroll to. */
     var reveal by mutableStateOf<String?>(null)
@@ -98,8 +107,8 @@ class BillDesignerViewModel : ViewModel() {
         var x = (start.x + dx).coerceIn(0f, maxX)
         var y = (start.y + dy).coerceAtLeast(0f)
         if (gridOn) {
-            x = (round(x / GRID) * GRID).coerceIn(0f, maxX)
-            y = round(y / GRID) * GRID
+            x = (round(x / GRID_STEP) * GRID_STEP).coerceIn(0f, maxX)
+            y = round(y / GRID_STEP) * GRID_STEP
         }
         guide = abs(x + start.width / 2 - paper / 2) < snap
         if (guide) {
@@ -112,15 +121,26 @@ class BillDesignerViewModel : ViewModel() {
         update(start.copy(x = x, y = y), reflow = false)
     }
 
-    fun resize(start: BillElement, dx: Float, dy: Float) {
+    /**
+     * Pulls the corner of [start] by ([dx], [dy]). The right edge snaps to the side margin and, with
+     * the grid on, the size snaps to the grid, like dragging a block does.
+     */
+    fun resize(start: BillElement, dx: Float, dy: Float, snap: Float = 0f) {
         if (start.locked) return
         val paper = template?.widthDp ?: return
-        val width = (start.width + dx).coerceIn(32f, (paper - start.x).coerceAtLeast(32f))
-        val height = when (start.type) {
+        val maxWidth = (paper - start.x).coerceAtLeast(32f)
+        var width = (start.width + dx).coerceIn(32f, maxWidth)
+        var height = when (start.type) {
             ElementType.ITEMS_TABLE -> start.height // follows the number of items
             ElementType.DIVIDER, ElementType.SPACER -> (start.height + dy).coerceAtLeast(8f)
             else -> (start.height + dy).coerceAtLeast(20f)
         }
+        if (gridOn) {
+            width = (round(width / GRID_STEP) * GRID_STEP).coerceIn(32f, maxWidth)
+            if (start.type != ElementType.ITEMS_TABLE) height = round(height / GRID_STEP) * GRID_STEP
+        }
+        val margin = paper - EDGE - start.x
+        if (margin >= 32f && abs(width - margin) < snap) width = margin
         update(start.copy(width = width, height = height), reflow = false)
     }
 
@@ -162,6 +182,28 @@ class BillDesignerViewModel : ViewModel() {
         if (e.locked) return
         val paper = template?.widthDp ?: return
         update(e.copy(x = EDGE, width = (paper - 2 * EDGE).coerceAtLeast(32f)))
+    }
+
+    /** Magnifies the preview in steps: fits the screen, one and a half times, twice, and round again. */
+    fun cycleZoom() {
+        zoom = when {
+            zoom < 1.25f -> 1.5f
+            zoom < 1.75f -> 2f
+            else -> 1f
+        }
+    }
+
+    /** Remembers how the selected block looks, to put on another one. */
+    fun copyStyle() {
+        styleSource = selected
+    }
+
+    /** Gives the selected block the look that was copied: not its place, size, text or conditions. */
+    fun pasteStyle() {
+        val from = styleSource ?: return
+        val e = selected ?: return
+        if (e.locked) return
+        update(BlockStyles.apply(from, e))
     }
 
     /** Trades places with the block above ([direction] below zero) or under it. */
@@ -279,10 +321,14 @@ class BillDesignerViewModel : ViewModel() {
 
     fun reset(context: Context) {
         endGesture()
+        // The starting layout is built for the paper on screen, not the one last saved.
+        val paper = template?.paperWidthMm ?: SettingsPrefs.paperWidthMm(context)
         template?.let(::record)
-        template = TemplateStore.reset(context).normalized()
+        template = TemplateStore.reset(context, paper).normalized()
         selectedId = null
-        dirty = false
+        show(context, null)
+        // The starting layout is stored by being cleared; only a paper width not yet saved needs a Save.
+        dirty = paper != SettingsPrefs.paperWidthMm(context)
     }
 
     private fun replace(elements: List<BillElement>, reflow: Boolean) {
@@ -302,10 +348,7 @@ class BillDesignerViewModel : ViewModel() {
     private fun ReceiptTemplate.normalized() = renderer?.normalize(this) ?: this
 
     private companion object {
-        /** The grid step, in template units (printer dots). */
-        const val GRID = 8f
-
         /** The side margin the designs start from. */
-        const val EDGE = 8f
+        const val EDGE = ReceiptTemplate.SIDE_MARGIN
     }
 }

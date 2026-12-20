@@ -243,11 +243,18 @@ on it.
   everything on them is ASCII; a Bangla bill language or any other character,
   including the default ৳, makes them a picture. Don't send non-ASCII as text:
   printers read it in their own code page and print junk.
-- Sale bills: thermal and PDF output come from the bill designer (`receipt/`),
-  all drawn by `ReceiptRenderer.draw`. The saved design is the
-  `receipt_template` setting; with none saved the default is built from the old
-  bill settings. The A4 invoice, shared text and in-app receipt keep their own
-  fixed layouts. An item's "sourced from" note must never reach any of them.
+- Sale bills: the in-app receipt (`DesignedBill`, shown after checkout and from
+  Sales history), thermal, PDF and the full-page A4 print (`BillOutput.printA4`)
+  all come from the bill designer (`receipt/`), drawn by `ReceiptRenderer.draw`;
+  the shared text is the same design as lines (`ReceiptRenderer.plainText`). The
+  saved design is the `receipt_template` setting; with none saved the default is
+  built from the old bill settings. Only the *Classic A4 invoice* (HTML, offered
+  in the print dialog) keeps its own fixed layout, and so do money receipts and
+  quotations, which the designer doesn't cover (owner asked on 20 Dec for the
+  sale bill to match everywhere). The screen shows what is for the till below the
+  bill (due payments to reprint, returns, receive-due, void, "sourced from");
+  none of that prints. An item's "sourced from" note must never reach the bill,
+  the PDF, the text or the print.
 - There is one bill designer, `ui/receipt/`. Its seven ready-made layouts and
   seven sample bills are in `receipt/ReceiptPresets.kt`. Every layout must
   print payments, change, refunded and the due amount: those lines hide
@@ -263,6 +270,12 @@ on it.
   a branch in every exhaustive `when` over it (`ReceiptRenderer.isHidden` and
   `draw`, `DesignerLabels.kt`); `heightFor` and `resize` have an `else`, check
   it fits.
+- The items table follows the block's letter case, alignment (item names) and line
+  spacing like a text block, and *Copy style / Paste style* (`BlockStyles` in
+  `DesignRules.kt`, plain Kotlin, tested) moves a block's look, never its place,
+  words, condition or lock. Moving a design to narrower paper brings a picture
+  wider than the paper in to the side margins (`ReceiptTemplate.resizedTo`).
+  The grid lines and the snapping share `GRID_STEP` (ReceiptCanvas.kt).
 - Template units are printer dots: 58 mm paper is 384 wide, 80 mm is 576, 8
   dots to the millimetre. *Extra paper after the bill* (`feedMm`) is added by
   `ReceiptTemplate.printHeightDp` for the thermal bitmap only, not the PDF.

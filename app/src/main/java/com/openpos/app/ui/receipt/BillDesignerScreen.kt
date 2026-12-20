@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -48,18 +49,21 @@ private fun readLimited(stream: InputStream, limit: Int): String? {
 @Composable
 fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel()) {
     val context = LocalContext.current
-    var showAdd by remember { mutableStateOf(false) }
-    var showFields by remember { mutableStateOf(false) }
-    var showLayouts by remember { mutableStateOf(false) }
-    var showStyle by remember { mutableStateOf(false) }
-    var showBlocks by remember { mutableStateOf(false) }
-    var showPage by remember { mutableStateOf(false) }
-    var showDesigns by remember { mutableStateOf(false) }
-    var editingText by remember { mutableStateOf(false) }
-    var confirmReset by remember { mutableStateOf(false) }
-    var confirmDiscard by remember { mutableStateOf(false) }
+    var showAdd by rememberSaveable { mutableStateOf(false) }
+    var showFields by rememberSaveable { mutableStateOf(false) }
+    var showLayouts by rememberSaveable { mutableStateOf(false) }
+    var showStyle by rememberSaveable { mutableStateOf(false) }
+    var showBlocks by rememberSaveable { mutableStateOf(false) }
+    var showPage by rememberSaveable { mutableStateOf(false) }
+    var showDesigns by rememberSaveable { mutableStateOf(false) }
+    var editingText by rememberSaveable { mutableStateOf(false) }
+    var confirmReset by rememberSaveable { mutableStateOf(false) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { vm.load(context) }
+    // The text editor belongs to the selected block: with none selected (after the phone was
+    // restarted, say) it must not wait and pop up over the next one that is picked.
+    LaunchedEffect(editingText, vm.selected) { if (editingText && vm.selected == null) editingText = false }
 
     fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 

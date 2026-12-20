@@ -6,6 +6,15 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.pdf.PdfDocument
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.print.PageRange
+import android.print.PrintAttributes
+import android.print.PrintDocumentAdapter
+import android.print.PrintDocumentInfo
+import android.print.PrintManager
+import android.print.pdf.PrintedPdfDocument
 import androidx.core.content.FileProvider
 import com.openpos.app.data.entity.DuePayment
 import com.openpos.app.data.entity.Sale
@@ -14,7 +23,9 @@ import com.openpos.app.util.EscPos
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import kotlin.math.ceil
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** A saved sale through the bill design, out to the thermal printer or a PDF. Call from the main thread. */
@@ -24,6 +35,23 @@ object BillOutput {
         val renderer = ReceiptRenderer(BillData.of(context, sale, items, duePayments))
         val template = TemplateStore.load(context)
         return withContext(Dispatchers.Default) { EscPos.buildRaster(renderer.bitmap(template)) }
+    }
+
+    /** The bill as plain text for the share sheet, laid out as the bill design lists it. Call from the main thread. */
+    fun plainText(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>): String =
+        ReceiptRenderer(BillData.of(context, sale, items, duePayments)).plainText(TemplateStore.load(context))
+
+    /**
+     * Prints the bill design on a full page through Android's print dialog (any printer, or
+     * "Save as PDF"). The design is drawn bigger than on a till roll, centred under the top margin.
+     * Call from the main thread.
+     */
+    fun printA4(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>) {
+        val manager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
+        val renderer = ReceiptRenderer(BillData.of(context, sale, items, duePayments))
+        val laid = renderer.layout(TemplateStore.load(context))
+        val attributes = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build()
+        manager.print(sale.invoiceNo, DesignPrintAdapter(context.applicationContext, sale.invoiceNo, renderer, laid), attributes)
     }
 
     /** Writes the bill as a PDF and opens the share sheet (save, send or print from there). */
@@ -67,6 +95,80 @@ object BillOutput {
             file.outputStream().use { document.writeTo(it) }
         } finally {
             document.close()
+        }
+    }
+
+    /** Width, in millimetres, the design is printed at on a full page (it shrinks only if the bill is too tall). */
+    private const val A4_BILL_MM = 100f
+
+    /** One A4 page holding the laid-out design, drawn as vectors through the print framework. */
+    private class DesignPrintAdapter(
+        private val context: Context,
+        private val name: String,
+        private val renderer: ReceiptRenderer,
+        private val laid: ReceiptTemplate
+    ) : PrintDocumentAdapter() {
+        private var document: PrintedPdfDocument? = null
+
+        override fun onLayout(
+            oldAttributes: PrintAttributes?,
+            newAttributes: PrintAttributes,
+            cancellationSignal: CancellationSignal?,
+            callback: LayoutResultCallback,
+            extras: Bundle?
+        ) {
+            document = PrintedPdfDocument(context, newAttributes)
+            if (cancellationSignal?.isCanceled == true) {
+                callback.onLayoutCancelled()
+                return
+            }
+            val info = PrintDocumentInfo.Builder(name.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".pdf")
+                .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
+                .setPageCount(1)
+                .build()
+            callback.onLayoutFinished(info, oldAttributes != newAttributes)
+        }
+
+        override fun onWrite(
+            pages: Array<out PageRange>?,
+            destination: ParcelFileDescriptor,
+            cancellationSignal: CancellationSignal?,
+            callback: WriteResultCallback
+        ) {
+            val pdf = document
+            if (pdf == null) {
+                callback.onWriteFailed(null)
+                return
+            }
+            try {
+                val page = pdf.startPage(0)
+                val area = page.info.contentRect
+                // 8 printer dots to the millimetre at true size; here the bill is A4_BILL_MM wide.
+                val pointsPerMm = 72f / 25.4f
+                val widthScale = A4_BILL_MM * pointsPerMm / laid.widthDp
+                val fit = area.height() / laid.canvasHeightDp.coerceAtLeast(1f)
+                val scale = min(widthScale, fit)
+                val canvas = page.canvas
+                canvas.save()
+                canvas.translate(area.left + (area.width() - laid.widthDp * scale) / 2f, area.top.toFloat())
+                canvas.scale(scale, scale)
+                renderer.drawFrame(canvas, laid)
+                laid.elements.forEach { renderer.draw(canvas, it) }
+                canvas.restore()
+                pdf.finishPage(page)
+                FileOutputStream(destination.fileDescriptor).use { pdf.writeTo(it) }
+                callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
+            } catch (e: Exception) {
+                callback.onWriteFailed(e.message)
+            } finally {
+                pdf.close()
+                document = null
+            }
+        }
+
+        override fun onFinish() {
+            document?.close()
+            document = null
         }
     }
 }

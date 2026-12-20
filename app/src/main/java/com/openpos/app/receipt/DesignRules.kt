@@ -66,6 +66,46 @@ object BlockOrder {
     }
 }
 
+object BlockStyles {
+    /**
+     * [target] with the look of [source]: the text style (size, weight, typeface, alignment,
+     * spacing, letter case), the outline and the inverted colours, or a divider's line.
+     * Its place, size, text, conditions and lock stay as they were. Only the parts both
+     * blocks have are copied, so a text style never lands on a divider or the logo.
+     */
+    fun apply(source: BillElement, target: BillElement): BillElement {
+        fun hasText(e: BillElement) = e.isText || e.type == ElementType.ITEMS_TABLE
+        fun hasBox(e: BillElement) =
+            e.type != ElementType.DIVIDER && e.type != ElementType.SPACER && e.type != ElementType.LOGO
+
+        var out = target
+        if (hasText(source) && hasText(target)) {
+            out = out.copy(
+                fontSize = source.fontSize,
+                fontStyle = source.fontStyle,
+                fontFamily = source.fontFamily,
+                textAlign = source.textAlign,
+                underline = source.underline,
+                strikethrough = source.strikethrough,
+                letterSpacing = source.letterSpacing,
+                lineSpacing = source.lineSpacing,
+                textCase = source.textCase
+            )
+            if (source.isText && target.isText) out = out.copy(verticalAlign = source.verticalAlign)
+        }
+        if (hasBox(source) && hasBox(target)) {
+            // A round outline would cut through a tall list of items.
+            val round = source.shape == ElementShape.PILL || source.shape == ElementShape.CIRCLE
+            val shape = if (target.type == ElementType.ITEMS_TABLE && round) ElementShape.ROUNDED_RECT else source.shape
+            out = out.copy(shape = shape, borderWidth = source.borderWidth, invertedColors = source.invertedColors)
+        }
+        if (source.type == ElementType.DIVIDER && target.type == ElementType.DIVIDER) {
+            out = out.copy(lineStyle = source.lineKind, shape = ElementShape.NONE, borderWidth = source.borderWidth)
+        }
+        return out
+    }
+}
+
 object BillRules {
     /** Which of the conditions in [ShowWhen] hold for a bill with these facts. */
     fun tags(

@@ -50,7 +50,7 @@ fun BlockStyleSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
                     }
                 }
 
-                if (e.isText) {
+                if (e.isText || e.type == ElementType.ITEMS_TABLE) {
                     ChoiceRow(str(R.string.style_case), TextCase.entries, e.textCase, { it.label() }) {
                         vm.update(e.copy(textCase = it))
                     }
@@ -75,8 +75,10 @@ fun BlockStyleSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
                         str(R.string.style_line_spacing_n, String.format(Locale.US, "%.1f", e.lineSpacing)),
                         e.lineSpacing, 1f..2f, vm
                     ) { vm.update(e.copy(lineSpacing = it), reflow = false) }
-                    ChoiceRow(str(R.string.style_valign), BillVAlign.entries, e.verticalAlign, { it.label() }) {
-                        vm.update(e.copy(verticalAlign = it))
+                    if (e.isText) {
+                        ChoiceRow(str(R.string.style_valign), BillVAlign.entries, e.verticalAlign, { it.label() }) {
+                            vm.update(e.copy(verticalAlign = it))
+                        }
                     }
                 }
 

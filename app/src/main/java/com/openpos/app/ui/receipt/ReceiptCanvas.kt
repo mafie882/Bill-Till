@@ -8,6 +8,8 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -37,8 +39,8 @@ import com.openpos.app.receipt.ReceiptTemplate
 /** Blank space around the paper, in template units, so edge handles stay reachable. */
 private const val MARGIN = 20f
 
-/** Distance between the lines of the grid, in template units. */
-private const val GRID_LINES = 16f
+/** The grid step, in template units (printer dots): the distance between its lines and what blocks snap to. */
+internal const val GRID_STEP = 8f
 
 private enum class Grab { MOVE, RESIZE, DELETE }
 
@@ -55,10 +57,13 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
     val accent = MaterialTheme.colorScheme.primary
     val danger = MaterialTheme.colorScheme.error
     val scroll = rememberScrollState()
+    val sideScroll = rememberScrollState()
 
     BoxWithConstraints(modifier) {
-        val unit = constraints.maxWidth / (shown.widthDp + 2 * MARGIN) // pixels per template unit
+        // Pixels per template unit. Zoomed in, the paper is wider than the screen and scrolls sideways.
+        val unit = constraints.maxWidth * vm.zoom / (shown.widthDp + 2 * MARGIN)
         val height = with(LocalDensity.current) { ((shown.printHeightDp + 3 * MARGIN) * unit).toDp() }
+        val width = with(LocalDensity.current) { ((shown.widthDp + 2 * MARGIN) * unit).toDp() }
 
         LaunchedEffect(vm.reveal) {
             val element = vm.template?.elements?.firstOrNull { it.id == vm.reveal } ?: return@LaunchedEffect
@@ -70,7 +75,8 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
         Canvas(
             Modifier
                 .verticalScroll(scroll)
-                .fillMaxWidth()
+                .horizontalScroll(sideScroll)
+                .width(width)
                 .height(height)
                 .testTag("receipt-canvas")
                 .pointerInput(unit, editing) {
@@ -114,7 +120,7 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
                                 change.consume()
                                 if (!dragged && total.getDistance() > slop) dragged = true
                                 if (dragged && grab == Grab.MOVE) vm.move(start, total.x, total.y, snap)
-                                if (dragged && grab == Grab.RESIZE) vm.resize(start, total.x, total.y)
+                                if (dragged && grab == Grab.RESIZE) vm.resize(start, total.x, total.y, snap)
                             }
                             if (dragged && grab == Grab.RESIZE) vm.reflow()
                         } finally {
@@ -137,16 +143,22 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
             }) {
                 drawRect(Color.White, size = Size(shown.widthDp, shown.printHeightDp))
                 if (editing && vm.gridOn) {
-                    val faint = Color(0x22000000)
-                    var gx = GRID_LINES
+                    // Every line is a place blocks snap to; every second one is a little darker.
+                    val faint = Color(0x14000000)
+                    val strong = Color(0x2A000000)
+                    var line = 1
+                    var gx = GRID_STEP
                     while (gx < shown.widthDp) {
-                        drawLine(faint, Offset(gx, 0f), Offset(gx, shown.printHeightDp), strokeWidth = px)
-                        gx += GRID_LINES
+                        drawLine(if (line % 2 == 0) strong else faint, Offset(gx, 0f), Offset(gx, shown.printHeightDp), strokeWidth = px)
+                        gx += GRID_STEP
+                        line++
                     }
-                    var gy = GRID_LINES
+                    line = 1
+                    var gy = GRID_STEP
                     while (gy < shown.printHeightDp) {
-                        drawLine(faint, Offset(0f, gy), Offset(shown.widthDp, gy), strokeWidth = px)
-                        gy += GRID_LINES
+                        drawLine(if (line % 2 == 0) strong else faint, Offset(0f, gy), Offset(shown.widthDp, gy), strokeWidth = px)
+                        gy += GRID_STEP
+                        line++
                     }
                 }
                 drawIntoCanvas { canvas ->

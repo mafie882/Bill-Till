@@ -28,10 +28,10 @@ object TemplateStore {
     fun setSavedDesigns(context: Context, list: List<SavedDesign>) =
         SettingsPrefs.setSavedDesigns(context, if (list.isEmpty()) null else DesignLibrary.encode(list))
 
-    /** Forgets the saved design and returns the default. */
-    fun reset(context: Context): ReceiptTemplate {
+    /** Forgets the saved design and returns the default, on [paperWidthMm] paper (the saved width if not given). */
+    fun reset(context: Context, paperWidthMm: Int? = null): ReceiptTemplate {
         SettingsPrefs.setReceiptTemplate(context, null)
-        return load(context)
+        return paperWidthMm?.let { default(context, it) } ?: load(context)
     }
 
     /**

@@ -111,13 +111,17 @@ data class ReceiptTemplate(
     fun resizedTo(mm: Int): ReceiptTemplate {
         val ratio = widthFor(mm) / widthDp
         if (ratio == 1f) return copy(paperWidthMm = mm)
+        val paper = widthFor(mm)
         return copy(
             paperWidthMm = mm,
             elements = elements.map { e ->
                 if (e.type == ElementType.LOGO || e.type == ElementType.QR_CODE || e.type == ElementType.BARCODE) {
-                    // Pictures keep their size and stay at the same relative place.
-                    val x = (e.x + e.width / 2) * ratio - e.width / 2
-                    e.copy(x = x.coerceIn(0f, (widthFor(mm) - e.width).coerceAtLeast(0f)))
+                    // Pictures keep their size and stay at the same relative place, unless they
+                    // would no longer fit: a full-width barcode from 80 mm paper is brought in
+                    // to the side margins on 58 mm, or its right end would be cut off.
+                    val width = e.width.coerceAtMost((paper - 2 * SIDE_MARGIN).coerceAtLeast(8f))
+                    val x = (e.x + e.width / 2) * ratio - width / 2
+                    e.copy(x = x.coerceIn(0f, (paper - width).coerceAtLeast(0f)), width = width)
                 } else {
                     e.copy(x = e.x * ratio, width = e.width * ratio)
                 }
@@ -164,6 +168,9 @@ data class ReceiptTemplate(
         private const val MAX_Y = 6000f
         private const val MAX_HEIGHT = 1500f
         private const val DOTS_PER_MM = 8f
+
+        /** The side margin the ready-made layouts and new blocks start from. */
+        const val SIDE_MARGIN = 8f
 
         fun widthFor(mm: Int): Float = if (mm >= 80) 576f else 384f
 

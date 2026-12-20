@@ -123,6 +123,30 @@ class ReceiptTemplateTest {
         assertEquals(184f, template.elements.single().width, 0f)
     }
 
+    @Test fun aFullWidthBarcodeIsBroughtInWhenTheDesignMovesToNarrowerPaper() {
+        // 80 mm paper is 576 wide: a barcode across it would run off a 384-wide 58 mm roll.
+        val template = ReceiptTemplate(
+            paperWidthMm = 80,
+            elements = listOf(block(ElementType.BARCODE).copy(x = 8f, width = 560f))
+        ).resizedTo(58)
+        val barcode = template.elements.single()
+        assertEquals(368f, barcode.width, 0f)
+        assertTrue(barcode.x >= 0f)
+        assertTrue(barcode.x + barcode.width <= template.widthDp)
+    }
+
+    @Test fun aQrCodeAndALogoThatFitKeepTheirSizeOnNarrowerPaper() {
+        val template = ReceiptTemplate(
+            paperWidthMm = 80,
+            elements = listOf(
+                block(ElementType.QR_CODE, id = "q").copy(x = 208f, width = 160f, height = 160f),
+                block(ElementType.LOGO, id = "l").copy(x = 224f, width = 128f, height = 96f)
+            )
+        ).resizedTo(58)
+        assertEquals(listOf(160f, 128f), template.elements.map { it.width })
+        assertTrue(template.elements.all { it.x >= 0f && it.x + it.width <= template.widthDp })
+    }
+
     @Test fun theFeedAddsEightDotsPerMillimetreToThePrintedHeight() {
         val template = ReceiptTemplate(canvasHeightDp = 300f, feedMm = 10)
         assertEquals(380f, template.printHeightDp, 0f)

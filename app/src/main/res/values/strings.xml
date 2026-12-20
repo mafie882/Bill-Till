@@ -443,11 +443,11 @@
     <string name="wants_exchange">Customer wants something else (exchange)</string>
     <string name="exchange_explain">Exchange: add the new items and check out as usual. The refund is taken off the new bill. Nothing is saved, and stock doesn\'t change, until you complete it.</string>
     <string name="how_print">How do you want to print?</string>
-    <string name="print_explain">Thermal printer prints your bill design on a 58mm or 80mm roll over Bluetooth. Full page prints the standard A4 invoice on a regular printer, or \"Save as PDF\".</string>
+    <string name="print_explain">Thermal printer prints your bill design on a 58mm or 80mm roll over Bluetooth. Full page prints your bill design on a regular printer, or \"Save as PDF\". The classic A4 invoice is the older plain page.</string>
     <string name="full_page_a4">Full page (A4)</string>
     <string name="thermal_printer">Thermal printer</string>
     <string name="couldnt_draw_bill">Couldn\'t draw the bill</string>
-    <string name="share_explain">PDF sends your bill design. Text is a plain message.</string>
+    <string name="share_explain">PDF sends your bill design. Text is a plain message with the same lines as your design.</string>
     <string name="couldnt_make_pdf">Couldn\'t make the PDF</string>
     <string name="fixed_pdf" translatable="false">PDF</string>
     <string name="text_option">Text</string>
@@ -1074,4 +1074,8 @@
     <string name="preview_refund">With a refund</string>
     <string name="preview_void">Voided bill</string>
     <string name="preview_long">Long bill</string>
+    <string name="a4_classic_invoice">Classic A4 invoice</string>
+    <string name="copy_style">Copy style</string>
+    <string name="paste_style">Paste style</string>
+    <string name="zoom_n">Zoom %1$d%%</string>
 </resources>
