@@ -34,7 +34,7 @@ object BillOutput {
     suspend fun thermal(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>): ByteArray {
         val renderer = ReceiptRenderer(BillData.of(context, sale, items, duePayments))
         val template = TemplateStore.load(context)
-        return withContext(Dispatchers.Default) { EscPos.buildRaster(renderer.bitmap(template)) }
+        return withContext(Dispatchers.Default) { thermalBytes(renderer, template) }
     }
 
     /** The bill as plain text for the share sheet, laid out as the bill design lists it. Call from the main thread. */
@@ -46,30 +46,45 @@ object BillOutput {
      * "Save as PDF"). The design is drawn bigger than on a till roll, centred under the top margin.
      * Call from the main thread.
      */
-    fun printA4(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>) {
+    fun printA4(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>) =
+        printDesign(
+            context, sale.invoiceNo, ReceiptRenderer(BillData.of(context, sale, items, duePayments)),
+            TemplateStore.load(context)
+        )
+
+    /** Any paper's [template], filled in by [renderer], through the print dialog. Call from the main thread. */
+    fun printDesign(context: Context, name: String, renderer: ReceiptRenderer, template: ReceiptTemplate) {
         val manager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
-        val renderer = ReceiptRenderer(BillData.of(context, sale, items, duePayments))
-        val laid = renderer.layout(TemplateStore.load(context))
+        val laid = renderer.layout(template)
         val attributes = PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build()
-        manager.print(sale.invoiceNo, DesignPrintAdapter(context.applicationContext, sale.invoiceNo, renderer, laid), attributes)
+        manager.print(name, DesignPrintAdapter(context.applicationContext, name, renderer, laid), attributes)
     }
 
+    /** The design as ESC/POS bytes for a thermal printer: a picture, so any font and language prints. */
+    fun thermalBytes(renderer: ReceiptRenderer, template: ReceiptTemplate): ByteArray =
+        EscPos.buildRaster(renderer.bitmap(template))
+
     /** Writes the bill as a PDF and opens the share sheet (save, send or print from there). */
-    suspend fun sharePdf(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>) {
-        val renderer = ReceiptRenderer(BillData.of(context, sale, items, duePayments))
-        val template = TemplateStore.load(context)
+    suspend fun sharePdf(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>) =
+        shareDesignPdf(
+            context, sale.invoiceNo, ReceiptRenderer(BillData.of(context, sale, items, duePayments)),
+            TemplateStore.load(context)
+        )
+
+    /** Any paper's design as a PDF, to the share sheet. */
+    suspend fun shareDesignPdf(context: Context, name: String, renderer: ReceiptRenderer, template: ReceiptTemplate) {
         val file = withContext(Dispatchers.IO) {
             val dir = File(context.cacheDir, "bills").apply { mkdirs() }
             dir.listFiles()?.forEach { it.delete() }
-            File(dir, sale.invoiceNo.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".pdf")
+            File(dir, name.replace(Regex("[^A-Za-z0-9._-]"), "_") + ".pdf")
                 .also { writePdf(renderer, template, it) }
         }
         val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, sale.invoiceNo)
-            clipData = ClipData.newRawUri(sale.invoiceNo, uri)
+            putExtra(Intent.EXTRA_SUBJECT, name)
+            clipData = ClipData.newRawUri(name, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, str(R.string.share_bill)))

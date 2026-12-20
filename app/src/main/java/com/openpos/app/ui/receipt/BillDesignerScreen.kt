@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.openpos.app.data.SettingsPrefs
+import com.openpos.app.receipt.DocKind
 import com.openpos.app.receipt.ElementType
 import com.openpos.app.receipt.ReceiptTemplate
 import com.openpos.app.util.ImageStore
@@ -59,6 +60,8 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
     var editingText by rememberSaveable { mutableStateOf(false) }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    /** The paper chosen while the one on screen has unsaved changes; waits for the owner's answer. */
+    var pendingKind by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { vm.load(context) }
     // The text editor belongs to the selected block: with none selected (after the phone was
@@ -100,6 +103,14 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
                 vm.loadDesign(context, design)
                 toast(str(R.string.design_imported))
             }
+        }
+    }
+
+    fun chooseKind(kind: DocKind) {
+        when {
+            kind == vm.kind -> Unit
+            vm.dirty -> pendingKind = kind.name
+            else -> vm.switchKind(context, kind)
         }
     }
 
@@ -150,6 +161,7 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
         Column(Modifier.padding(padding).fillMaxSize()) {
             DesignerToolbar(
                 vm,
+                onKind = ::chooseKind,
                 onLayouts = { showLayouts = true },
                 onBlocks = { showBlocks = true },
                 onPage = { showPage = true },
@@ -178,6 +190,7 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
         vm.selected?.let { element ->
             TextEditorDialog(
                 initial = element.content,
+                placeholders = vm.kind.placeholders,
                 preview = { vm.renderer?.resolve(it) ?: it },
                 onDismiss = { editingText = false },
                 onConfirm = { text ->
@@ -203,6 +216,23 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
             },
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(str(R.string.cancel)) } }
         )
+    }
+
+    pendingKind?.let { name ->
+        val next = DocKind.entries.firstOrNull { it.name == name }
+        if (next == null) {
+            pendingKind = null
+        } else {
+            AlertDialog(
+                onDismissRequest = { pendingKind = null },
+                title = { Text(str(R.string.discard_changes_q)) },
+                text = { Text(str(R.string.design_unsaved_switch, str(vm.kind.label))) },
+                confirmButton = {
+                    TextButton(onClick = { pendingKind = null; vm.switchKind(context, next) }) { Text(str(R.string.discard)) }
+                },
+                dismissButton = { TextButton(onClick = { pendingKind = null }) { Text(str(R.string.keep_editing)) } }
+            )
+        }
     }
 
     if (confirmDiscard) {

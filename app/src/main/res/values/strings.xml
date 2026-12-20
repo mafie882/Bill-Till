@@ -1078,4 +1078,14 @@
     <string name="copy_style">Copy style</string>
     <string name="paste_style">Paste style</string>
     <string name="zoom_n">Zoom %1$d%%</string>
+    <string name="design_unsaved_switch">You have unsaved changes to the %1$s design. Switch paper and discard them?</string>
+    <string name="doc_kind_bill">Sale bill</string>
+    <string name="doc_kind_advance">Advance receipt</string>
+    <string name="doc_kind_due_payment">Due payment receipt</string>
+    <string name="doc_kind_money_in">Money in receipt</string>
+    <string name="doc_kind_quotation">Quotation</string>
+    <string name="doc_sample_charge">Delivery</string>
+    <string name="preview_sample">Short sample</string>
+    <string name="preview_balance">Full sample</string>
+    <string name="font_sample" translatable="false">Aa Bb 123 ৳ বাংলা</string>
 </resources>

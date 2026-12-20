@@ -1,5 +1,6 @@
 package com.openpos.app.ui.receipt
 
+import android.graphics.Typeface
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,7 +19,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.openpos.app.receipt.BillElement
+import com.openpos.app.receipt.BillFontStyle
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import com.openpos.app.receipt.BillFontFamily
@@ -48,6 +53,14 @@ fun BlockStyleSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
                     ChoiceRow(str(R.string.style_family), BillFontFamily.entries, e.fontFamily, { it.label() }) {
                         vm.update(e.copy(fontFamily = it))
                     }
+                    // A line in this block's own typeface (built the way the printer builds it), so the
+                    // owner can see on this phone whether the font and the Bangla letters are drawn.
+                    Text(
+                        str(R.string.font_sample),
+                        fontSize = 22.sp,
+                        fontFamily = FontFamily(sampleTypeface(e)),
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
                 }
 
                 if (e.isText || e.type == ElementType.ITEMS_TABLE) {
@@ -160,4 +173,21 @@ private fun SliderRow(
         },
         valueRange = range
     )
+}
+
+/** The same typeface the renderer picks for this block (see `ReceiptRenderer.paint`). */
+private fun sampleTypeface(e: BillElement): Typeface {
+    val style = when (e.fontStyle) {
+        BillFontStyle.BOLD -> Typeface.BOLD
+        BillFontStyle.ITALIC -> Typeface.ITALIC
+        BillFontStyle.BOLD_ITALIC -> Typeface.BOLD_ITALIC
+        else -> Typeface.NORMAL
+    }
+    return when {
+        e.fontStyle == BillFontStyle.MONOSPACE -> Typeface.create(Typeface.MONOSPACE, style)
+        e.fontFamily == BillFontFamily.SERIF -> Typeface.create("serif", style)
+        e.fontFamily == BillFontFamily.CONDENSED -> Typeface.create("sans-serif-condensed", style)
+        e.fontFamily == BillFontFamily.CURSIVE -> Typeface.create("cursive", style)
+        else -> Typeface.create(Typeface.DEFAULT, style)
+    }
 }

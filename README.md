@@ -106,8 +106,14 @@ reach a receipt printer you paired yourself).
     file holds only the layout, not the shop's details or logo. Using a design
     changes only what is on screen until you tap Save
   - **Same bill everywhere** — screen, thermal, PDF, full-page A4 and shared text
-    all follow the saved design, so editing it changes them all. Money receipts
-    (advance, due payment, money in) and quotations are not part of the designer
+    all follow the saved design, so editing it changes them all
+  - **Every paper** — the chips at the top of the designer switch between the
+    sale bill, advance receipt, due payment receipt, money in receipt and
+    quotation. Each has its own design, its own fields and its own sample data
+    (including a Bangla sample), and every line is a block you can edit. A
+    block's Style sheet shows a sample line in its typeface so you can check
+    fonts and Bangla letters on your phone. Money receipts always print on the
+    thermal printer as a picture
   - **Easier editing** — *Zoom* on the toolbar magnifies the preview (it scrolls
     sideways), the grid's lines are the places blocks snap to (also when
     resizing), and a block's right edge snaps to the margin
@@ -372,8 +378,6 @@ built:
 - Money received without a bill is not in an outlet's day file or on the
   Outlets screen
 - Per-line discounts in the cart (discounts are at order level)
-- Designing money receipts and quotations: they keep their own layouts (the sale
-  bill, on screen and on paper, is the part the designer controls)
 - Languages other than English and Bangla. What you type yourself (product,
   category and customer names, notes, the footer message) is shown as typed,
   and unit names (pcs, kg, …) and bank names are not translated

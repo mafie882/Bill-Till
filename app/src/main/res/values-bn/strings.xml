@@ -1066,4 +1066,13 @@
     <string name="copy_style">স্টাইল কপি</string>
     <string name="paste_style">স্টাইল পেস্ট</string>
     <string name="zoom_n">জুম %1$d%%</string>
+    <string name="design_unsaved_switch">%1$s ডিজাইনে সংরক্ষণ না করা পরিবর্তন আছে। কাগজ বদলে সেগুলো বাদ দেবেন?</string>
+    <string name="doc_kind_bill">বিক্রয় বিল</string>
+    <string name="doc_kind_advance">অগ্রিম রসিদ</string>
+    <string name="doc_kind_due_payment">বাকি পরিশোধের রসিদ</string>
+    <string name="doc_kind_money_in">টাকা প্রাপ্তির রসিদ</string>
+    <string name="doc_kind_quotation">কোটেশন</string>
+    <string name="doc_sample_charge">ডেলিভারি</string>
+    <string name="preview_sample">সংক্ষিপ্ত নমুনা</string>
+    <string name="preview_balance">পূর্ণ নমুনা</string>
 </resources>

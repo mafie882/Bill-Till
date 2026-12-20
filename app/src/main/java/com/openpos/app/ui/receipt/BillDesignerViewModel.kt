@@ -10,6 +10,8 @@ import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.receipt.BillData
 import com.openpos.app.receipt.BillElement
 import com.openpos.app.receipt.BillLayout
+import com.openpos.app.receipt.DocData
+import com.openpos.app.receipt.DocKind
 import com.openpos.app.receipt.BlockStyles
 import com.openpos.app.receipt.BlockOrder
 import com.openpos.app.receipt.ElementType
@@ -30,6 +32,10 @@ class BillDesignerViewModel : ViewModel() {
     var renderer by mutableStateOf<ReceiptRenderer?>(null)
         private set
     var selectedId by mutableStateOf<String?>(null)
+
+    /** Which paper is being designed: the sale bill, a money receipt or the quotation. */
+    var kind by mutableStateOf(DocKind.SALE_BILL)
+        private set
     var dirty by mutableStateOf(false)
         private set
 
@@ -73,7 +79,23 @@ class BillDesignerViewModel : ViewModel() {
     fun load(context: Context) {
         if (template != null) return
         refresh(context)
-        template = TemplateStore.load(context).normalized()
+        template = TemplateStore.load(context, kind).normalized()
+    }
+
+    /** Moves to another paper's design. Whatever wasn't saved on the paper being left is dropped. */
+    fun switchKind(context: Context, value: DocKind) {
+        if (value == kind) return
+        endGesture()
+        kind = value
+        template = null
+        undoStack = emptyList()
+        redoStack = emptyList()
+        selectedId = null
+        styleSource = null
+        scenario = null
+        previewRenderer = null
+        dirty = false
+        load(context)
     }
 
     /** Re-reads business details, logo and field switches. */
@@ -83,14 +105,21 @@ class BillDesignerViewModel : ViewModel() {
             logoPath = path
             logo = BillData.loadLogo(context)
         }
-        renderer = ReceiptRenderer(BillData.sample(context, logo))
+        renderer = ReceiptRenderer(
+            if (kind == DocKind.SALE_BILL) BillData.sample(context, logo) else DocData.sample(context, kind, null, logo)
+        )
         template = template?.normalized()
         scenario?.let { show(context, it) }
     }
 
     /** Shows the design as it prints for a sample bill; null goes back to editing. */
     fun show(context: Context, value: PreviewScenario?) {
-        previewRenderer = value?.let { ReceiptRenderer(ReceiptPresets.previewData(context, it, logo)) }
+        previewRenderer = value?.let {
+            ReceiptRenderer(
+                if (kind == DocKind.SALE_BILL) ReceiptPresets.previewData(context, it, logo)
+                else DocData.sample(context, kind, it, logo)
+            )
+        }
         scenario = value
         if (value != null) selectedId = null
     }
@@ -312,7 +341,7 @@ class BillDesignerViewModel : ViewModel() {
 
     fun save(context: Context) {
         template?.let {
-            TemplateStore.save(context, it)
+            TemplateStore.save(context, it, kind)
             // A design is loaded at the printer's paper width, so the two are saved together.
             SettingsPrefs.setPaperWidthMm(context, it.paperWidthMm)
         }
@@ -324,7 +353,7 @@ class BillDesignerViewModel : ViewModel() {
         // The starting layout is built for the paper on screen, not the one last saved.
         val paper = template?.paperWidthMm ?: SettingsPrefs.paperWidthMm(context)
         template?.let(::record)
-        template = TemplateStore.reset(context, paper).normalized()
+        template = TemplateStore.reset(context, paper, kind).normalized()
         selectedId = null
         show(context, null)
         // The starting layout is stored by being cleared; only a paper width not yet saved needs a Save.

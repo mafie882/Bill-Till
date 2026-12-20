@@ -274,6 +274,16 @@ object SettingsPrefs {
         prefs(context).edit().putString(KEY_RECEIPT_TEMPLATE, json).apply()
     }
 
+    /**
+     * The saved design of another paper (a money receipt or the quotation) as JSON, under [key], or
+     * null for its default. Stored beside the bill design, so a backup carries it.
+     */
+    fun docTemplate(context: Context, key: String): String? = prefs(context).getString(key, null)
+
+    fun setDocTemplate(context: Context, key: String, json: String?) {
+        prefs(context).edit().putString(key, json).apply()
+    }
+
     /** The owner's named bill designs as JSON (see DesignLibrary), or null for none. Backed up with the settings. */
     fun savedDesigns(context: Context): String? = prefs(context).getString(KEY_SAVED_DESIGNS, null)
 

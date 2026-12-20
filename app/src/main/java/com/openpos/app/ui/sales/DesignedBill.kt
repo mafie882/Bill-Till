@@ -26,6 +26,7 @@ import com.openpos.app.data.entity.Sale
 import com.openpos.app.data.entity.SaleItem
 import com.openpos.app.receipt.BillData
 import com.openpos.app.receipt.ReceiptRenderer
+import com.openpos.app.receipt.ReceiptTemplate
 import com.openpos.app.receipt.TemplateStore
 
 /**
@@ -42,10 +43,19 @@ fun DesignedBill(
     val context = LocalContext.current
     // Built on the main thread, once per bill: it reads the settings and decodes the logo.
     val bill = remember(sale, items, duePayments) {
-        val renderer = ReceiptRenderer(BillData.of(context, sale, items, duePayments))
-        renderer to renderer.layout(TemplateStore.load(context))
+        ReceiptRenderer(BillData.of(context, sale, items, duePayments)) to TemplateStore.load(context)
     }
-    val (renderer, laid) = bill
+    DesignedDocument(bill.first, bill.second, modifier)
+}
+
+/** Any paper (bill, money receipt, quotation) drawn from its design, as it will print. */
+@Composable
+fun DesignedDocument(
+    renderer: ReceiptRenderer,
+    template: ReceiptTemplate,
+    modifier: Modifier = Modifier
+) {
+    val laid = remember(renderer, template) { renderer.layout(template) }
 
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         BoxWithConstraints(Modifier.widthIn(max = 480.dp)) {

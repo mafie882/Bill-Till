@@ -2,6 +2,11 @@ package com.openpos.app.ui.quotations
 
 import com.openpos.app.i18n.docStr
 import com.openpos.app.R
+import com.openpos.app.receipt.BillOutput
+import com.openpos.app.receipt.DocData
+import com.openpos.app.receipt.DocKind
+import com.openpos.app.receipt.ReceiptRenderer
+import com.openpos.app.receipt.TemplateStore
 import com.openpos.app.i18n.str
 import android.content.Intent
 import androidx.compose.foundation.clickable
@@ -11,6 +16,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
@@ -131,13 +137,21 @@ fun QuotationsListScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(Money.format(total), fontWeight = FontWeight.Bold)
                                         IconButton(onClick = {
-                                            val text = buildQuotationText(q, lines, extra, subTotal, tax, extraTotal, total)
+                                            val design = TemplateStore.load(context, DocKind.QUOTATION)
+                                            val text = ReceiptRenderer(DocData.quotation(context, q, lines, extra)).plainText(design)
                                             val intent = Intent(Intent.ACTION_SEND).apply {
                                                 type = "text/plain"
                                                 putExtra(Intent.EXTRA_TEXT, text)
                                             }
                                             context.startActivity(Intent.createChooser(intent, str(R.string.share_quotation)))
                                         }) { Icon(Icons.Default.Share, contentDescription = str(R.string.share)) }
+                                        IconButton(onClick = {
+                                            BillOutput.printDesign(
+                                                context, q.quoteNo,
+                                                ReceiptRenderer(DocData.quotation(context, q, lines, extra)),
+                                                TemplateStore.load(context, DocKind.QUOTATION)
+                                            )
+                                        }) { Icon(Icons.Default.Print, contentDescription = str(R.string.fixed_a4)) }
                                         IconButton(onClick = {
                                             cartViewModel.loadQuotationIntoCart(q, onDone = onConvertToSale)
                                         }) { Icon(Icons.Default.ShoppingCart, contentDescription = str(R.string.load_into_cart)) }
@@ -154,34 +168,4 @@ fun QuotationsListScreen(
             }
         }
     }
-}
-
-private fun buildQuotationText(
-    q: Quotation,
-    lines: List<com.openpos.app.data.HeldLineDto>,
-    extra: List<com.openpos.app.data.ChargeLine>,
-    subTotal: Double,
-    tax: Double,
-    extraTotal: Double,
-    total: Double
-): String {
-    val sb = StringBuilder()
-    sb.appendLine(docStr(R.string.doc_quotation, q.quoteNo))
-    sb.appendLine(DateFmt.billFull(q.createdAt))
-    if (!q.customerName.isNullOrBlank()) sb.appendLine(docStr(R.string.for_customer, q.customerName))
-    sb.appendLine("------------------------------")
-    lines.forEach {
-        sb.appendLine("${it.name}  x${it.quantity.qtyText()}${it.unit}  ${Money.format(it.quantity * it.unitPrice - it.lineDiscount)}")
-        if (!it.note.isNullOrBlank()) sb.appendLine("  ${it.note}")
-    }
-    sb.appendLine("------------------------------")
-    sb.appendLine("${docStr(R.string.subtotal)}: ${Money.format(subTotal)}")
-    if (q.orderDiscount > 0) sb.appendLine("${docStr(R.string.discount)}: -${Money.format(q.orderDiscount)}")
-    sb.appendLine("${docStr(R.string.tax)}: ${Money.format(tax)}")
-    extra.forEach { sb.appendLine("${it.label}: ${Money.format(it.resolve(subTotal))}") }
-    sb.appendLine("${docStr(R.string.doc_estimated_total)}: ${Money.format(total)}")
-    if (!q.note.isNullOrBlank()) sb.appendLine(docStr(R.string.mr_note_line, q.note))
-    sb.appendLine()
-    sb.appendLine(docStr(R.string.doc_estimate_disclaimer))
-    return sb.toString()
 }
