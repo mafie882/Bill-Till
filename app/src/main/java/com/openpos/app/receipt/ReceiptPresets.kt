@@ -29,7 +29,11 @@ enum class PreviewScenario(@StringRes val label: Int) {
     BANGLA(R.string.preview_bangla),
     REFUND(R.string.preview_refund),
     VOID(R.string.preview_void),
-    LONG(R.string.preview_long)
+    LONG(R.string.preview_long),
+
+    /** The other papers (receipts, quotation) are looked at with these; the sale bill doesn't list them. */
+    SAMPLE(R.string.preview_sample),
+    BALANCE(R.string.preview_balance)
 }
 
 /**
@@ -294,10 +298,10 @@ object ReceiptPresets {
             customerName = docStr(R.string.doc_sample_customer), staffName = docStr(R.string.doc_sample_staff)
         )
         val (sale, items) = when (scenario) {
-            PreviewScenario.PAID ->
+            PreviewScenario.PAID, PreviewScenario.SAMPLE ->
                 paid to listOf(item(first, 2.0, 500.0), item(second, 1.0, 450.0))
 
-            PreviewScenario.DUE -> paid.copy(
+            PreviewScenario.DUE, PreviewScenario.BALANCE -> paid.copy(
                 subTotal = 2400.0, discountAmount = 0.0, total = 2400.0,
                 amountPaid = 1000.0, changeDue = 0.0, dueAmount = 1400.0, isPaid = false,
                 paymentMethod = "Mobile payment"

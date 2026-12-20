@@ -129,14 +129,19 @@ fun ReceiptScreen(
                             str(R.string.print_explain),
                             style = MaterialTheme.typography.bodySmall
                         )
+                        // The older plain invoice page, for anyone who prefers it to the bill design.
+                        TextButton(onClick = {
+                            showPrintMethodDialog = false
+                            val businessName = SettingsPrefs.businessName(context).ifBlank { "OpenPOS" }
+                            val html = buildReceiptHtml(context, businessName, s, items, duePayments)
+                            A4Printer.printHtml(context, s.invoiceNo, html)
+                        }) { Text(str(R.string.a4_classic_invoice)) }
                     }
                 },
                 confirmButton = {
                     TextButton(onClick = {
                         showPrintMethodDialog = false
-                        val businessName = SettingsPrefs.businessName(context).ifBlank { "OpenPOS" }
-                        val html = buildReceiptHtml(context, businessName, s, items, duePayments)
-                        A4Printer.printHtml(context, s.invoiceNo, html)
+                        BillOutput.printA4(context, s, items, duePayments)
                     }) { Text(str(R.string.full_page_a4)) }
                 },
                 dismissButton = {
@@ -190,7 +195,7 @@ fun ReceiptScreen(
                         showShareDialog = false
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, buildReceiptText(context, s, items, duePayments))
+                            putExtra(Intent.EXTRA_TEXT, BillOutput.plainText(context, s, items, duePayments))
                         }
                         context.startActivity(Intent.createChooser(intent, str(R.string.share_receipt)))
                     }) { Text(str(R.string.text_option)) }
@@ -251,148 +256,38 @@ fun ReceiptScreen(
             }
             return@Scaffold
         }
-        val businessName = remember { SettingsPrefs.businessName(context) }
-        val businessAddress = remember { SettingsPrefs.businessAddress(context) }
-        val businessPhone = remember { SettingsPrefs.businessPhone(context) }
-        val logoPath = remember { SettingsPrefs.businessLogoPath(context) }
-        val footerMessage = remember { SettingsPrefs.footerMessage(context) }
-        val showStaffName = remember { SettingsPrefs.showStaffNameOnBill(context) }
-        val showAmountInWords = remember { SettingsPrefs.showAmountInWordsOnBill(context) }
-        val showItemNotes = remember { SettingsPrefs.showItemNotesOnBill(context) }
-        val showCustomerName = remember { SettingsPrefs.showCustomerNameOnBill(context) }
-        val showBusinessAddress = remember { SettingsPrefs.showBusinessAddressOnBill(context) }
-        val showBusinessPhone = remember { SettingsPrefs.showBusinessPhoneOnBill(context) }
-        val fieldOrder = remember { SettingsPrefs.billFieldOrder(context) }
-        val addressBeforePhone = fieldOrder.indexOf("ADDRESS") <= fieldOrder.indexOf("PHONE")
-        val customerBeforeStaff = fieldOrder.indexOf("CUSTOMER") <= fieldOrder.indexOf("STAFF")
-        val fontScale = when (SettingsPrefs.billFontSize(context)) {
-            "SMALL" -> 0.85f
-            "LARGE" -> 1.25f
-            else -> 1f
-        }
-
-        val baseDensity = androidx.compose.ui.platform.LocalDensity.current
-        val scaledDensity = androidx.compose.ui.unit.Density(baseDensity.density, baseDensity.fontScale * fontScale)
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides scaledDensity) {
         LazyColumn(Modifier.padding(padding).padding(16.dp)) {
             item {
                 if (s.isVoided) {
                     VoidedBanner(s)
                     Spacer(Modifier.height(12.dp))
                 }
-                if (!logoPath.isNullOrBlank()) {
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        LocalProductImage(logoPath, modifier = Modifier.size(72.dp))
-                    }
-                    Spacer(Modifier.height(8.dp))
-                }
-                if (businessName.isNotBlank()) {
-                    Text(businessName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    @Composable fun addressLine() { if (showBusinessAddress && businessAddress.isNotBlank()) Text(businessAddress, style = MaterialTheme.typography.bodySmall) }
-                    @Composable fun phoneLine() { if (showBusinessPhone && businessPhone.isNotBlank()) Text(businessPhone, style = MaterialTheme.typography.bodySmall) }
-                    if (addressBeforePhone) { addressLine(); phoneLine() } else { phoneLine(); addressLine() }
-                    Spacer(Modifier.height(8.dp))
-                }
-                Text(s.invoiceNo, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(DateFmt.full(s.createdAt), style = MaterialTheme.typography.bodySmall)
-                @Composable fun customerLine() { if (showCustomerName && !s.customerName.isNullOrBlank()) Text(str(R.string.customer_view, s.customerName)) }
-                @Composable fun staffLine() { if (showStaffName && !s.staffName.isNullOrBlank()) Text(str(R.string.served_by_view, s.staffName), style = MaterialTheme.typography.bodySmall) }
-                if (customerBeforeStaff) { customerLine(); staffLine() } else { staffLine(); customerLine() }
+                // The bill itself is drawn from the saved bill design, so it looks like what prints.
+                DesignedBill(s, items, duePayments)
                 Spacer(Modifier.height(16.dp))
-                HorizontalDivider()
-            }
-            items(items) { item ->
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(item.productName)
-                        Text(
-                            "${item.quantity.qtyText()} ${item.unit} × ${Money.format(item.unitPrice)}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        if (showItemNotes && !item.note.isNullOrBlank()) {
-                            Text(
-                                item.note,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (!item.sourcedFromShop.isNullOrBlank()) {
-                            // Internal record only — never printed/shared on the
-                            // customer-facing text, A4 or thermal receipts.
-                            Text(
-                                str(R.string.sourced_from_view, item.sourcedFromShop),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.tertiary
-                            )
-                        }
-                    }
-                    Text(Money.format(item.quantity * item.unitPrice - item.lineDiscount))
-                }
-            }
-            item {
-                HorizontalDivider(Modifier.padding(vertical = 10.dp))
-                ReceiptTotalRow(str(R.string.subtotal), s.subTotal)
-                ReceiptTotalRow(str(R.string.discount), -s.discountAmount)
-                ReceiptTotalRow(str(R.string.tax), s.taxAmount)
-                ChargeCodec.decode(s.extraChargesJson).forEach { charge ->
-                    ReceiptTotalRow(charge.label, charge.amount)
-                }
-                if (s.roundOffAdjustment != 0.0) {
-                    ReceiptTotalRow(str(R.string.round_off), s.roundOffAdjustment)
-                }
-                HorizontalDivider(Modifier.padding(vertical = 6.dp))
-                ReceiptTotalRow(str(R.string.total), s.total, bold = true)
-                if (showAmountInWords) {
-                    Text(
-                        str(R.string.in_words_view, NumberToWords.amountInWords(s.total)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                val methodLabel = paymentLabel(s.paymentMethod, s.bankName)
-                val exchanged = s.exchangeCredit ?: 0.0
-                if (exchanged > 0) ReceiptTotalRow(str(R.string.exchange_credit_view, s.exchangeForInvoice.orEmpty()), exchanged)
-                val atSale = s.moneyAtSale(duePayments)
-                val showAtSale = atSale > 0.009 || exchanged <= 0
-                if (duePayments.isEmpty()) {
-                    if (showAtSale) ReceiptTotalRow(str(R.string.paid_method, methodLabel), atSale)
-                } else {
-                    if (showAtSale) ReceiptTotalRow(str(R.string.paid_at_sale, methodLabel), atSale)
-                    Spacer(Modifier.height(6.dp))
+
+                // From here down is for the person at the till: none of it prints.
+                if (duePayments.isNotEmpty()) {
                     Text(str(R.string.due_payments_received), style = MaterialTheme.typography.labelLarge)
                     duePayments.forEach { p ->
                         DuePaymentRow(p, onClick = { moneyReceipt = MoneyReceipts.duePayment(s, p) to null })
                     }
-                    ReceiptTotalRow(str(R.string.total_paid), s.amountPaid, bold = true)
-                }
-                if (s.changeDue > 0) ReceiptTotalRow(str(R.string.change), s.changeDue)
-                if (s.refundedAmount > 0) ReceiptTotalRow(str(R.string.refunded), -s.refundedAmount)
-                if (s.dueClearedByReturns() > 0) ReceiptTotalRow(str(R.string.due_cleared_return), -s.dueClearedByReturns())
-                if (returns.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
+                }
+                if (returns.isNotEmpty()) {
                     Text(str(R.string.returns_heading), style = MaterialTheme.typography.labelLarge)
                     returns.forEach { (refund, lines) -> ReturnRow(refund, lines) }
+                    Spacer(Modifier.height(8.dp))
                 }
-                if (s.isVoided) {
-                    Spacer(Modifier.height(4.dp))
+                // Internal record only: never printed or shared on the customer's copies.
+                items.filter { !it.sourcedFromShop.isNullOrBlank() }.forEach { item ->
                     Text(
-                        str(R.string.void_word),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error
+                        item.productName + " \u00B7 " + str(R.string.sourced_from_view, item.sourcedFromShop),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary
                     )
-                } else if (!s.isPaid) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        str(R.string.due_line_view, Money.format(s.dueAmount)),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error
-                    )
+                }
+                if (!s.isVoided && !s.isPaid) {
                     val canReceive = cartViewModel?.can(com.openpos.app.data.Permission.MANAGE_CREDIT_DUE) ?: true
                     if (canReceive && s.dueAmount > 0) {
                         Spacer(Modifier.height(6.dp))
@@ -402,25 +297,7 @@ fun ReceiptScreen(
                             Text(str(R.string.receive_due_payment))
                         }
                     }
-                } else {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        s.settledLabel(onBill = false),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
                 }
-                if (!s.note.isNullOrBlank()) {
-                    Spacer(Modifier.height(12.dp))
-                    Text(str(R.string.note_view, s.note), style = MaterialTheme.typography.bodyMedium)
-                }
-                Spacer(Modifier.height(24.dp))
-                Text(
-                    footerMessage,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
                 val canVoid = cartViewModel?.can(com.openpos.app.data.Permission.VOID_SALES) ?: true
                 if (canVoid && !s.isVoided) {
                     Spacer(Modifier.height(24.dp))
@@ -431,7 +308,6 @@ fun ReceiptScreen(
                     ) { Text(str(R.string.void_button)) }
                 }
             }
-        }
         }
     }
 }
@@ -497,99 +373,6 @@ private fun DuePaymentRow(payment: DuePayment, onClick: () -> Unit) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-}
-
-@Composable
-private fun ReceiptTotalRow(label: String, amount: Double, bold: Boolean = false) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
-        Text(Money.format(amount), fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
-    }
-}
-
-private fun buildReceiptText(
-    context: android.content.Context,
-    sale: Sale,
-    items: List<SaleItem>,
-    duePayments: List<DuePayment>
-): String {
-    val sb = StringBuilder()
-    val businessName = SettingsPrefs.businessName(context)
-    val businessAddress = SettingsPrefs.businessAddress(context)
-    val businessPhone = SettingsPrefs.businessPhone(context)
-    val showStaffName = SettingsPrefs.showStaffNameOnBill(context)
-    val showAmountInWords = SettingsPrefs.showAmountInWordsOnBill(context)
-    val showItemNotes = SettingsPrefs.showItemNotesOnBill(context)
-    val showCustomerName = SettingsPrefs.showCustomerNameOnBill(context)
-    val showBusinessAddress = SettingsPrefs.showBusinessAddressOnBill(context)
-    val showBusinessPhone = SettingsPrefs.showBusinessPhoneOnBill(context)
-    val fieldOrder = SettingsPrefs.billFieldOrder(context)
-    val addressBeforePhone = fieldOrder.indexOf("ADDRESS") <= fieldOrder.indexOf("PHONE")
-    val customerBeforeStaff = fieldOrder.indexOf("CUSTOMER") <= fieldOrder.indexOf("STAFF")
-    if (businessName.isNotBlank()) {
-        sb.appendLine(businessName)
-        val addressLine = { if (showBusinessAddress && businessAddress.isNotBlank()) sb.appendLine(businessAddress) }
-        val phoneLine = { if (showBusinessPhone && businessPhone.isNotBlank()) sb.appendLine(businessPhone) }
-        if (addressBeforePhone) { addressLine(); phoneLine() } else { phoneLine(); addressLine() }
-        sb.appendLine()
-    }
-    if (sale.isVoided) sb.appendLine("*** ${docStr(R.string.doc_void)} ***")
-    sb.appendLine(sale.invoiceNo)
-    sb.appendLine(DateFmt.billFull(sale.createdAt))
-    val customerLine = { if (showCustomerName && !sale.customerName.isNullOrBlank()) sb.appendLine(docStr(R.string.mr_customer_line, sale.customerName)) }
-    val staffLine = { if (showStaffName && !sale.staffName.isNullOrBlank()) sb.appendLine(docStr(R.string.doc_served_by, sale.staffName)) }
-    if (customerBeforeStaff) { customerLine(); staffLine() } else { staffLine(); customerLine() }
-    sb.appendLine("------------------------------")
-    items.forEach {
-        sb.appendLine("${it.productName}  x${it.quantity.qtyText()}${it.unit}  ${Money.format(it.quantity * it.unitPrice - it.lineDiscount)}")
-        if (showItemNotes && !it.note.isNullOrBlank()) sb.appendLine("  ${it.note}")
-    }
-    sb.appendLine("------------------------------")
-    sb.appendLine("${docStr(R.string.subtotal)}: ${Money.format(sale.subTotal)}")
-    sb.appendLine("${docStr(R.string.discount)}: ${Money.format(sale.discountAmount)}")
-    sb.appendLine("${docStr(R.string.tax)}: ${Money.format(sale.taxAmount)}")
-    ChargeCodec.decode(sale.extraChargesJson).forEach { charge ->
-        sb.appendLine("${charge.label}: ${Money.format(charge.amount)}")
-    }
-    if (sale.roundOffAdjustment != 0.0) {
-        sb.appendLine("${docStr(R.string.round_off)}: ${Money.format(sale.roundOffAdjustment)}")
-    }
-    sb.appendLine("${docStr(R.string.total)}: ${Money.format(sale.total)}")
-    if (showAmountInWords) sb.appendLine(docStr(R.string.doc_in_words, NumberToWords.amountInWords(sale.total, onBill = true)))
-    val methodLabel = paymentLabel(sale.paymentMethod, sale.bankName, onBill = true)
-    val exchanged = sale.exchangeCredit ?: 0.0
-    if (exchanged > 0) {
-        sb.appendLine("${docStr(R.string.doc_exchange_credit, sale.exchangeForInvoice.orEmpty())}: ${Money.format(exchanged)}")
-    }
-    val atSale = sale.moneyAtSale(duePayments)
-    val showAtSale = atSale > 0.009 || exchanged <= 0
-    if (duePayments.isEmpty()) {
-        if (showAtSale) sb.appendLine("${docStr(R.string.paid_method, methodLabel)}: ${Money.format(atSale)}")
-    } else {
-        if (showAtSale) sb.appendLine("${docStr(R.string.paid_at_sale, methodLabel)}: ${Money.format(atSale)}")
-        sb.appendLine("${docStr(R.string.due_payments_received)}:")
-        duePayments.forEach { p ->
-            sb.appendLine(
-                "  ${DateFmt.billFull(p.createdAt)} · ${paymentLabel(p.paymentMethod, p.bankName, onBill = true)}" +
-                    (p.receiptNo?.let { " · $it" } ?: "") + ": ${Money.format(p.amount)}"
-            )
-        }
-        sb.appendLine("${docStr(R.string.total_paid)}: ${Money.format(sale.amountPaid)}")
-    }
-    if (sale.refundedAmount > 0) sb.appendLine("${docStr(R.string.refunded)}: -${Money.format(sale.refundedAmount)}")
-    if (sale.dueClearedByReturns() > 0) {
-        sb.appendLine("${docStr(R.string.due_cleared_return)}: -${Money.format(sale.dueClearedByReturns())}")
-    }
-    if (sale.isVoided) {
-        sb.appendLine(docStr(R.string.doc_void))
-    } else if (!sale.isPaid) {
-        sb.appendLine(docStr(R.string.due_line_view, Money.format(sale.dueAmount)))
-    } else {
-        sb.appendLine(sale.settledLabel(onBill = true))
-    }
-    if (!sale.note.isNullOrBlank()) sb.appendLine(docStr(R.string.mr_note_line, sale.note))
-    sb.appendLine(SettingsPrefs.footerMessage(context))
-    return sb.toString()
 }
 
 private fun escapeHtml(s: String): String = s

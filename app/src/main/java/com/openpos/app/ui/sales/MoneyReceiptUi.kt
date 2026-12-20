@@ -28,9 +28,7 @@ import com.openpos.app.data.entity.DuePayment
 import com.openpos.app.data.entity.Sale
 import com.openpos.app.ui.cart.paymentMethods
 import com.openpos.app.ui.common.openPosApp
-import com.openpos.app.util.A4Printer
 import com.openpos.app.util.BtPrinter
-import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
 import com.openpos.app.util.MoneyReceipt
 import com.openpos.app.util.MoneyReceiptRender
@@ -74,7 +72,8 @@ fun MoneyReceiptDialog(
         title = { Text(heading ?: receipt.title.lowercase().replaceFirstChar { it.uppercase() }) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                MoneyReceiptPreview(receipt)
+                val design = remember(receipt) { MoneyReceiptRender.forPreview(context, receipt) }
+                DesignedDocument(design.first, design.second)
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
@@ -88,7 +87,7 @@ fun MoneyReceiptDialog(
                     }
                     OutlinedButton(
                         onClick = {
-                            A4Printer.printHtml(context, receipt.number, MoneyReceiptRender.html(context, receipt))
+                            MoneyReceiptRender.printA4(context, receipt)
                         },
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
@@ -97,6 +96,15 @@ fun MoneyReceiptDialog(
                         Spacer(Modifier.width(4.dp))
                         Text(str(R.string.fixed_a4))
                     }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { scope.launch { MoneyReceiptRender.sharePdf(context, receipt) } },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(str(R.string.fixed_pdf))
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
@@ -119,41 +127,6 @@ fun MoneyReceiptDialog(
             TextButton(onClick = onDismiss) { Text(str(R.string.done)) }
         }
     )
-}
-
-/** The receipt as it will print, roughly — so it can be checked before printing. */
-@Composable
-private fun MoneyReceiptPreview(r: MoneyReceipt) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(r.number, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(DateFmt.full(r.createdAt), style = MaterialTheme.typography.bodySmall)
-        if (!r.customerName.isNullOrBlank()) Text(docStr(R.string.mr_customer_line, r.customerName))
-        if (!r.staffName.isNullOrBlank()) Text(docStr(R.string.mr_received_by_line, r.staffName), style = MaterialTheme.typography.bodySmall)
-        r.details.forEach { (label, value) ->
-            Text("$label: $value", style = MaterialTheme.typography.bodyMedium)
-        }
-        HorizontalDivider(Modifier.padding(vertical = 8.dp))
-        r.lines.forEach { line ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                val weight = if (line.bold) FontWeight.Bold else FontWeight.Normal
-                Text(line.label, fontWeight = weight)
-                Text(Money.format(line.amount), fontWeight = weight)
-            }
-        }
-        r.status?.let {
-            Spacer(Modifier.height(6.dp))
-            Text(
-                it,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = if (r.statusIsDue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-            )
-        }
-        if (!r.note.isNullOrBlank()) {
-            Spacer(Modifier.height(4.dp))
-            Text(docStr(R.string.mr_note_line, r.note), style = MaterialTheme.typography.bodySmall)
-        }
-    }
 }
 
 /**

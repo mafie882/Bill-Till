@@ -439,11 +439,11 @@
     <string name="wants_exchange">ক্রেতা অন্য কিছু নেবেন (বদল)</string>
     <string name="exchange_explain">বদল: নতুন পণ্য যোগ করে স্বাভাবিকভাবে চেকআউট করুন। রিফান্ডের টাকা নতুন বিল থেকে কাটা হবে। সম্পন্ন না করা পর্যন্ত কিছু সেভ হবে না, স্টকও বদলাবে না।</string>
     <string name="how_print">কীভাবে প্রিন্ট করবেন?</string>
-    <string name="print_explain">থার্মাল প্রিন্টার ব্লুটুথ দিয়ে 58mm বা 80mm রোলে আপনার বিল ডিজাইন প্রিন্ট করে। পুরো পাতা সাধারণ প্রিন্টারে A4 ইনভয়েস প্রিন্ট করে, বা “Save as PDF” করা যায়।</string>
+    <string name="print_explain">থার্মাল প্রিন্টার ব্লুটুথ দিয়ে 58mm বা 80mm রোলে আপনার বিল ডিজাইন প্রিন্ট করে। পুরো পাতা সাধারণ প্রিন্টারে আপনার বিল ডিজাইন প্রিন্ট করে, বা “Save as PDF” করা যায়। ক্লাসিক A4 ইনভয়েস হলো আগের সাদামাটা পাতা।</string>
     <string name="full_page_a4">পুরো পাতা (A4)</string>
     <string name="thermal_printer">থার্মাল প্রিন্টার</string>
     <string name="couldnt_draw_bill">বিল তৈরি করা যায়নি</string>
-    <string name="share_explain">PDF-এ আপনার বিল ডিজাইন যায়। লেখা হলো সাধারণ বার্তা।</string>
+    <string name="share_explain">PDF-এ আপনার বিল ডিজাইন যায়। লেখা হলো সাধারণ বার্তা, যাতে ডিজাইনের একই লাইনগুলো থাকে।</string>
     <string name="couldnt_make_pdf">PDF তৈরি করা যায়নি</string>
     <string name="text_option">লেখা</string>
     <string name="receipt">রসিদ</string>
@@ -1062,4 +1062,17 @@
     <string name="preview_refund">রিফান্ডসহ</string>
     <string name="preview_void">বাতিল বিল</string>
     <string name="preview_long">লম্বা বিল</string>
+    <string name="a4_classic_invoice">ক্লাসিক A4 ইনভয়েস</string>
+    <string name="copy_style">স্টাইল কপি</string>
+    <string name="paste_style">স্টাইল পেস্ট</string>
+    <string name="zoom_n">জুম %1$d%%</string>
+    <string name="design_unsaved_switch">%1$s ডিজাইনে সংরক্ষণ না করা পরিবর্তন আছে। কাগজ বদলে সেগুলো বাদ দেবেন?</string>
+    <string name="doc_kind_bill">বিক্রয় বিল</string>
+    <string name="doc_kind_advance">অগ্রিম রসিদ</string>
+    <string name="doc_kind_due_payment">বাকি পরিশোধের রসিদ</string>
+    <string name="doc_kind_money_in">টাকা প্রাপ্তির রসিদ</string>
+    <string name="doc_kind_quotation">কোটেশন</string>
+    <string name="doc_sample_charge">ডেলিভারি</string>
+    <string name="preview_sample">সংক্ষিপ্ত নমুনা</string>
+    <string name="preview_balance">পূর্ণ নমুনা</string>
 </resources>

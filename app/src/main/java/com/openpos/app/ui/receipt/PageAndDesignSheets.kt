@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -147,8 +148,8 @@ private fun blockDetail(e: BillElement): String {
 fun DesignsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit, onExport: () -> Unit, onImport: () -> Unit) {
     val context = LocalContext.current
     var designs by remember { mutableStateOf(TemplateStore.savedDesigns(context)) }
-    var name by remember { mutableStateOf("") }
-    var replacing by remember { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var replacing by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<SavedDesign?>(null) }
 
     fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()

@@ -56,9 +56,12 @@ reach a receipt printer you paired yourself).
 
 ### Bills & receipts
 
-- View the receipt in the app, share it as a PDF or as text, print the standard
-  A4 invoice on any printer, or print your bill design on a Bluetooth thermal
-  printer (58 mm or 80 mm, ESC/POS)
+- The receipt in the app (right after checkout and from Sales history) is your
+  bill design, drawn the way it prints; below it are the things for the till
+  (reprint a due payment's receipt, returns, receive a due payment, void). Share
+  it as a PDF or as text (the same lines as your design), print it on a full A4
+  page or on any printer or "Save as PDF" (the classic A4 invoice is still
+  offered), or print it on a Bluetooth thermal printer (58 mm or 80 mm, ESC/POS)
 - **Bill designer** (Settings → Open bill designer) — a live preview of the
   bill. Tap a block to select it, drag it (it snaps to the centre), pull the
   corner to resize, or tap ✕ to remove it. Change text size, font, alignment,
@@ -102,6 +105,25 @@ reach a receipt printer you paired yourself).
     another phone, for example to send the main shop's layout to its outlets. A
     file holds only the layout, not the shop's details or logo. Using a design
     changes only what is on screen until you tap Save
+  - **Same bill everywhere** — screen, thermal, PDF, full-page A4 and shared text
+    all follow the saved design, so editing it changes them all
+  - **Every paper** — the chips at the top of the designer switch between the
+    sale bill, advance receipt, due payment receipt, money in receipt and
+    quotation. Each has its own design, its own fields and its own sample data
+    (including a Bangla sample), and every line is a block you can edit. A
+    block's Style sheet shows a sample line in its typeface so you can check
+    fonts and Bangla letters on your phone. Money receipts always print on the
+    thermal printer as a picture
+  - **Easier editing** — *Zoom* on the toolbar magnifies the preview (it scrolls
+    sideways), the grid's lines are the places blocks snap to (also when
+    resizing), and a block's right edge snaps to the margin
+  - **Copy style / Paste style** — give one block the look of another (text
+    style, outline, inverted colours, or a divider's line) without changing its
+    place, words or conditions
+  - **Items table** follows *Align*, letter case, line spacing and letter spacing
+    like a text block (alignment applies to the item names)
+  - **Turning the phone** no longer closes the designer's sheets or loses what
+    was typed in the text editor
 - The design is what prints on the thermal printer and goes into the PDF. The
   items table grows with the number of items and pushes everything below it
   down; empty or switched-off fields close up. Thermal bills are printed as a

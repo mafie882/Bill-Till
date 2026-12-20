@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,7 +22,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.receipt.BillAlign
-import com.openpos.app.receipt.BillData
+import com.openpos.app.receipt.DocKind
 import com.openpos.app.receipt.BillElement
 import com.openpos.app.receipt.BillFontStyle
 import com.openpos.app.receipt.ElementShape
@@ -29,6 +30,7 @@ import com.openpos.app.receipt.ElementType
 import com.openpos.app.receipt.LineStyle
 import com.openpos.app.receipt.PreviewScenario
 import com.openpos.app.receipt.ReceiptPreset
+import kotlin.math.roundToInt
 
 /** Handy characters for the text editor. Symbols, not words, so they need no translation. */
 private val SYMBOLS = listOf("\u09F3", "\u2605", "\u2713", "\u2665", "\u260E", "\u2702", "\u27A4", "\u2022", "\u2550", "\u2500")
@@ -45,7 +47,7 @@ fun PropertyBar(
 ) {
     val context = LocalContext.current
     val e = vm.selected
-    var positioning by remember { mutableStateOf(false) }
+    var positioning by rememberSaveable { mutableStateOf(false) }
     val sized = e != null && (e.isText || e.type == ElementType.ITEMS_TABLE || e.type == ElementType.BARCODE)
 
     Surface(tonalElevation = 4.dp) {
@@ -96,7 +98,7 @@ fun PropertyBar(
                     if (isText || e.type == ElementType.ITEMS_TABLE) {
                         chip(str(R.string.font_x, e.fontStyle.label())) { vm.update(e.copy(fontStyle = e.fontStyle.next<BillFontStyle>())) }
                     }
-                    if (isText) {
+                    if (isText || e.type == ElementType.ITEMS_TABLE) {
                         chip(str(R.string.align_x, e.textAlign.label())) { vm.update(e.copy(textAlign = e.textAlign.next<BillAlign>())) }
                     }
                     if (e.type == ElementType.LOGO) {
@@ -148,6 +150,10 @@ fun PropertyBar(
                         )
                     }
                     chip(str(R.string.style_more), onStyle)
+                    if (!spacer) chip(str(R.string.copy_style)) { vm.copyStyle() }
+                    if (!spacer && vm.styleSource != null && vm.styleSource?.id != e.id && !e.locked) {
+                        chip(str(R.string.paste_style)) { vm.pasteStyle() }
+                    }
                     FilterChip(
                         selected = e.locked,
                         onClick = { vm.update(e.copy(locked = !e.locked), reflow = false) },
@@ -171,6 +177,7 @@ fun PropertyBar(
 @Composable
 fun DesignerToolbar(
     vm: BillDesignerViewModel,
+    onKind: (DocKind) -> Unit,
     onLayouts: () -> Unit,
     onBlocks: () -> Unit,
     onPage: () -> Unit,
@@ -179,6 +186,16 @@ fun DesignerToolbar(
     val context = LocalContext.current
     val template = vm.template ?: return
     Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        // Which paper is being designed.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DocKind.entries.forEach { kind ->
+                FilterChip(selected = vm.kind == kind, onClick = { onKind(kind) }, label = { Text(str(kind.label)) })
+            }
+        }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -190,7 +207,7 @@ fun DesignerToolbar(
             IconButton(onClick = { vm.redo() }, enabled = vm.canRedo) {
                 Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = str(R.string.redo))
             }
-            AssistChip(onClick = onLayouts, label = { Text(str(R.string.ready_layouts)) })
+            if (vm.kind.hasLayouts) AssistChip(onClick = onLayouts, label = { Text(str(R.string.ready_layouts)) })
             AssistChip(onClick = onDesigns, label = { Text(str(R.string.my_designs)) })
             AssistChip(onClick = onBlocks, label = { Text(str(R.string.blocks_list)) })
             AssistChip(onClick = onPage, label = { Text(str(R.string.page_options)) })
@@ -201,6 +218,10 @@ fun DesignerToolbar(
                     label = { Text(str(R.string.paper_mm_n, mm.toString())) }
                 )
             }
+            AssistChip(
+                onClick = { vm.cycleZoom() },
+                label = { Text(str(R.string.zoom_n, (vm.zoom * 100).roundToInt())) }
+            )
         }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -212,7 +233,7 @@ fun DesignerToolbar(
                 onClick = { vm.show(context, null) },
                 label = { Text(str(R.string.edit)) }
             )
-            PreviewScenario.entries.forEach { scenario ->
+            vm.kind.previews.forEach { scenario ->
                 FilterChip(
                     selected = vm.scenario == scenario,
                     onClick = { vm.show(context, scenario) },
@@ -291,18 +312,24 @@ fun AddBlockSheet(vm: BillDesignerViewModel, onPickLogo: () -> Unit, onDismiss: 
                 vm.refresh(context)
                 vm.add(text(docStr(R.string.block_customer_text)))
             }
-            option(str(R.string.block_payment), str(R.string.block_payment_detail)) {
-                vm.add(text(docStr(R.string.block_payment_text), height = 62f))
+            if (vm.kind == DocKind.SALE_BILL) {
+                option(str(R.string.block_payment), str(R.string.block_payment_detail)) {
+                    vm.add(text(docStr(R.string.block_payment_text), height = 62f))
+                }
             }
-            option(str(R.string.block_counts), str(R.string.block_counts_detail)) {
-                vm.add(
-                    text(docStr(R.string.doc_items_line, "{{item_count}}") + "||" + docStr(R.string.doc_qty_line, "{{total_qty}}"))
-                )
+            if (vm.kind.hasItems) {
+                option(str(R.string.block_counts), str(R.string.block_counts_detail)) {
+                    vm.add(
+                        text(docStr(R.string.doc_items_line, "{{item_count}}") + "||" + docStr(R.string.doc_qty_line, "{{total_qty}}"))
+                    )
+                }
             }
             option(str(R.string.block_qr), str(R.string.block_qr_detail)) {
                 vm.add(
                     BillElement(
-                        type = ElementType.QR_CODE, content = "{{qr_payload}}",
+                        type = ElementType.QR_CODE,
+                        content = if (vm.kind == DocKind.SALE_BILL) "{{qr_payload}}"
+                        else "{{shop_name}}\n{{${vm.kind.idField}}}\n{{date}}",
                         x = (template.widthDp - 160f) / 2, y = 0f, width = 160f, height = 160f
                     )
                 )
@@ -310,7 +337,7 @@ fun AddBlockSheet(vm: BillDesignerViewModel, onPickLogo: () -> Unit, onDismiss: 
             option(str(R.string.block_barcode), str(R.string.block_barcode_detail)) {
                 vm.add(
                     BillElement(
-                        type = ElementType.BARCODE, content = "{{invoice_no}}",
+                        type = ElementType.BARCODE, content = "{{${vm.kind.idField}}}",
                         x = 8f, y = 0f, width = full, height = 70f, fontSize = 18f
                     )
                 )
@@ -321,7 +348,7 @@ fun AddBlockSheet(vm: BillDesignerViewModel, onPickLogo: () -> Unit, onDismiss: 
             option(str(R.string.block_spacer), str(R.string.block_spacer_detail)) {
                 vm.add(BillElement(type = ElementType.SPACER, x = 8f, y = 0f, width = full, height = 24f))
             }
-            if (template.elements.none { it.type == ElementType.ITEMS_TABLE }) {
+            if (vm.kind.hasItems && template.elements.none { it.type == ElementType.ITEMS_TABLE }) {
                 option(str(R.string.block_items), str(R.string.block_items_detail)) {
                     vm.add(BillElement(type = ElementType.ITEMS_TABLE, x = 8f, y = 0f, width = full, height = 100f))
                 }
@@ -377,8 +404,16 @@ fun FieldsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
  * the sample bill, shown under the field as it is typed.
  */
 @Composable
-fun TextEditorDialog(initial: String, preview: (String) -> String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+fun TextEditorDialog(
+    initial: String,
+    placeholders: List<String>,
+    preview: (String) -> String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var value by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
+    }
     fun insert(token: String) {
         value = TextFieldValue(
             value.text.replaceRange(value.selection.min, value.selection.max, token),
@@ -410,7 +445,7 @@ fun TextEditorDialog(initial: String, preview: (String) -> String, onDismiss: ()
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    BillData.PLACEHOLDERS.forEach { name ->
+                    placeholders.forEach { name ->
                         SuggestionChip(onClick = { insert("{{$name}}") }, label = { Text(name) })
                     }
                 }
