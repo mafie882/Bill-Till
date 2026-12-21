@@ -53,6 +53,23 @@ jobs:
           name: openpos-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Publish APK as a GitHub Release
+        # One release per branch, tagged latest-<branch>, holding only the newest
+        # good build of that branch (the old one is replaced, so nothing piles up
+        # and the APK is not kept in git history). The release notes name the
+        # commit and run it was built from.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="latest-${GITHUB_REF_NAME//\//-}"
+          cp app/build/outputs/apk/debug/app-debug.apk OpenPOS-debug.apk
+          gh release delete "$tag" --cleanup-tag --yes || true
+          gh release create "$tag" OpenPOS-debug.apk \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Debug APK from ${GITHUB_REF_NAME} (run ${GITHUB_RUN_NUMBER})" \
+            --notes "Built from commit ${GITHUB_SHA} on ${GITHUB_REF_NAME}, run ${GITHUB_RUN_NUMBER}. versionCode $((100 + GITHUB_RUN_NUMBER))."
+
       - name: Commit APK back into the repo
         # Artifact downloads redirect to Azure blob storage which isn't
         # reachable from the environment building this, so the APK is
