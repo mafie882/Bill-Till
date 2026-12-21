@@ -9,8 +9,8 @@ permissions:
 
 jobs:
   build:
-    # Skip the run this workflow's own commit (committing the built APK
-    # back into the repo) would otherwise trigger, to avoid an infinite loop.
+    # Skip a commit that says [skip ci]: a merge into master (its tree was
+    # already built on the branch) and docs-only changes.
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
     runs-on: ubuntu-latest
     steps:
@@ -53,19 +53,22 @@ jobs:
           name: openpos-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Commit APK back into the repo
-        # Artifact downloads redirect to Azure blob storage which isn't
-        # reachable from the environment building this, so the APK is
-        # also committed directly into the repo under dist/ where a
-        # plain `git pull` can retrieve it.
+      - name: Publish APK as a GitHub Release
+        # One release per branch, tagged latest-<branch>, holding only the newest
+        # good build of that branch (the old one is replaced, so nothing piles up
+        # and the APK is not kept in git history). The release notes name the
+        # commit and run it was built from.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/OpenPOS-debug.apk
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f dist/OpenPOS-debug.apk
-          git commit -m "Add built debug APK to dist/ [skip ci]" || echo "Nothing to commit"
-          git push
+          tag="latest-${GITHUB_REF_NAME//\//-}"
+          cp app/build/outputs/apk/debug/app-debug.apk OpenPOS-debug.apk
+          gh release delete "$tag" --cleanup-tag --yes || true
+          gh release create "$tag" OpenPOS-debug.apk \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Debug APK from ${GITHUB_REF_NAME} (run ${GITHUB_RUN_NUMBER})" \
+            --notes "Built from commit ${GITHUB_SHA} on ${GITHUB_REF_NAME}, run ${GITHUB_RUN_NUMBER}. versionCode $((100 + GITHUB_RUN_NUMBER))."
 
   # The unit tests of the plain-Kotlin rules (CatalogLogicTest). A separate job
   # on purpose: a failing test never stops the APK from being built, but
