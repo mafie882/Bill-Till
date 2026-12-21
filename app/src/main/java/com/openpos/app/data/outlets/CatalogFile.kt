@@ -1,5 +1,6 @@
 package com.openpos.app.data.outlets
 
+import com.openpos.app.util.ShareCache
 import android.content.Context
 import com.google.gson.Gson
 import java.io.File
@@ -136,7 +137,7 @@ object Catalogs {
 
     /** Writes [file] where the app's file provider can share it, and returns it. */
     fun writeToCache(context: Context, file: CatalogFile, day: String): File {
-        val dir = File(context.cacheDir, "backups").apply { mkdirs() }
+        val dir = ShareCache.freshDir(context.cacheDir)
         val out = File(dir, "OpenPOS-catalog-${file.shopCode}-$day.json")
         out.writeText(gson.toJson(file), Charsets.UTF_8)
         return out

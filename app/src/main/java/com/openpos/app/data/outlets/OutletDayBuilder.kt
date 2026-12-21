@@ -1,5 +1,6 @@
 package com.openpos.app.data.outlets
 
+import com.openpos.app.util.ShareCache
 import android.content.Context
 import androidx.room.withTransaction
 import com.google.gson.Gson
@@ -129,7 +130,7 @@ object OutletDayBuilder {
 
     /** Writes [file] where the app's file provider can share it, and returns it. */
     fun writeToCache(context: Context, file: OutletDayFile): File {
-        val dir = File(context.cacheDir, "backups").apply { mkdirs() }
+        val dir = ShareCache.freshDir(context.cacheDir)
         val out = File(dir, "OpenPOS-${file.shopCode}-${file.day}.json")
         out.writeText(gson.toJson(file), Charsets.UTF_8)
         return out

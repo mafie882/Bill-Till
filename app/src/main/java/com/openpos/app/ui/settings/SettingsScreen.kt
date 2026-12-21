@@ -58,6 +58,7 @@ import com.openpos.app.ui.theme.ThemeMode
 import com.openpos.app.ui.theme.ThemeState
 import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -218,8 +219,7 @@ fun SettingsScreen(
                                     showEnableLockDialog = false
                                     // The way back in if every admin PIN is forgotten.
                                     if (!RecoveryCode.isSetUp(context)) {
-                                        newRecoveryCode = RecoveryCode.createNew(context)
-                                        hasRecoveryCode = true
+                                        newRecoveryCode = RecoveryCode.newCode()
                                     }
                                 } else {
                                     error = str(R.string.wrong_active_admin_pin)
@@ -236,7 +236,13 @@ fun SettingsScreen(
     }
 
     newRecoveryCode?.let { code ->
-        NewRecoveryCodeDialog(code = code, onDone = { newRecoveryCode = null })
+        // Stored only now, once it is written down: a screen turned while the
+        // code is showing must not leave a code nobody has seen.
+        NewRecoveryCodeDialog(code = code, onDone = {
+            RecoveryCode.store(context, code)
+            hasRecoveryCode = true
+            newRecoveryCode = null
+        })
     }
 
     if (confirmReplaceRecovery) {
@@ -247,8 +253,7 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmReplaceRecovery = false
-                    newRecoveryCode = RecoveryCode.createNew(context)
-                    hasRecoveryCode = true
+                    newRecoveryCode = RecoveryCode.newCode()
                 }) { Text(str(R.string.make_new_code)) }
             },
             dismissButton = {
@@ -265,6 +270,9 @@ fun SettingsScreen(
     var selectedBackupParts by rememberSaveable(stateSaver = BackupPartsSaver) { mutableStateOf(allBackupParts) }
     /** Non-null while a backup is being saved, read or restored: what to show next to the spinner. */
     var backupBusy by remember { mutableStateOf<String?>(null) }
+    // A save or restore keeps running when the phone is turned; the manager knows.
+    val managerBusy by app.backupManager.busy.collectAsState()
+    val busyText = managerBusy?.let { str(it) } ?: backupBusy
     var pendingRestore by remember { mutableStateOf<Pair<Uri, BackupManager.Preview>?>(null) }
     // This phone's log of exports and imports (see BackupHistory) — not a setting, so a restore keeps it.
     var backupHistory by remember { mutableStateOf(BackupHistory.all(context)) }
@@ -282,29 +290,21 @@ fun SettingsScreen(
         if (uri != null && parts != null) {
             backupBusy = str(R.string.saving_backup)
             statusMessage = null
-            // Read before saving: a failed export deletes the file.
-            val fileName = BackupHistory.displayName(context, uri)
             scope.launch {
                 try {
+                    // The manager writes the history entry itself (see exportTo).
                     val lines = app.backupManager.exportTo(context, uri, parts)
                     statusIsError = false
                     statusMessage = str(R.string.backup_saved_holds) + lines.joinToString("\n") { "• $it" }
-                    logBackup(
-                        BackupHistory.Entry(
-                            kind = BackupHistory.EXPORT, at = System.currentTimeMillis(),
-                            fileName = fileName, success = true, lines = lines
-                        )
-                    )
+                    backupHistory = BackupHistory.all(context)
+                } catch (e: CancellationException) {
+                    // The screen was left (e.g. the phone was turned). The backup itself
+                    // finished or failed on its own and is in the history either way.
+                    throw e
                 } catch (e: Exception) {
                     statusIsError = true
                     statusMessage = str(R.string.backup_save_failed, e.message ?: e.javaClass.simpleName)
-                    logBackup(
-                        BackupHistory.Entry(
-                            kind = BackupHistory.EXPORT, at = System.currentTimeMillis(),
-                            fileName = fileName, success = false,
-                            error = e.message ?: e.javaClass.simpleName
-                        )
-                    )
+                    backupHistory = BackupHistory.all(context)
                 } finally {
                     backupBusy = null
                 }
@@ -321,6 +321,8 @@ fun SettingsScreen(
             scope.launch {
                 try {
                     pendingRestore = uri to app.backupManager.preview(context, uri)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     statusIsError = true
                     statusMessage = e.message ?: str(R.string.couldnt_read_file)
@@ -695,10 +697,7 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.height(8.dp))
                         Button(
-                            onClick = {
-                                newRecoveryCode = RecoveryCode.createNew(context)
-                                hasRecoveryCode = true
-                            },
+                            onClick = { newRecoveryCode = RecoveryCode.newCode() },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(str(R.string.make_recovery)) }
                     }
@@ -730,7 +729,7 @@ fun SettingsScreen(
 
                 Button(
                     onClick = { showBackupPartsDialog = true },
-                    enabled = backupBusy == null,
+                    enabled = busyText == null,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(str(R.string.export_backup)) }
 
@@ -740,7 +739,7 @@ fun SettingsScreen(
                     // Any type: zips are reported under several MIME types, and
                     // older backups are .json. The file is checked once picked.
                     onClick = { importLauncher.launch(arrayOf("*/*")) },
-                    enabled = backupBusy == null,
+                    enabled = busyText == null,
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(str(R.string.import_backup)) }
 
@@ -753,7 +752,7 @@ fun SettingsScreen(
                     )
                 }
 
-                backupBusy?.let {
+                busyText?.let {
                     Spacer(Modifier.height(12.dp))
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(4.dp))
@@ -906,34 +905,25 @@ fun SettingsScreen(
                     pendingRestore = null
                     backupBusy = str(R.string.restoring)
                     statusMessage = null
-                    val fileName = BackupHistory.displayName(context, uri)
                     scope.launch {
                         val languageBefore = SettingsPrefs.appLanguage(context)
                         try {
+                            // The manager writes the history entry itself (see restoreFrom).
                             val lines = app.backupManager.restoreFrom(context, uri)
                             Lang.refresh()
                             settingsVersion++
                             statusIsError = false
                             statusMessage = str(R.string.backup_restored) + lines.joinToString("\n") { "• $it" }
-                            logBackup(
-                                BackupHistory.Entry(
-                                    kind = BackupHistory.IMPORT, at = System.currentTimeMillis(),
-                                    fileName = fileName, success = true, lines = lines,
-                                    backupMadeAt = preview.exportedAt
-                                )
-                            )
+                            backupHistory = BackupHistory.all(context)
+                        } catch (e: CancellationException) {
+                            // The screen was left (e.g. the phone was turned): the restore
+                            // went on to the end and is in the history either way.
+                            throw e
                         } catch (e: Exception) {
                             statusIsError = true
                             statusMessage = str(R.string.restore_failed_screen) +
                                 (e.message ?: e.javaClass.simpleName)
-                            logBackup(
-                                BackupHistory.Entry(
-                                    kind = BackupHistory.IMPORT, at = System.currentTimeMillis(),
-                                    fileName = fileName, success = false,
-                                    error = str(R.string.restore_failed_log) + (e.message ?: e.javaClass.simpleName),
-                                    backupMadeAt = preview.exportedAt
-                                )
-                            )
+                            backupHistory = BackupHistory.all(context)
                         } finally {
                             backupBusy = null
                         }

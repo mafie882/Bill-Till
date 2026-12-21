@@ -88,6 +88,12 @@ on it.
   `PosRepository.replaceTables`; tables linked by a foreign key must share one
   part. A new stored file (like product photos) needs adding to the zip and to
   `PHOTO_ENTRY`. New `SettingsPrefs` keys are backed up automatically.
+- `BackupManager.exportTo` / `restoreFrom` write the `BackupHistory` entry
+  themselves and expose `busy`: they run to the end when the screen is turned,
+  and the screen's coroutine is cancelled then, so a log written by the screen
+  would call a finished backup failed. Files shared out of the app (`cache/backups`)
+  are emptied before each write and swept at start-up (`ShareCache`): they hold
+  customers and staff PINs.
 - `BackupHistory` (the export/import log) lives in its own prefs file,
   `openpos_backup_history`, on purpose: outside `SettingsPrefs` (a restore
   replaces every setting) and outside backups (it describes this phone).
@@ -111,7 +117,9 @@ on it.
   hash in `SettingsPrefs` and shown once, when it's made. A restore keeps
   this phone's hash when it has one (`BackupManager.restoreSettings`), so
   the code on the owner's paper keeps working. Never store or log the code
-  itself.
+  itself. A new code is only made in memory (`RecoveryCode.newCode`); its hash is
+  stored (`store`) when the owner ticks "written down", because a screen turned
+  while the code is showing would lose it, and the old code must still work then.
 - `android:allowBackup` is `false`, agreed with the owner: Android's Auto Backup
   copied the database, staff PINs included, into the phone's Google account.
   Don't turn it back on. The in-app export is the backup.

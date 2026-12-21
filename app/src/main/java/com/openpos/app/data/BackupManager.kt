@@ -15,6 +15,8 @@ import com.openpos.app.ui.theme.ThemeState
 import com.openpos.app.util.Money
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -132,6 +134,15 @@ class BackupManager(private val repository: PosRepository) {
 
     private val gson = BackupJson.create()
 
+    private val busyLabel = MutableStateFlow<Int?>(null)
+
+    /**
+     * The text (a string resource) for a save or restore in progress, else null.
+     * Kept here, not on the screen: the screen is rebuilt when the phone is
+     * turned, and the work carries on.
+     */
+    val busy: StateFlow<Int?> get() = busyLabel
+
     // ---------------------------------------------------------------- export
 
     /**
@@ -142,6 +153,9 @@ class BackupManager(private val repository: PosRepository) {
      */
     suspend fun exportTo(context: Context, uri: Uri, parts: Set<BackupPart>): List<String> =
         withContext(NonCancellable + Dispatchers.IO) {
+            busyLabel.value = R.string.saving_backup
+            // Read before saving: a failed export deletes the file.
+            val fileName = BackupHistory.displayName(context, uri)
             try {
                 val data = collect(context, parts)
                 val photos = if (BackupPart.PHOTOS in parts) photoSources(context, data) else emptyList()
@@ -153,11 +167,30 @@ class BackupManager(private val repository: PosRepository) {
                     outletFiles = if (BackupPart.OUTLET_FILES in parts) outletEntries.map { it.first } else null
                 )
                 writeZip(context, uri, withFiles, photos, outletEntries)
-                describe(withFiles, parts)
+                val lines = describe(withFiles, parts)
+                // Logged here, not by the screen: a screen turned meanwhile is gone
+                // by now, and would have logged a finished backup as failed.
+                BackupHistory.add(
+                    context,
+                    BackupHistory.Entry(
+                        kind = BackupHistory.EXPORT, at = System.currentTimeMillis(),
+                        fileName = fileName, success = true, lines = lines
+                    )
+                )
+                lines
             } catch (e: Exception) {
                 // Don't leave a broken file behind that looks like a good backup.
                 runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+                BackupHistory.add(
+                    context,
+                    BackupHistory.Entry(
+                        kind = BackupHistory.EXPORT, at = System.currentTimeMillis(),
+                        fileName = fileName, success = false, error = e.message ?: e.javaClass.simpleName
+                    )
+                )
                 throw e
+            } finally {
+                busyLabel.value = null
             }
         }
 
@@ -271,10 +304,14 @@ class BackupManager(private val repository: PosRepository) {
      */
     suspend fun restoreFrom(context: Context, uri: Uri): List<String> =
         withContext(NonCancellable + Dispatchers.IO) {
+            busyLabel.value = R.string.restoring
+            val fileName = BackupHistory.displayName(context, uri)
+            var madeAt: Long? = null
             val staging = File(context.cacheDir, "restore-${System.currentTimeMillis()}")
             try {
                 staging.mkdirs()
                 val data = readBackup(context, uri, stageInto = staging)
+                madeAt = data.exportedAt
                 val parts = partsIn(data)
                 val notes = mutableListOf<String>()
 
@@ -355,9 +392,29 @@ class BackupManager(private val repository: PosRepository) {
                     }
                 }
 
-                describe(data, parts) + notes
+                val lines = describe(data, parts) + notes
+                BackupHistory.add(
+                    context,
+                    BackupHistory.Entry(
+                        kind = BackupHistory.IMPORT, at = System.currentTimeMillis(),
+                        fileName = fileName, success = true, lines = lines, backupMadeAt = madeAt
+                    )
+                )
+                lines
+            } catch (e: Exception) {
+                BackupHistory.add(
+                    context,
+                    BackupHistory.Entry(
+                        kind = BackupHistory.IMPORT, at = System.currentTimeMillis(),
+                        fileName = fileName, success = false,
+                        error = str(R.string.restore_failed_log) + (e.message ?: e.javaClass.simpleName),
+                        backupMadeAt = madeAt
+                    )
+                )
+                throw e
             } finally {
                 staging.deleteRecursively()
+                busyLabel.value = null
             }
         }
 

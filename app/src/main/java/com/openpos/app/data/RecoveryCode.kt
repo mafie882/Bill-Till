@@ -21,17 +21,33 @@ object RecoveryCode {
 
     fun isSetUp(context: Context): Boolean = SettingsPrefs.recoveryCodeHash(context) != null
 
-    /** Makes a new code (the old one stops working) and returns it, formatted, to show once. */
-    fun createNew(context: Context): String {
-        val code = String(CharArray(LENGTH) { ALPHABET[random.nextInt(ALPHABET.length)] })
+    /**
+     * A fresh code, formatted (XXXX-XXXX-XXXX) to show once. Nothing is stored:
+     * the phone's code only changes when [store] is called, after the owner
+     * has said they wrote it down. A screen turned half-way loses the code,
+     * and then the old one must still work.
+     */
+    fun newCode(): String =
+        String(CharArray(LENGTH) { ALPHABET[random.nextInt(ALPHABET.length)] }).chunked(4).joinToString("-")
+
+    /** Makes [formatted] (from [newCode]) this phone's code: the old one stops working. */
+    fun store(context: Context, formatted: String) {
+        SettingsPrefs.setRecoveryCodeHash(context, hashOf(formatted))
+    }
+
+    /** "salt:hash" for [code]; case, spaces and dashes don't matter. Never the code itself. */
+    fun hashOf(code: String): String {
         val salt = ByteArray(16).also { random.nextBytes(it) }
-        SettingsPrefs.setRecoveryCodeHash(context, salt.toHex() + ":" + digest(salt, code).toHex())
-        return code.chunked(4).joinToString("-")
+        return salt.toHex() + ":" + digest(salt, normalize(code)).toHex()
     }
 
     /** True if [typed] is this phone's code. Case, spaces and dashes don't matter. */
-    fun matches(context: Context, typed: String): Boolean {
-        val stored = SettingsPrefs.recoveryCodeHash(context) ?: return false
+    fun matches(context: Context, typed: String): Boolean =
+        matchesHash(SettingsPrefs.recoveryCodeHash(context), typed)
+
+    /** True if [typed] belongs to the stored "salt:hash" [stored] (null or damaged: false). */
+    fun matchesHash(stored: String?, typed: String): Boolean {
+        if (stored == null) return false
         val parts = stored.split(":")
         if (parts.size != 2) return false
         val salt = parts[0].hexToBytes() ?: return false
