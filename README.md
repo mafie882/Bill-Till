@@ -318,7 +318,10 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
   been told. This only works if each outlet sends its day file every evening
   and the main shop imports it, and counts are only as current as the last file
   swap. Importing the files needs the *adjust stock* permission to change counts
-  (and the stock history shows "From outlet" / "Catalog" entries)
+  (and the stock history shows "From outlet" / "Catalog" entries). Sales of a
+  product the main shop can't match, or doesn't keep a count for, stay on the
+  outlet's own count. Once stock is shared, changing a shop's type or code asks
+  first, because it can count sales twice. Update the app on every phone
 - Restoring a backup never changes which shop a phone is
 
 ### Languages (English / বাংলা)

@@ -15,10 +15,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.data.ShopIdentity
 import com.openpos.app.data.ShopMode
 import com.openpos.app.data.outlets.OutletDayBuilder
 import com.openpos.app.data.outlets.OutletDays
+import com.openpos.app.data.outlets.shopChangeNeedsWarning
 import com.openpos.app.ui.common.openPosApp
 import com.openpos.app.util.DateFmt
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +58,31 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
     var sending by remember { mutableStateOf(false) }
     var sendStatus by rememberSaveable { mutableStateOf<String?>(null) }
     var sendFailed by rememberSaveable { mutableStateOf(false) }
+
+    var confirmChange by rememberSaveable { mutableStateOf(false) }
+
+    val save = {
+        ShopIdentity.save(context, mode, code, name)
+        savedMode = mode
+        message = if (mode == ShopMode.SINGLE) {
+            str(R.string.saved_inv_again)
+        } else {
+            str(R.string.saved_code_prefix, code)
+        }
+        onChanged()
+    }
+
+    if (confirmChange) {
+        AlertDialog(
+            onDismissRequest = { confirmChange = false },
+            title = { Text(str(R.string.shop_change_title)) },
+            text = { Text(str(R.string.shop_change_warning)) },
+            confirmButton = {
+                TextButton(onClick = { confirmChange = false; save() }) { Text(str(R.string.shop_change_anyway)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmChange = false }) { Text(str(R.string.cancel)) } }
+        )
+    }
 
     if (showPicker) {
         val pickerState = rememberDatePickerState()
@@ -136,14 +163,16 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
     Button(
         enabled = !unchanged && (mode == ShopMode.SINGLE || ShopIdentity.isValidCode(code)),
         onClick = {
-            ShopIdentity.save(context, mode, code, name)
-            savedMode = mode
-            message = if (mode == ShopMode.SINGLE) {
-                str(R.string.saved_inv_again)
+            val sharingStarted = SettingsPrefs.stockShareFrom(context) != null ||
+                SettingsPrefs.catalogImportedAt(context) > 0L
+            val warn = shopChangeNeedsWarning(
+                sharingStarted, savedMode.name, ShopIdentity.code(context), mode.name, code
+            )
+            if (warn) {
+                confirmChange = true
             } else {
-                str(R.string.saved_code_prefix, code)
+                save()
             }
-            onChanged()
         }
     ) { Text(str(R.string.save_shop)) }
     message?.let {

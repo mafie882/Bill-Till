@@ -638,6 +638,9 @@
     <string name="saved_inv_again">Saved. New bills start with INV again.</string>
     <string name="saved_code_prefix">Saved. New bills start with %1$s-. Bills already made keep their numbers.</string>
     <string name="save_shop">Save shop</string>
+    <string name="shop_change_title">Change this shop?</string>
+    <string name="shop_change_warning">Stock is already shared between your shops, and it is tied to this shop\'s type and code. If you change them now, sales can be counted twice and stock counts will be wrong. Continue only if you need to, then check your counts under Inventory.</string>
+    <string name="shop_change_anyway">Change anyway</string>
     <string name="send_day_title">Send day to main shop</string>
     <string name="send_day_explain">At the end of the day: one file with that day\'s bills, refunds, due payments, expenses and new customers, plus what customers owe and what\'s in stock right now. Send it even on a day with no sales, so the main shop can see it wasn\'t missed.</string>
     <string name="today_chip">Today</string>
@@ -971,6 +974,7 @@
     <string name="stock_not_applied">Stock counts were not updated, because the signed-in account may not change stock. They are added the next time an allowed account imports day files or makes a catalog.</string>
     <string name="stock_applied">Stock counts: %1$d changed from the outlets\' files; %2$d lines matched no product here.</string>
     <string name="stock_apply_failed">Stock counts could not be updated (%1$s). The files are saved and it is tried again at the next import.</string>
+    <string name="outlets_load_failed">Could not show the shops: %1$s</string>
     <string name="reason_outlet">From outlet</string>
     <string name="reason_sync">Catalog</string>
     <string name="note_catalog_of">Catalog of %1$s</string>

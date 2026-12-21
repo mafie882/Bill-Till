@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -41,16 +42,22 @@ private class DialogLine(val left: String, val right: String, val warn: Boolean 
 fun OutletsScreen(onBack: () -> Unit, canAdjustStock: Boolean) {
     val context = LocalContext.current
     val vm = appViewModel { app -> OutletsViewModel(app.repository, app) }
-    var dialogTitle by remember { mutableStateOf<String?>(null) }
-    var dialogLines by remember { mutableStateOf<List<DialogLine>>(emptyList()) }
+    // Which list is open, as two plain strings, so it is still open after a turn
+    // of the phone. Its lines are worked out from the view model each time.
+    var dialogCode by rememberSaveable { mutableStateOf<String?>(null) }
+    var dialogShowsStock by rememberSaveable { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) vm.importFiles(uris, canAdjustStock)
     }
 
-    dialogTitle?.let { title ->
+    vm.outlets.firstOrNull { it.code == dialogCode }?.let { outlet ->
+        val asOf = asOfText(outlet)
+        val title = if (dialogShowsStock) str(R.string.stock_at, outlet.code, asOf)
+        else str(R.string.customers_who_owe, outlet.code, asOf)
+        val dialogLines = if (dialogShowsStock) stockLines(outlet) else dueLines(outlet)
         AlertDialog(
-            onDismissRequest = { dialogTitle = null },
+            onDismissRequest = { dialogCode = null },
             title = { Text(title) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -75,7 +82,7 @@ fun OutletsScreen(onBack: () -> Unit, canAdjustStock: Boolean) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { dialogTitle = null }) { Text(str(R.string.close)) } }
+            confirmButton = { TextButton(onClick = { dialogCode = null }) { Text(str(R.string.close)) } }
         )
     }
 
@@ -136,7 +143,10 @@ fun OutletsScreen(onBack: () -> Unit, canAdjustStock: Boolean) {
             if (vm.loading && vm.allShops == null) {
                 item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
             }
-            if (vm.outlets.isEmpty() && !vm.loading) {
+            vm.loadError?.let { error ->
+                item { Text(error, color = MaterialTheme.colorScheme.error) }
+            }
+            if (vm.outlets.isEmpty() && !vm.loading && vm.loadError == null) {
                 item {
                     Text(
                         str(R.string.no_outlet_files),
@@ -168,30 +178,14 @@ fun OutletsScreen(onBack: () -> Unit, canAdjustStock: Boolean) {
                             color = MaterialTheme.colorScheme.error
                         )
                     }
-                    val asOf = outlet.latestExportedAt?.let { str(R.string.as_of) + DateFmt.full(it) } ?: str(R.string.no_file_yet)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
-                            dialogTitle = str(R.string.customers_who_owe, outlet.code, asOf)
-                            dialogLines = outlet.dues.map {
-                                DialogLine(
-                                    listOf(it.customerName?.takeIf { n -> n.isNotBlank() } ?: str(R.string.no_name_person), it.invoiceNo.orEmpty())
-                                        .filter { part -> part.isNotBlank() }.joinToString(" · "),
-                                    Money.format(it.dueAmount ?: 0.0)
-                                )
-                            }
+                            dialogShowsStock = false
+                            dialogCode = outlet.code
                         }) { Text(str(R.string.who_owes)) }
                         OutlinedButton(onClick = {
-                            dialogTitle = str(R.string.stock_at, outlet.code, asOf)
-                            dialogLines = outlet.stock
-                                .sortedBy { it.name.orEmpty().lowercase() }
-                                .map {
-                                    val qty = it.qty ?: 0.0
-                                    DialogLine(
-                                        it.name.orEmpty().ifBlank { str(R.string.no_name_item) },
-                                        qty.qtyText() + " " + it.unit.orEmpty(),
-                                        warn = qty <= (it.lowAt ?: 0.0)
-                                    )
-                                }
+                            dialogShowsStock = true
+                            dialogCode = outlet.code
                         }) { Text(str(R.string.stock)) }
                     }
                 }
@@ -200,6 +194,28 @@ fun OutletsScreen(onBack: () -> Unit, canAdjustStock: Boolean) {
         }
     }
 }
+
+private fun asOfText(outlet: OutletView): String =
+    outlet.latestExportedAt?.let { str(R.string.as_of) + DateFmt.full(it) } ?: str(R.string.no_file_yet)
+
+private fun dueLines(outlet: OutletView): List<DialogLine> = outlet.dues.map {
+    DialogLine(
+        listOf(it.customerName?.takeIf { n -> n.isNotBlank() } ?: str(R.string.no_name_person), it.invoiceNo.orEmpty())
+            .filter { part -> part.isNotBlank() }.joinToString(" · "),
+        Money.format(it.dueAmount ?: 0.0)
+    )
+}
+
+private fun stockLines(outlet: OutletView): List<DialogLine> = outlet.stock
+    .sortedBy { it.name.orEmpty().lowercase() }
+    .map {
+        val qty = it.qty ?: 0.0
+        DialogLine(
+            it.name.orEmpty().ifBlank { str(R.string.no_name_item) },
+            qty.qtyText() + " " + it.unit.orEmpty(),
+            warn = qty <= (it.lowAt ?: 0.0)
+        )
+    }
 
 @Composable
 private fun ShopCard(

@@ -94,6 +94,12 @@ class CatalogLogicTest {
         assertTrue(ProductMatch.barcodeConflicts(w, k, emptyMap()).isEmpty())
     }
 
+    @Test fun aBarcodeKeptByALaterProductIsNotGivenToAnEarlierOne() {
+        val k = listOf(known(1, "Other", barcode = "222"), known(2, "Rice", uid = "u2", barcode = "111"))
+        val w = listOf(wanted("New", barcode = "111"), wanted("Rice", uid = "u2", barcode = "222"))
+        assertEquals(setOf(0, 1), ProductMatch.barcodeConflicts(w, k, ProductMatch.link(w, k)))
+    }
+
     // --------------------------------------------------------------- stock
 
     @Test fun syncAndOutletEntriesNeverTravel() {
@@ -114,7 +120,7 @@ class CatalogLogicTest {
             SharedStock.Move(2, 2200, 9.0, "Sync"),     // the sync's own entry
             SharedStock.Move(2, 2300, 6.0, "Outlet")    // likewise
         )
-        val pending = SharedStock.pendingByProduct(moves, "2026-12-17", mapOf("2026-12-17" to 1200L), dayOf)
+        val pending = SharedStock.pendingByProduct(moves, "2026-12-17", mapOf("2026-12-17" to 1200L), emptyMap(), dayOf)
         assertEquals(mapOf(1L to -1.0, 2L to -4.0), pending)
     }
 
@@ -138,6 +144,72 @@ class CatalogLogicTest {
             )
         )
         assertEquals(mapOf(1L to 0.0), net)
+    }
+
+    private val realDay = { t: Long -> OutletDays.dayString(t) }
+    private val start17 = OutletDays.startOf("2026-12-17")!!
+    private val end17 = OutletDays.endOf("2026-12-17")!!
+
+    @Test fun pendingDayBoundaries() {
+        val moves = listOf(
+            SharedStock.Move(1, start17 - 1, -1.0, "Sale"),  // last moment of the day before sharing
+            SharedStock.Move(2, start17, -2.0, "Sale"),      // first moment of the first day
+            SharedStock.Move(3, end17, -3.0, "Sale"),        // last moment of that day
+            SharedStock.Move(4, end17 + 1, -4.0, "Sale")     // next day: that file doesn't cover it
+        )
+        val none = SharedStock.pendingByProduct(moves, "2026-12-17", emptyMap(), emptyMap(), realDay)
+        assertEquals(mapOf(2L to -2.0, 3L to -3.0, 4L to -4.0), none)
+        val applied = mapOf("2026-12-17" to end17 + 5000)
+        val after = SharedStock.pendingByProduct(moves, "2026-12-17", applied, emptyMap(), realDay)
+        assertEquals(mapOf(4L to -4.0), after)
+    }
+
+    @Test fun aMovementAtTheFilesOwnMomentIsCoveredAndOneAfterIsNot() {
+        val moves = listOf(
+            SharedStock.Move(1, start17 + 100, -1.0, "Sale"),
+            SharedStock.Move(2, start17 + 101, -1.0, "Sale")
+        )
+        val pending = SharedStock.pendingByProduct(moves, "2026-12-17", mapOf("2026-12-17" to start17 + 100), emptyMap(), realDay)
+        assertEquals(mapOf(2L to -1.0), pending)
+    }
+
+    @Test fun aLineTheMainShopLeftOutStaysPendingWhileTheRestOfTheFileIsCovered() {
+        val moves = listOf(
+            SharedStock.Move(1, start17 + 10, -2.0, "Sale"),
+            SharedStock.Move(2, start17 + 20, -5.0, "Sale")
+        )
+        val pending = SharedStock.pendingByProduct(
+            moves, "2026-12-17", mapOf("2026-12-17" to end17), mapOf("2026-12-17" to setOf(2L)), realDay
+        )
+        assertEquals(mapOf(2L to -5.0), pending)
+    }
+
+    @Test fun missedLinesAreUnlinkedOrUncountedOnesThatChangeSomething() {
+        val nets = listOf(-1.0, -1.0, -1.0, 0.0, null, Double.NaN)
+        val ids = listOf(1L, null, 2L, null, null, null)
+        assertEquals(listOf(1, 2), SharedStock.missedLines(nets, ids, setOf(1L)))
+    }
+
+    @Test fun deltaIgnoresNumbersThatAreNotFinite() {
+        assertEquals(0.0, SharedStock.delta(Double.NaN, 1.0), 0.0)
+        assertEquals(0.0, SharedStock.delta(Double.POSITIVE_INFINITY, 0.0), 0.0)
+        assertEquals(0.0, SharedStock.delta(1.0, Double.NEGATIVE_INFINITY), 0.0)
+    }
+
+    @Test fun aDayFileHoldsOnlyWhatHappenedByTheTimeItWasMade() {
+        val madeAt = start17 + 1000
+        assertTrue(SharedStock.inDayFile(madeAt, "Sale", start17, end17, madeAt))
+        assertTrue(!SharedStock.inDayFile(madeAt + 1, "Sale", start17, end17, madeAt))
+        assertTrue(!SharedStock.inDayFile(start17 - 1, "Sale", start17, end17, madeAt))
+        assertTrue(!SharedStock.inDayFile(madeAt, SharedStock.REASON_SYNC, start17, end17, madeAt))
+    }
+
+    @Test fun aShopChangeWarnsOnlyOnceStockIsShared() {
+        assertTrue(!shopChangeNeedsWarning(false, "MAIN", "A1", "OUTLET", "B2"))
+        assertTrue(shopChangeNeedsWarning(true, "OUTLET", "OUT1", "OUTLET", "OUT2"))
+        assertTrue(shopChangeNeedsWarning(true, "OUTLET", "OUT1", "SINGLE", ""))
+        assertTrue(!shopChangeNeedsWarning(true, "MAIN", "MAIN", "MAIN", "MAIN"))
+        assertTrue(!shopChangeNeedsWarning(true, "SINGLE", "", "SINGLE", "XY"))
     }
 
     // ----------------------------------------------------------- customers
