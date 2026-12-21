@@ -20,19 +20,29 @@ on it.
   `SaleTotal.of`.
 - Make changes on a branch, push it, watch the run
   (`gh run list` / `gh run watch <id> --exit-status`), and merge to `master`
-  only when it is green (both jobs). A failed build never overwrites `dist/OpenPOS-debug.apk`,
+  only when it is green (both jobs). A failed build publishes no APK,
   but it leaves `master` uncompilable.
-- Every push builds, and a successful build commits `dist/OpenPOS-debug.apk`
-  back to that same branch with `[skip ci]`. So fetch before merging (`master`
-  may have gained bot commits). The APK is the only file that can conflict:
-  merge with `git merge --no-ff -X theirs <branch>` so the branch's APK wins,
-  then check `git diff --quiet HEAD <branch>` so the merged tree is identical
-  to what CI built. Put `[skip ci]` in the merge message.
+- Every push builds, and a successful build publishes the APK as a GitHub
+  pre-release tagged `latest-<branch>` (`/` becomes `-`), replacing that
+  branch's previous one. The APK is NOT committed to git any more: committing
+  an ~18.8 MB file per build had grown the repo past 1 GB (the old APKs are
+  still in history; shrinking it means rewriting history, which needs the
+  owner's agreement). Fetch before merging, merge with
+  `git merge --no-ff <branch>`, then check `git diff --quiet HEAD <branch>` so
+  the merged tree is identical to what CI built. Put `[skip ci]` in the merge
+  message, so `master` is not built again: the release of the branch you just
+  merged is the build of `master`. A deleted branch leaves its release behind.
 - Put `[skip ci]` in the message of docs-only commits to avoid a pointless rebuild.
 - `git merge` has no `-F`; use several `-m` paragraphs. The clone is shallow and
   single-branch, so fetch another branch with an explicit refspec
   (`+refs/heads/X:refs/remotes/origin/X`).
-- To hand the owner the app, send `dist/OpenPOS-debug.apk` from `master` as a file.
+- To hand the owner the app, download the merged branch's release APK and send
+  it as a file. `gh release` needs GraphQL, which the sandbox blocks; use the
+  REST API: `id=$(gh api repos/mafie882/openpos-app/releases/tags/latest-<branch> --jq '.assets[0].id')`
+  then `gh api -H "Accept: application/octet-stream" repos/mafie882/openpos-app/releases/assets/$id > OpenPOS-debug.apk`
+  (checked: the full file comes down). Check its size against the asset's
+  `size` and that `file` calls it an Android package. Don't rename `build.yml`
+  without reading the versionCode note below.
 - Before the owner installs a build that changes the database, tell them to
   export a backup first (Settings → Backup & restore).
 - Since nothing compiles locally, read the diff as the compiler would before

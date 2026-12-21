@@ -409,7 +409,8 @@ No networking library is included anywhere in this project, on purpose.
 ## How to build it
 
 **Just want the app?** Every push builds a debug APK on GitHub Actions and
-commits it to `dist/OpenPOS-debug.apk`. Every build is signed with the same
+publishes it on the repository's **Releases** page (the newest one is the latest
+build; its notes say which commit it came from). Every build is signed with the same
 checked-in debug key, so a new APK installs over the old one without losing
 your data. Each build is numbered, and Android won't install an older one
 over a newer one.
