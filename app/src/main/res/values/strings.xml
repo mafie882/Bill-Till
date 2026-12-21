@@ -1088,4 +1088,13 @@
     <string name="preview_sample">Short sample</string>
     <string name="preview_balance">Full sample</string>
     <string name="font_sample" translatable="false">Aa Bb 123 ৳ বাংলা</string>
+    <string name="charge_names_hint">Tap a name, or type a new one (it is saved for next time)</string>
+    <string name="charge_mobile_banking">Bkash/Nagad Charge</string>
+    <string name="charge_delivery">Delivery</string>
+    <string name="charge_labour">Labour</string>
+    <string name="charge_load">Load</string>
+    <string name="charge_unload">Unload</string>
+    <string name="charge_cutting">Cutting fee</string>
+    <string name="charge_bending">Bending fee</string>
+    <string name="block_note_detail">What was typed under Add additional information in the cart</string>
 </resources>

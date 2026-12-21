@@ -5,6 +5,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.UUID
+import kotlin.math.ceil
 
 @Serializable
 enum class ElementType { LOGO, TEXT, DYNAMIC_FIELD, ITEMS_TABLE, DIVIDER, QR_CODE, BARCODE, SPACER }
@@ -99,13 +100,49 @@ data class ReceiptTemplate(
     /** A border around the whole bill. */
     val pageFrame: Boolean = false,
     /** Blank paper added after the bill, so the printer feeds it past the tear bar. */
-    val feedMm: Int = 0
+    val feedMm: Int = 0,
+    /**
+     * The cart's additional information is a block of its own, not part of the items table.
+     * False on designs saved before that: [withNoteBlock] gives them the block.
+     */
+    val separateNote: Boolean = false
 ) {
     /** Canvas width in template units, which is also the printer's dot width. */
     val widthDp: Float get() = widthFor(paperWidthMm)
 
     /** The height printed: the bill plus the extra feed (8 dots to the millimetre). */
     val printHeightDp: Float get() = canvasHeightDp + feedMm * DOTS_PER_MM
+
+    /** True if a block already prints the additional information. */
+    val showsNote: Boolean get() = elements.any { NOTE_FIELD.containsMatchIn(it.content) }
+
+    /**
+     * A design from before the additional information had its own block gets one, holding
+     * [content], styled like the items table: just above the footer, or else right under the
+     * table. Done once, so a block the owner deletes afterwards stays deleted. A design with no
+     * items table never printed the information, so it is left alone.
+     */
+    fun withNoteBlock(content: String): ReceiptTemplate {
+        if (separateNote) return this
+        val table = elements.firstOrNull { it.type == ElementType.ITEMS_TABLE }
+        if (showsNote) return copy(separateNote = true)
+        if (table == null) return this
+        val note = BillElement(
+            type = ElementType.DYNAMIC_FIELD, content = content,
+            x = table.x, y = 0f, width = table.width, height = ceil(table.fontSize * 1.3f) + 4f,
+            fontSize = table.fontSize, fontStyle = table.fontStyle, fontFamily = table.fontFamily,
+            textAlign = table.textAlign, textCase = table.textCase,
+            lineSpacing = table.lineSpacing, letterSpacing = table.letterSpacing
+        )
+        val footer = elements.firstOrNull { "{{footer}}" in it.content && it.y >= table.y + table.height - 4f }
+        val placed = if (footer == null) {
+            BillLayout.insert(elements, note, table)
+        } else {
+            elements.map { if (it.y >= footer.y - 4f) it.copy(y = it.y + note.height + 4f) else it } +
+                note.copy(y = footer.y)
+        }
+        return copy(elements = placed, separateNote = true)
+    }
 
     /** The same design on another paper width: blocks move and stretch sideways. */
     fun resizedTo(mm: Int): ReceiptTemplate {
@@ -161,6 +198,8 @@ data class ReceiptTemplate(
 
     companion object {
         private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true; coerceInputValues = true }
+
+        private val NOTE_FIELD = Regex("\\{\\{\\s*note\\s*\\}\\}")
 
         const val MAX_ELEMENTS = 150
         const val MAX_CONTENT = 2000

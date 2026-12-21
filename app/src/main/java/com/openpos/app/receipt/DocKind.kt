@@ -48,7 +48,7 @@ enum class DocKind(
         R.string.doc_kind_quotation, "receipt_template_quotation",
         listOf(
             "shop_name", "address", "phone", "quote_no", "date", "date_only", "time", "customer_name",
-            "subtotal", "discount", "tax", "grand_total", "total_in_words", "item_count", "total_qty", "footer"
+            "subtotal", "discount", "tax", "grand_total", "total_in_words", "item_count", "total_qty", "note", "footer"
         ),
         listOf(PreviewScenario.SAMPLE, PreviewScenario.BANGLA)
     );

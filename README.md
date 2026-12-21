@@ -31,7 +31,10 @@ reach a receipt printer you paired yourself).
 - **Cart** — change quantity with +/– or by typing; a description per item
   that prints on the bill; an internal "sourced from another shop" note, with
   the amount owed to them, that never prints; extra charges (labour, delivery,
-  VAT, …) as a fixed amount or a % of the subtotal; *Add additional
+  VAT, …) as a fixed amount or a % of the subtotal. Tap a charge name in the
+  scrolling row (Bkash/Nagad Charge, Delivery, Labour, Load, Unload, Cutting
+  fee, Bending fee) or type your own, which is kept for next time (✕ takes it
+  off the list); *Add additional
   information* for anything else the whole bill or quotation should say
   (warranty, delivery address, serial number, …), which is printed and shared
   with it
@@ -114,6 +117,9 @@ reach a receipt printer you paired yourself).
     block's Style sheet shows a sample line in its typeface so you can check
     fonts and Bangla letters on your phone. Money receipts always print on the
     thermal printer as a picture
+  - **Additional information** — what was typed in the cart is a block of its
+    own, apart from the items table, so it can be moved and styled like any
+    text. Designs saved earlier get the block above the footer
   - **Easier editing** — *Zoom* on the toolbar magnifies the preview (it scrolls
     sideways), the grid's lines are the places blocks snap to (also when
     resizing), and a block's right edge snaps to the margin
@@ -200,7 +206,8 @@ The **Money** tab in the bottom bar has five sections:
   number), and others can be added by hand. Enter what is owed for an item,
   record full or partial payments, or mark that the same item was given back
 - **Advance** — take a deposit for stock that isn't in yet, print an advance
-  receipt (thermal or A4) or share it, and mark the order fulfilled
+  receipt (thermal or A4) or share it, and mark the order fulfilled. Type the
+  customer's name, or search saved customers by name or phone number
 - **Expenses** — categorized expense tracking with custom categories
 - **Money in** — money that comes in without any bill or sale: amount, what it
   is for, who it came from and their phone, date, how it was received and a

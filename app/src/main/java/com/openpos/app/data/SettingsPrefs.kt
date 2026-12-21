@@ -22,6 +22,7 @@ object SettingsPrefs {
     private const val KEY_BUSINESS_ADDRESS = "business_address"
     private const val KEY_BUSINESS_PHONE = "business_phone"
     private const val KEY_BANK_NAMES = "bank_names"
+    private const val KEY_CHARGE_NAMES = "charge_names"
     private const val KEY_PAPER_WIDTH_MM = "paper_width_mm"
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_ACCENT_PRESET = "accent_preset"
@@ -185,6 +186,14 @@ object SettingsPrefs {
     fun setBankNames(context: Context, names: List<String>) {
         val cleaned = names.map { it.trim() }.filter { it.isNotBlank() }.distinct()
         prefs(context).edit().putString(KEY_BANK_NAMES, cleaned.joinToString(SEP)).apply()
+    }
+
+    /** Extra-charge names the owner typed, offered again in the cart after the built-in ones. */
+    fun chargeNames(context: Context): List<String> =
+        prefs(context).getString(KEY_CHARGE_NAMES, null)?.split(SEP)?.filter { it.isNotBlank() }.orEmpty()
+
+    fun setChargeNames(context: Context, names: List<String>) {
+        prefs(context).edit().putString(KEY_CHARGE_NAMES, names.joinToString(SEP)).apply()
     }
 
     /** Thermal printer paper width in mm — 58 (narrow, most common) or 80 (wide). Affects how many characters fit per line. */

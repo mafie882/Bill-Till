@@ -1,5 +1,9 @@
 package com.openpos.app.ui.sales
 
+import com.openpos.app.ui.customers.CustomerPickerDialog
+import com.openpos.app.ui.customers.CustomerViewModel
+import com.openpos.app.ui.common.appViewModel
+import androidx.compose.material.icons.filled.Search
 import com.openpos.app.i18n.StoredText
 import com.openpos.app.util.toAmountOrNull
 import com.openpos.app.R
@@ -375,6 +379,10 @@ internal fun AdvanceOrdersTab() {
 
     if (showAddDialog) {
         var customerName by rememberSaveable { mutableStateOf("") }
+        var customerId by rememberSaveable { mutableStateOf<Long?>(null) }
+        var showCustomerSearch by rememberSaveable { mutableStateOf(false) }
+        val customerVm = appViewModel { a -> CustomerViewModel(a.repository) }
+        val savedCustomers by customerVm.customers.collectAsState()
         var itemsDescription by rememberSaveable { mutableStateOf("") }
         var totalText by rememberSaveable { mutableStateOf("") }
         var advanceText by rememberSaveable { mutableStateOf("") }
@@ -389,7 +397,20 @@ internal fun AdvanceOrdersTab() {
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(customerName, { customerName = it }, label = { Text(str(R.string.customer_name_required)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        customerName,
+                        {
+                            customerName = it
+                            customerId = null // a typed name no longer matches a saved customer
+                        },
+                        label = { Text(str(R.string.customer_name_required)) },
+                        trailingIcon = {
+                            IconButton(onClick = { showCustomerSearch = true }) {
+                                Icon(Icons.Default.Search, contentDescription = str(R.string.search_saved_customers))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         itemsDescription, { itemsDescription = it },
@@ -425,6 +446,7 @@ internal fun AdvanceOrdersTab() {
                                 AdvanceOrder(
                                     orderNo = "",
                                     customerName = customerName.trim(),
+                                    customerId = customerId,
                                     itemsDescription = itemsDescription.trim(),
                                     totalEstimate = totalText.toAmountOrNull() ?: 0.0,
                                     advanceAmount = advanceText.toAmountOrNull() ?: 0.0,
@@ -442,6 +464,17 @@ internal fun AdvanceOrdersTab() {
                 TextButton(onClick = { showAddDialog = false }) { Text(str(R.string.cancel)) }
             }
         )
+        if (showCustomerSearch) {
+            CustomerPickerDialog(
+                customers = savedCustomers,
+                onPick = { c ->
+                    customerName = c.name
+                    customerId = c.id
+                    showCustomerSearch = false
+                },
+                onDismiss = { showCustomerSearch = false }
+            )
+        }
     }
 
     Box(Modifier.fillMaxSize()) {

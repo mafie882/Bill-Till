@@ -348,6 +348,11 @@ fun AddBlockSheet(vm: BillDesignerViewModel, onPickLogo: () -> Unit, onDismiss: 
             option(str(R.string.block_spacer), str(R.string.block_spacer_detail)) {
                 vm.add(BillElement(type = ElementType.SPACER, x = 8f, y = 0f, width = full, height = 24f))
             }
+            if (vm.kind.hasItems && !template.showsNote) {
+                option(str(R.string.additional_info), str(R.string.block_note_detail)) {
+                    vm.add(text(docStr(R.string.mr_note_line, "{{note}}")))
+                }
+            }
             if (vm.kind.hasItems && template.elements.none { it.type == ElementType.ITEMS_TABLE }) {
                 option(str(R.string.block_items), str(R.string.block_items_detail)) {
                     vm.add(BillElement(type = ElementType.ITEMS_TABLE, x = 8f, y = 0f, width = full, height = 100f))

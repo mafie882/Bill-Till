@@ -202,4 +202,50 @@ class ReceiptTemplateTest {
         val template = ReceiptTemplate(elements = listOf(block().copy(content = "x".repeat(50_000)))).sanitized()
         assertEquals(ReceiptTemplate.MAX_CONTENT, template.elements.single().content.length)
     }
+
+    // ------------------------------------------------- the additional information's own block
+
+    private val noteLine = "Note: {{note}}"
+
+    @Test fun anOldDesignGetsANoteBlockUnderTheItemsTable() {
+        val design = ReceiptTemplate.fromJson(oldDesign)!!.withNoteBlock(noteLine)
+        assertTrue(design.separateNote)
+        val table = design.elements.first { it.type == ElementType.ITEMS_TABLE }
+        val note = design.elements.single { it.content == noteLine }
+        assertTrue(note.y >= table.y + table.height)
+        assertEquals(table.width, note.width, 0f)
+    }
+
+    @Test fun theNoteBlockGoesAboveTheFooter() {
+        val design = ReceiptTemplate(
+            elements = listOf(
+                block(ElementType.ITEMS_TABLE, id = "t", y = 8f, height = 100f),
+                block(id = "f", y = 200f).copy(content = "{{footer}}")
+            )
+        ).withNoteBlock(noteLine)
+        val note = design.elements.single { it.content == noteLine }
+        val footer = design.elements.single { it.id == "f" }
+        assertEquals(200f, note.y, 0f)
+        assertTrue(footer.y >= note.y + note.height)
+    }
+
+    @Test fun aDeletedNoteBlockStaysDeleted() {
+        val design = ReceiptTemplate.fromJson(oldDesign)!!.withNoteBlock(noteLine)
+        val without = design.copy(elements = design.elements.filterNot { it.content == noteLine })
+        val reloaded = ReceiptTemplate.fromJson(without.toJson())!!.withNoteBlock(noteLine)
+        assertFalse(reloaded.showsNote)
+    }
+
+    @Test fun aDesignThatAlreadyShowsTheNoteIsNotGivenAnother() {
+        val own = block(id = "n").copy(content = "Info: {{ note }}")
+        val design = ReceiptTemplate(elements = listOf(block(ElementType.ITEMS_TABLE, id = "t"), own))
+            .withNoteBlock(noteLine)
+        assertEquals(2, design.elements.size)
+        assertTrue(design.separateNote)
+    }
+
+    @Test fun aDesignWithoutAnItemsTableIsLeftAlone() {
+        val design = ReceiptTemplate(elements = listOf(block()))
+        assertEquals(design, design.withNoteBlock(noteLine))
+    }
 }
