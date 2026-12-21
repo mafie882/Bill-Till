@@ -1,6 +1,7 @@
 package com.openpos.app.ui.settings
 
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -23,6 +24,7 @@ import com.openpos.app.data.outlets.Catalogs
 import com.openpos.app.data.outlets.OutletDays
 import com.openpos.app.data.outlets.StaffMerge
 import com.openpos.app.ui.common.openPosApp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -122,43 +124,60 @@ fun CatalogReceiveSection() {
     var busy by remember { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     var failed by rememberSaveable { mutableStateOf(false) }
+    // The chosen file's address survives a turn of the phone; the preview is too
+    // big to save and is worked out from it again.
+    var previewUri by rememberSaveable { mutableStateOf<String?>(null) }
     var preview by remember { mutableStateOf<CatalogSync.Report?>(null) }
+    val closePreview = {
+        preview = null
+        previewUri = null
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            busy = true
             status = null
-            scope.launch {
-                val label = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: str(R.string.a_file)
-                try {
-                    val read = withContext(Dispatchers.IO) {
-                        val input = context.contentResolver.openInputStream(uri)
-                        if (input == null) {
-                            CatalogSync.ReadResult(null, str(R.string.couldnt_open, label))
-                        } else {
-                            input.use { CatalogSync.read(context, label, it) }
-                        }
-                    }
-                    val file = read.file
-                    if (file == null) {
-                        failed = true
-                        status = read.error
-                    } else {
-                        preview = CatalogSync.preview(context, app.repository, file)
-                    }
-                } catch (e: Exception) {
-                    failed = true
-                    status = str(R.string.cat_file_failed, e.message ?: e.javaClass.simpleName)
-                } finally {
-                    busy = false
+            preview = null
+            previewUri = uri.toString()
+        }
+    }
+
+    LaunchedEffect(previewUri) {
+        val address = previewUri
+        if (address == null || preview != null) return@LaunchedEffect
+        val uri = Uri.parse(address)
+        busy = true
+        val label = uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { null } ?: str(R.string.a_file)
+        try {
+            val read = withContext(Dispatchers.IO) {
+                val input = context.contentResolver.openInputStream(uri)
+                if (input == null) {
+                    CatalogSync.ReadResult(null, str(R.string.couldnt_open, label))
+                } else {
+                    input.use { CatalogSync.read(context, label, it) }
                 }
             }
+            val file = read.file
+            if (file == null) {
+                failed = true
+                status = read.error
+                previewUri = null
+            } else {
+                preview = CatalogSync.preview(context, app.repository, file)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed = true
+            status = str(R.string.cat_file_failed, e.message ?: e.javaClass.simpleName)
+            previewUri = null
+        } finally {
+            busy = false
         }
     }
 
     preview?.let { report ->
         AlertDialog(
-            onDismissRequest = { preview = null },
+            onDismissRequest = { closePreview() },
             title = { Text(str(R.string.cat_preview_title, report.file.shopName.orEmpty().ifBlank { report.file.shopCode.orEmpty() })) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -170,7 +189,7 @@ fun CatalogReceiveSection() {
                 TextButton(
                     enabled = report.changesAnything,
                     onClick = {
-                        preview = null
+                        closePreview()
                         busy = true
                         scope.launch {
                             try {
@@ -187,7 +206,7 @@ fun CatalogReceiveSection() {
                     }
                 ) { Text(str(R.string.cat_apply)) }
             },
-            dismissButton = { TextButton(onClick = { preview = null }) { Text(str(R.string.cancel)) } }
+            dismissButton = { TextButton(onClick = { closePreview() }) { Text(str(R.string.cancel)) } }
         )
     }
 

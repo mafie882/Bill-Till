@@ -77,7 +77,37 @@ data class CatalogStaff(
 data class CatalogApplied(
     val shopCode: String? = null,
     val day: String? = null,
-    val exportedAt: Long? = null
+    val exportedAt: Long? = null,
+    /** Lines of that file the main shop's counts don't include. Null when all are in (and in older catalogs). */
+    val missed: List<CatalogMissed>? = null
+)
+
+/** One stock line of a day file the main shop did not add, described as in the file. */
+data class CatalogMissed(
+    val uid: String? = null,
+    val name: String? = null,
+    val sku: String? = null,
+    val barcode: String? = null
+)
+
+/**
+ * This catalog with what a damaged file could carry taken out: null entries in
+ * lists (Gson allows them, the code doesn't) and numbers that aren't finite.
+ */
+fun CatalogFile.cleaned(): CatalogFile = copy(
+    categories = categories?.filterNotNull(),
+    products = products?.filterNotNull()?.map {
+        it.copy(
+            sellPrice = it.sellPrice?.takeIf { n -> n.isFinite() },
+            costPrice = it.costPrice?.takeIf { n -> n.isFinite() },
+            taxPercent = it.taxPercent?.takeIf { n -> n.isFinite() },
+            lowStockThreshold = it.lowStockThreshold?.takeIf { n -> n.isFinite() },
+            stockQty = it.stockQty?.takeIf { n -> n.isFinite() }
+        )
+    },
+    customers = customers?.filterNotNull(),
+    staff = staff?.filterNotNull(),
+    applied = applied?.filterNotNull()?.map { it.copy(missed = it.missed?.filterNotNull()) }
 )
 
 /** What the owner ticked when making a catalog. */
@@ -99,7 +129,7 @@ object Catalogs {
     private val gson = Gson()
 
     fun parse(bytes: ByteArray): CatalogFile? = try {
-        gson.fromJson(String(bytes, Charsets.UTF_8), CatalogFile::class.java)
+        gson.fromJson(String(bytes, Charsets.UTF_8), CatalogFile::class.java)?.cleaned()
     } catch (e: Exception) {
         null
     }

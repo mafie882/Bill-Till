@@ -633,6 +633,9 @@
     <string name="saved_inv_again">সেভ হয়েছে। নতুন বিল আবার INV দিয়ে শুরু হবে।</string>
     <string name="saved_code_prefix">সেভ হয়েছে। নতুন বিল %1$s- দিয়ে শুরু হবে। আগের বিলের নম্বর বদলাবে না।</string>
     <string name="save_shop">দোকান সেভ করুন</string>
+    <string name="shop_change_title">দোকানের তথ্য বদলাবেন?</string>
+    <string name="shop_change_warning">আপনার দোকানগুলোর মধ্যে স্টক ইতিমধ্যে ভাগ করা হচ্ছে, আর তা এই দোকানের ধরন ও কোডের সাথে বাঁধা। এখন বদলালে বিক্রি দুবার গোনা হতে পারে এবং স্টকের হিসাব ভুল হবে। শুধু দরকার হলেই বদলান, তারপর ইনভেন্টরিতে স্টক মিলিয়ে নিন।</string>
+    <string name="shop_change_anyway">তবুও বদলান</string>
     <string name="send_day_title">প্রধান দোকানে দিনের হিসাব পাঠান</string>
     <string name="send_day_explain">দিনশেষে: একটি ফাইলে সেদিনের বিল, রিফান্ড, বাকি আদায়, খরচ ও নতুন ক্রেতা, সঙ্গে ক্রেতাদের বাকি ও এখনকার স্টক। বিক্রি না থাকলেও পাঠান, যাতে প্রধান দোকান বোঝে দিনটি বাদ পড়েনি।</string>
     <string name="today_chip">আজ</string>
@@ -959,6 +962,7 @@
     <string name="stock_not_applied">স্টকের হিসাব হালনাগাদ হয়নি, কারণ এই অ্যাকাউন্টে স্টক বদলানোর অনুমতি নেই। অনুমতি আছে এমন অ্যাকাউন্ট পরেরবার দিনের ফাইল ইমপোর্ট করলে বা ক্যাটালগ বানালে তা যোগ হবে।</string>
     <string name="stock_applied">স্টকের হিসাব: আউটলেটের ফাইল থেকে %1$dটি বদলেছে; %2$dটি লাইন এখানকার কোনো পণ্যের সাথে মেলেনি।</string>
     <string name="stock_apply_failed">স্টকের হিসাব হালনাগাদ করা গেল না (%1$s)। ফাইলগুলো সংরক্ষিত আছে, পরের ইমপোর্টে আবার চেষ্টা হবে।</string>
+    <string name="outlets_load_failed">দোকানগুলো দেখানো গেল না: %1$s</string>
     <string name="reason_outlet">আউটলেট থেকে</string>
     <string name="reason_sync">ক্যাটালগ</string>
     <string name="note_catalog_of">%1$s-এর ক্যাটালগ</string>

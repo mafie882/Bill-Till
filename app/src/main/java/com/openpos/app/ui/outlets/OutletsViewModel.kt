@@ -21,6 +21,7 @@ import com.openpos.app.data.outlets.OutletStore
 import com.openpos.app.data.outlets.ShopFigures
 import com.openpos.app.data.repository.PosRepository
 import com.openpos.app.util.DateFmt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,6 +68,9 @@ class OutletsViewModel(
     var loading by mutableStateOf(true)
         private set
     var importing by mutableStateOf(false)
+        private set
+    /** Why the figures could not be worked out, or null. */
+    var loadError by mutableStateOf<String?>(null)
         private set
     /** One line per file from the last import: what happened to it. */
     var importLines by mutableStateOf<List<String>>(emptyList())
@@ -138,12 +142,24 @@ class OutletsViewModel(
             val chosen = period
             val from = DateFmt.daysAgo(chosen.fromDaysAgo)
             val to = DateFmt.daysAgo(chosen.toDaysAgo) + DAY_MILLIS - 1
-            val own = ShopFigures.forThisShop(repository, from, to)
-            val others = withContext(Dispatchers.IO) { loadOutlets(chosen) }
-            if (thisLoad != latestLoad) return@launch
-            thisShop = own
-            outlets = others
-            allShops = ShopFigures.sum(listOf(own) + others.map { it.figures })
+            try {
+                val own = ShopFigures.forThisShop(repository, from, to)
+                val others = withContext(Dispatchers.IO) { loadOutlets(chosen) }
+                if (thisLoad != latestLoad) return@launch
+                thisShop = own
+                outlets = others
+                allShops = ShopFigures.sum(listOf(own) + others.map { it.figures })
+                loadError = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (thisLoad != latestLoad) return@launch
+                // Old figures under a newly chosen period would mislead.
+                thisShop = null
+                outlets = emptyList()
+                allShops = null
+                loadError = str(R.string.outlets_load_failed, e.message ?: e.javaClass.simpleName)
+            }
             loading = false
         }
     }

@@ -119,14 +119,30 @@ object ProductMatch {
      * first gets it.
      */
     fun barcodeConflicts(wanted: List<Wanted>, known: List<Known>, links: Map<Int, Link>): Set<Int> {
+        // A product that turns out to keep its own barcode holds it against the
+        // whole list, earlier entries included, so go round until no new one does.
+        val keeping = HashSet<Int>()
+        while (true) {
+            val conflicts = conflictsGiven(wanted, known, links, keeping)
+            if (!keeping.addAll(conflicts)) return conflicts
+        }
+    }
+
+    /** One pass over the list; [keeping] are the wanted products already known not to get their barcode. */
+    private fun conflictsGiven(
+        wanted: List<Wanted>,
+        known: List<Known>,
+        links: Map<Int, Link>,
+        keeping: Set<Int>
+    ): Set<Int> {
         val wantedFor = links.values.associate { it.knownId to it.wanted }
         val knownById = known.associateBy { it.id }
         val held = HashSet<String>()
         for (k in known) {
-            if (!k.active) continue
             val key = textKey(k.barcode) ?: continue
             val index = wantedFor[k.id]
-            if (index == null || textKey(wanted[index].barcode) == null) held += key
+            if (index != null && index in keeping) held += key
+            else if (k.active && (index == null || textKey(wanted[index].barcode) == null)) held += key
         }
         val conflicts = LinkedHashSet<Int>()
         wanted.forEachIndexed { i, w ->
@@ -176,12 +192,15 @@ object SharedStock {
      * not covered by a day file the main shop has applied. [applied] maps a
      * day to when the file the main shop applied for it was made; a movement
      * is covered when its day is there and it is no later than the file.
+     * [missed] maps a day to the products whose lines in that file the main
+     * shop did not add (see [missedLines]): those stay pending.
      * [dayOf] turns a time into its yyyy-MM-dd day.
      */
     fun pendingByProduct(
         moves: List<Move>,
         from: String,
         applied: Map<String, Long>,
+        missed: Map<String, Set<Long>>,
         dayOf: (Long) -> String
     ): Map<Long, Double> {
         val sums = LinkedHashMap<Long, Double>()
@@ -190,7 +209,8 @@ object SharedStock {
             val day = dayOf(move.createdAt)
             if (day < from) continue
             val coveredUntil = applied[day]
-            if (coveredUntil != null && move.createdAt <= coveredUntil) continue
+            val added = missed[day]?.contains(move.productId) != true
+            if (coveredUntil != null && move.createdAt <= coveredUntil && added) continue
             sums[move.productId] = (sums[move.productId] ?: 0.0) + move.change
         }
         return sums
@@ -199,8 +219,31 @@ object SharedStock {
     /** What still has to be added to the main shop's count: the file's total less what earlier files for that day already added. */
     fun delta(netInFile: Double, alreadyApplied: Double): Double {
         val d = netInFile - alreadyApplied
-        return if (kotlin.math.abs(d) < 0.0005) 0.0 else d
+        // A damaged file must never put NaN or Infinity into a stock count.
+        return if (!d.isFinite() || kotlin.math.abs(d) < 0.0005) 0.0 else d
     }
+
+    /**
+     * Which lines of a day file the main shop's counts do NOT include: they
+     * change something, but match no product here ([productIds] is null) or a
+     * product that isn't [counted] (doesn't track stock). A line with nothing
+     * to add (zero, missing or not a number) is skipped on purpose.
+     */
+    fun missedLines(nets: List<Double?>, productIds: List<Long?>, counted: Set<Long>): List<Int> =
+        nets.indices.filter { i ->
+            val net = nets[i]
+            val id = productIds[i]
+            net != null && net.isFinite() && kotlin.math.abs(net) >= 0.0005 && (id == null || id !in counted)
+        }
+
+    /**
+     * Whether a stock history entry made at [createdAt] belongs in the day file
+     * for [from]..[to] that was made at [madeAt]. One made after [madeAt] is
+     * left for the next file: the main shop only counts movements up to that
+     * moment as covered.
+     */
+    fun inDayFile(createdAt: Long, reason: String, from: Long, to: Long, madeAt: Long): Boolean =
+        createdAt in from..to && createdAt <= madeAt && counts(reason)
 
     /** The count an outlet should show: the main shop's count plus its own unreported changes. */
     fun outletCount(mainCount: Double, pending: Double): Double = mainCount + pending
@@ -215,6 +258,19 @@ object SharedStock {
         return sums
     }
 }
+
+/**
+ * Whether changing this shop's mode or code needs a warning first: once stock is
+ * shared, the files and the history are tied to the old code, so a change can
+ * count sales twice. A new name alone is harmless.
+ */
+fun shopChangeNeedsWarning(
+    sharingStarted: Boolean,
+    oldMode: String,
+    oldCode: String,
+    newMode: String,
+    newCode: String
+): Boolean = sharingStarted && (oldMode != newMode || (newMode != "SINGLE" && oldCode != newCode))
 
 // --------------------------------------------------------------- customers
 

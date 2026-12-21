@@ -177,7 +177,12 @@ on it.
   note "CODE yyyy-MM-dd", so it adds only the part not yet added and is safe to
   run again. An outlet taking a catalog sets each count to the main count plus
   its own movements the main shop hasn't applied (`SharedStock.pendingByProduct`,
-  using the catalog's `applied` list), logged as "Sync". A day file's
+  using the catalog's `applied` list), logged as "Sync". An `applied` entry
+  covers its whole day EXCEPT the lines in `missed` (no matching product on the
+  main shop, or one that doesn't track stock; `SharedStock.missedLines`). Never
+  drop a whole file from `applied` for one missed line: the outlet would count
+  every other sale of that day twice. Changing a shop's mode or code after
+  sharing has started asks first (`shopChangeNeedsWarning`). A day file's
   `exportedAt` is taken BEFORE the data is read: movements up to that moment
   count as covered. Don't change a reason string without updating
   `SharedStock.counts`.

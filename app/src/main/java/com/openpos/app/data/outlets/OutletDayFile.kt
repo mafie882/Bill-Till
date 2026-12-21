@@ -107,6 +107,21 @@ data class OutletStockLine(
     val lowAt: Double? = null
 )
 
+/**
+ * This file with what a damaged one could carry taken out: null entries in
+ * lists (Gson allows them, the code doesn't) and stock changes that aren't finite.
+ */
+fun OutletDayFile.cleaned(): OutletDayFile = copy(
+    sales = sales?.filterNotNull()?.map { it.copy(items = it.items?.filterNotNull()) },
+    refunds = refunds?.filterNotNull()?.map { it.copy(items = it.items?.filterNotNull()) },
+    duePayments = duePayments?.filterNotNull(),
+    expenses = expenses?.filterNotNull(),
+    newCustomers = newCustomers?.filterNotNull(),
+    dues = dues?.filterNotNull(),
+    stock = stock?.filterNotNull(),
+    movements = movements?.filterNotNull()?.map { it.copy(net = it.net?.takeIf { n -> n.isFinite() }) }
+)
+
 /** Day strings (yyyy-MM-dd) and the milliseconds they cover, in this phone's time zone. */
 object OutletDays {
     const val KIND = "openpos-outlet-day"

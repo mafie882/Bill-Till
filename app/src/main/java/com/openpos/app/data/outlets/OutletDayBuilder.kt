@@ -91,7 +91,7 @@ object OutletDayBuilder {
 
             val productById = products.associateBy { it.id }
             val dayMoves = db.stockMovementDao().getAll()
-                .filter { it.createdAt in from..to && SharedStock.counts(it.reason) }
+                .filter { SharedStock.inDayFile(it.createdAt, it.reason, from, to, madeAt) }
             val movements = SharedStock.netByProduct(
                 dayMoves.map { SharedStock.Move(it.productId, it.createdAt, it.changeQty, it.reason) }
             ).map { (productId, net) ->

@@ -245,17 +245,22 @@ object CatalogSync {
                     report.stockShared = sharesStock
                     val pending: Map<Long, Double> = if (sharesStock) {
                         val appliedDays = HashMap<String, Long>()
+                        val missedDays = HashMap<String, MutableSet<Long>>()
                         for (a in file.applied.orEmpty()) {
                             val day = a.day
                             val at = a.exportedAt
                             if (a.shopCode == ownCode && day != null && at != null) {
                                 appliedDays[day] = maxOf(appliedDays[day] ?: 0L, at)
+                                // Which of this phone's products the lines the main shop left out are.
+                                val left = a.missed.orEmpty().map { ProductMatch.Wanted(it.uid, it.name, it.sku, it.barcode) }
+                                missedDays.getOrPut(day) { HashSet() }
+                                    .addAll(ProductMatch.link(left, known, claim = false).values.map { it.knownId })
                             }
                         }
                         val moves = db.stockMovementDao().getAll().map {
                             SharedStock.Move(it.productId, it.createdAt, it.changeQty, it.reason)
                         }
-                        SharedStock.pendingByProduct(moves, stockFrom, appliedDays) { OutletDays.dayString(it) }
+                        SharedStock.pendingByProduct(moves, stockFrom, appliedDays, missedDays) { OutletDays.dayString(it) }
                     } else {
                         emptyMap()
                     }
@@ -443,7 +448,11 @@ object CatalogSync {
  */
 object StockSync {
     class Result(
-        /** Every stored outlet file from the first sharing day, with when it was made: what a catalog's `applied` lists. */
+        /**
+         * Every stored outlet file from the first sharing day whose stock lines
+         * were read, with when it was made and which lines were left out: what a
+         * catalog's `applied` lists.
+         */
         val applied: List<CatalogApplied>,
         /** How many (file, product) counts were changed. */
         val changed: Int,
@@ -469,10 +478,12 @@ object StockSync {
             val db = repository.rawDb()
             var changed = 0
             var unlinked = 0
+            val applied = mutableListOf<CatalogApplied>()
             db.withTransaction {
                 val products = db.productDao().getAll()
                 val byId = products.associateBy { it.id }
                 val known = products.map { ProductMatch.Known(it.id, it.uid, it.name, it.sku, it.barcode, it.isActive) }
+                val counted = products.filter { it.trackStock }.map { it.id }.toSet()
 
                 // What each (shop and day, product) has had added so far.
                 val added = HashMap<String, Double>()
@@ -483,8 +494,8 @@ object StockSync {
 
                 val now = System.currentTimeMillis()
                 for (s in stored) {
-                    val lines = s.file.movements.orEmpty()
-                    if (lines.isEmpty()) continue
+                    // A file with no movements at all (an older app's) adds nothing, so it isn't "applied".
+                    val lines = s.file.movements ?: continue
                     val note = SharedStock.outletNote(s.code, s.day)
                     // Lines don't claim a product: two lines for one product add up.
                     val links = ProductMatch.link(
@@ -492,13 +503,24 @@ object StockSync {
                         known,
                         claim = false
                     )
+                    val missed = SharedStock.missedLines(
+                        lines.map { it.net },
+                        lines.indices.map { links[it]?.knownId },
+                        counted
+                    ).map { lines[it] }.map { CatalogMissed(it.uid, it.name, it.sku, it.barcode) }
+                    applied += CatalogApplied(
+                        shopCode = s.code,
+                        day = s.day,
+                        exportedAt = s.file.exportedAt ?: 0L,
+                        missed = missed.ifEmpty { null }
+                    )
                     val net = LinkedHashMap<Long, Double>()
                     for ((i, line) in lines.withIndex()) {
                         val link = links[i]
                         if (link == null) {
                             unlinked++
                         } else {
-                            net[link.knownId] = (net[link.knownId] ?: 0.0) + (line.net ?: 0.0)
+                            net[link.knownId] = (net[link.knownId] ?: 0.0) + (line.net?.takeIf { it.isFinite() } ?: 0.0)
                         }
                     }
                     for ((productId, total) in net) {
@@ -524,7 +546,7 @@ object StockSync {
                 }
             }
             Result(
-                applied = stored.map { CatalogApplied(shopCode = it.code, day = it.day, exportedAt = it.file.exportedAt ?: 0L) },
+                applied = applied,
                 changed = changed,
                 unlinked = unlinked
             )

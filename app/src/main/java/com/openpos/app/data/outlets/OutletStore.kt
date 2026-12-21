@@ -74,17 +74,16 @@ object OutletStore {
             return ImportResult(true, str(R.string.import_kept_newer, label, summary))
         }
 
+        val temp = File(target.parentFile, "$day.json.tmp")
         return try {
             target.parentFile?.mkdirs()
-            val temp = File(target.parentFile, "$day.json.tmp")
             temp.writeBytes(bytes)
-            if (target.exists()) target.delete()
-            if (!temp.renameTo(target)) {
-                temp.copyTo(target, overwrite = true)
-                temp.delete()
-            }
+            // A rename replaces the old file in one step. If it fails, the old
+            // file stays as it was: it is never deleted first.
+            if (!temp.renameTo(target)) throw IOException("rename failed")
             ImportResult(true, if (existing == null) str(R.string.import_added, label, summary) else str(R.string.import_updated, label, summary))
         } catch (e: IOException) {
+            temp.delete()
             ImportResult(false, str(R.string.import_save_error, label, e.message ?: "write error"))
         }
     }
@@ -105,7 +104,7 @@ object OutletStore {
     }
 
     private fun parse(bytes: ByteArray): OutletDayFile? = try {
-        gson.fromJson(String(bytes, Charsets.UTF_8), OutletDayFile::class.java)
+        gson.fromJson(String(bytes, Charsets.UTF_8), OutletDayFile::class.java)?.cleaned()
     } catch (e: Exception) {
         null
     }
