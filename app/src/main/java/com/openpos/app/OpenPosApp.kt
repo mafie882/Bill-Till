@@ -10,6 +10,7 @@ import com.openpos.app.data.repository.PosRepository
 import com.openpos.app.i18n.Lang
 import com.openpos.app.ui.theme.ThemeState
 import com.openpos.app.util.Money
+import com.openpos.app.util.ShareCache
 
 /**
  * Simple hand-rolled DI container — no account/session state of any kind.
@@ -27,6 +28,8 @@ class OpenPosApp : Application() {
         repository = PosRepository(db)
         repository.invoicePrefix = { ShopIdentity.invoicePrefix(this) }
         backupManager = BackupManager(repository)
+        // Files shared out of the app earlier hold customers and staff PINs: don't keep them.
+        Thread { runCatching { ShareCache.sweep(cacheDir, System.currentTimeMillis()) } }.start()
         // Currency symbol is a persisted setting, not just an in-memory
         // default — load it once here so it doesn't reset to "$" every launch.
         Money.symbol = SettingsPrefs.currencySymbol(this)
