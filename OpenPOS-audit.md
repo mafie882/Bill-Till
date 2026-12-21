@@ -107,3 +107,47 @@ Bill designer and renderer, thermal/Bluetooth/PDF printing, `CatalogSync` and sh
 | J8–J10 | Deep audits: printing and bill designer; outlets and shared stock; backup export and `SettingsScreen` (D) | No |
 
 Any job that changes code goes on a branch, is built by CI, and is merged to `master` only when both jobs are green (per CLAUDE.md). Any job that changes the database starts with: export a backup first.
+# OpenPOS audit, job J9: outlets, catalog and shared stock (21 Dec 2026)
+
+Based on `master` at 0dcd481. A review agent read every line of `data/outlets/`, the Outlets screen and view model, and the catalog and shops settings. I then re-checked each finding below in the code myself. Nothing was compiled or run, and nothing in the repo was changed.
+
+Result: no HIGH finding. Nothing in the normal flow (an outlet's own app sending its own files) loses or double-counts stock. The problems need an unusual step: renaming a shop after sharing started, a product the main shop can't match, or a damaged file.
+
+Already checked and fine: day-file import validates `shopCode` and `day` before building any path; the zip restore only writes `OutletStore.ENTRY` paths; `exportedAt` is taken before the data is read; catalog apply, the stock ledger and the day builder use one transaction; nothing is deleted by a catalog; customers are only filled when blank; both Outlets and stock changes are behind permissions; every string used exists in English and Bangla; reason strings ("Sync", "Outlet") never travel.
+
+## Findings
+
+**F1 [MEDIUM] A day file can be reported as "applied" when the main shop did not add all of it.**
+`data/outlets/CatalogSync.kt:527`: `applied = stored.map { CatalogApplied(...) }` lists every stored file from the sharing start day, including files whose movement lines matched no product (`unlinked++`, about line 499), products that don't track stock (about line 506) and files with no movements. An outlet that then takes the catalog treats those movements as already counted, resets its count to the main shop's, and its own sales for that day disappear from both shops.
+Trigger: an outlet sells a product the main shop can't match (renamed, no barcode), and the outlet then takes the next catalog.
+Fix: list a file as applied only when every line was linked or deliberately skipped, and keep unlinked lines visible to the owner.
+
+**F2 [MEDIUM] Changing a shop's code after stock sharing has started double-counts stock, with no warning.**
+`ui/settings/ShopsSettings.kt:134-139`: Save is enabled for any change and calls `ShopIdentity.save(...)`. On the outlet, `CatalogSync.kt:248-252` only trusts `applied` entries whose `shopCode` equals the current code, so after a rename every past day looks unapplied. The main shop's ledger notes are "CODE day", so re-sent days count again under the new code.
+Fix: once sharing has begun, block the change or ask first and say what will happen.
+
+**F3 [LOW] A damaged or hand-edited day file with `null` list entries crashes the Outlets screen every time it opens.**
+`OutletsViewModel.kt:150-165` (`dues.sumOf { it.dueAmount ?: 0.0 }`) and `ShopFigures.fromDayFiles` read entries that Gson can leave null. `load()` runs in a bare `viewModelScope.launch` (line 136) with no try/catch. The app's own builder never writes nulls, and a stored file can't be deleted from the app. `StockSync.applyStored` (about line 490) and the stock dialog have the same weakness.
+Fix: drop null entries when a file is read and wrap `load()` in try/catch.
+
+**F4 [LOW, partly unverified] `NaN` in a file's numbers can poison a product's stock.**
+`CatalogLogic.kt:200-203`: `SharedStock.delta(NaN, x)` returns NaN (`abs(NaN) < 0.0005` is false), so `delta == 0.0` is false and `adjustStock` writes NaN into the stock count. Not confirmed: whether Gson 2.11 accepts a bare `NaN` when reading. A normal file never contains one.
+Fix: treat non-finite values as 0, clamp absurd ones, and add a plain-Kotlin test.
+
+**F5 [LOW] Two active products can end up with the same barcode.** `CatalogLogic.kt:125-139`, `barcodeConflicts`, depends on the order of the catalog lines when a matched product releases its barcode to a new one in the same catalog. Fix: two passes, and a unit test.
+
+**F6 [LOW] Importing a replacement day file deletes the old one before the new one is in place.** `OutletStore.kt:81`: `if (target.exists()) target.delete()`, then `renameTo`. If the app is killed in between, that day's file is gone. Fix: rename over the target directly and only copy as a fallback.
+
+**F7 [LOW, milliseconds wide] A stock movement made just after the file's timestamp can be counted twice.** `OutletDayBuilder.kt:93-94` filters movements by day but not by `madeAt`. A movement created after `madeAt` and before the read is in the file but not "covered", so the main shop adds it and the outlet adds it again. Fix: also require `createdAt <= madeAt`.
+
+**F8 [LOW] Large files can run a cheap phone out of memory.** Day files and catalogs are read whole (up to 25 MB) and `catch (e: Exception)` does not catch `OutOfMemoryError`.
+
+**F9 [TRIVIAL] Rotation closes the import dialog and preview.** `OutletsScreen.kt` (`dialogTitle`, `dialogLines`) and `CatalogSettings.kt` (`preview`, `busy`) use `remember`. A catalog apply running at the moment of rotation is cancelled and rolls back, and the owner sees no message.
+
+## Not confirmed
+- Whether deleting a product on the main shop removes its "Outlet" ledger rows (the stock-movement table cascades on product delete), so a re-sent day file would add that day again to a re-created product.
+- Whether restoring only some backup parts can leave the "Outlet" ledger out of step with the stored day files.
+- That the Shops and catalog sections of Settings are reached only through the admin PIN. The code comment says so; I did not read the Settings gating (that is J10).
+
+## Tests worth adding (plain Kotlin)
+Non-finite deltas, `barcodeConflicts` ordering, `pendingByProduct` day boundaries and an applied entry for a different shop code, and which files count as applied once that rule is moved into plain Kotlin.
