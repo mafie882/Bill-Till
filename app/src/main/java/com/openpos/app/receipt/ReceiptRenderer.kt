@@ -55,13 +55,20 @@ class ReceiptRenderer(private val data: BillData) {
     }
 
     /** Tidies the design itself: the table takes its real height and blocks under it follow. */
-    fun normalize(template: ReceiptTemplate): ReceiptTemplate =
-        template.withElements(BillLayout.flow(template.elements, ::heightFor))
+    fun normalize(template: ReceiptTemplate): ReceiptTemplate {
+        val design = withNote(template)
+        return design.withElements(BillLayout.flow(design.elements, ::heightFor))
+    }
+
+    /** Every design is printed with its additional information in a block of its own. */
+    private fun withNote(template: ReceiptTemplate): ReceiptTemplate =
+        template.withNoteBlock(docStr(R.string.mr_note_line, "{{note}}"))
 
     /** The design as it prints for this sale: hidden blocks removed, table expanded. */
     fun layout(template: ReceiptTemplate): ReceiptTemplate {
-        val hidden = template.elements.filter(::isHidden).map { it.id }.toSet()
-        return template.withElements(BillLayout.flow(BillLayout.collapse(template.elements, hidden), ::heightFor))
+        val design = withNote(template)
+        val hidden = design.elements.filter(::isHidden).map { it.id }.toSet()
+        return design.withElements(BillLayout.flow(BillLayout.collapse(design.elements, hidden), ::heightFor))
     }
 
     /**
@@ -70,7 +77,7 @@ class ReceiptRenderer(private val data: BillData) {
      */
     fun plainText(template: ReceiptTemplate): String {
         val lines = mutableListOf<String>()
-        template.elements.filterNot(::isHidden).sortedWith(compareBy({ it.y }, { it.x })).forEach { e ->
+        withNote(template).elements.filterNot(::isHidden).sortedWith(compareBy({ it.y }, { it.x })).forEach { e ->
             when (e.type) {
                 ElementType.TEXT, ElementType.DYNAMIC_FIELD ->
                     TextTools.applyCase(data.resolve(e.content), e.textCase).split('\n').forEach {
@@ -84,7 +91,6 @@ class ReceiptRenderer(private val data: BillData) {
                         lines += "  ${item.detail}  ${item.total}"
                         item.note?.let { lines += "  $it" }
                     }
-                    data.note?.let { lines += docStr(R.string.mr_note_line, it) }
                     data.summary.forEach { (label, value) -> lines += "$label: $value" }
                 }
                 ElementType.DIVIDER -> lines += "------------------------------"
@@ -331,7 +337,7 @@ class ReceiptRenderer(private val data: BillData) {
             if (canvas != null) rule(canvas, 0f, width, y + 5, 2f, ink(e), true)
             y += 10
         }
-        // Part of the table, like the note below, so every saved design prints it.
+        // Part of the table, so every saved design prints it.
         if (data.voided) {
             y += line(canvas, cased(docStr(R.string.doc_void)), heading, BillAlign.CENTER, width, y, spacing)
             separator()
@@ -359,11 +365,6 @@ class ReceiptRenderer(private val data: BillData) {
                 text("  ${item.detail}||${item.total}", body)
             }
             item.note?.let { text("  $it", note) }
-        }
-        // Part of the table, so a bill design saved before notes existed prints it too.
-        data.note?.let {
-            separator()
-            text(docStr(R.string.mr_note_line, it), body)
         }
         separator()
         data.summary.forEach { (label, value) -> text("$label||$value", body) }

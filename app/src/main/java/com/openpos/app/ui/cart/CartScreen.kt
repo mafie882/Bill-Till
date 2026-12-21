@@ -6,12 +6,14 @@ import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.PauseCircle
@@ -20,11 +22,15 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.openpos.app.data.ChargeLine
 import com.openpos.app.data.ChargeType
+import com.openpos.app.data.ChargeNames
+import com.openpos.app.data.SettingsPrefs
+import com.openpos.app.i18n.docStr
 import com.openpos.app.ui.customers.CustomerNameField
 import com.openpos.app.util.Money
 import com.openpos.app.util.trimZeros
@@ -402,12 +408,46 @@ private fun AddChargeDialog(
     var label by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf(ChargeType.FIXED) }
     var value by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
+    // Charge names print on the bill, so the built-in ones follow the bill language.
+    val builtIn = listOf(
+        docStr(R.string.charge_mobile_banking), docStr(R.string.charge_delivery), docStr(R.string.charge_labour),
+        docStr(R.string.charge_load), docStr(R.string.charge_unload), docStr(R.string.charge_cutting),
+        docStr(R.string.charge_bending)
+    )
+    var own by remember { mutableStateOf(SettingsPrefs.chargeNames(context)) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(str(R.string.add_extra_charge)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(str(R.string.charge_names_hint), style = MaterialTheme.typography.bodySmall)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(ChargeNames.offered(builtIn, own)) { name ->
+                        FilterChip(
+                            selected = label.trim().equals(name, ignoreCase = true),
+                            onClick = { label = name },
+                            label = { Text(name) },
+                            // Only the owner's own names can be taken off the list.
+                            trailingIcon = if (name !in own) null else {
+                                {
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = str(R.string.remove),
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .clickable {
+                                                own = own - name
+                                                SettingsPrefs.setChargeNames(context, own)
+                                            }
+                                    )
+                                }
+                            }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
                 OutlinedTextField(
                     label, { label = it },
                     label = { Text(str(R.string.charge_label_hint)) },
@@ -431,6 +471,7 @@ private fun AddChargeDialog(
             TextButton(
                 enabled = label.isNotBlank() && (value.toAmountOrNull() ?: 0.0) > 0,
                 onClick = {
+                    SettingsPrefs.setChargeNames(context, ChargeNames.remember(builtIn, own, label))
                     onAdd(ChargeLine(label.trim(), type, value.toAmountOrNull() ?: 0.0))
                 }
             ) { Text(str(R.string.add)) }

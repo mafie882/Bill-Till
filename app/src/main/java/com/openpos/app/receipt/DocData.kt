@@ -90,7 +90,8 @@ object DocData {
             "grand_total" to Money.format(total),
             "total_in_words" to shown(SettingsPrefs.showAmountInWordsOnBill(context), NumberToWords.amountInWords(total, onBill = true)),
             "item_count" to lines.size.toString(),
-            "total_qty" to lines.sumOf { it.quantity }.qtyText()
+            "total_qty" to lines.sumOf { it.quantity }.qtyText(),
+            "note" to clean(q.note).trim()
         )
         val summary = buildList {
             add(docStr(R.string.subtotal) to Money.format(subTotal))
@@ -113,7 +114,7 @@ object DocData {
             if (q.orderDiscount > 0) add(ShowWhen.HAS_DISCOUNT)
             if (customer.isNotBlank()) add(ShowWhen.HAS_CUSTOMER)
         }
-        return BillData(values, items, summary, logo, note = clean(q.note).trim().ifBlank { null }, tags = tags)
+        return BillData(values, items, summary, logo, tags = tags)
     }
 
     /**

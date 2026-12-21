@@ -240,8 +240,9 @@ on it.
   re-lists them with `AppDatabase.BORROWED_FROM_BILLS_SQL`. Such a sale still
   deducts our own stock, as it did before the list existed.
 - `Sale.note` / `Quotation.note` is the cart's "additional information". It is
-  printed and shared (unlike "sourced from"), and drawn inside the items table
-  so bill designs saved before it existed show it.
+  printed and shared (unlike "sourced from"). It is a block of its own
+  (`{{note}}`); `ReceiptTemplate.withNoteBlock` adds one to designs saved when it
+  was drawn inside the items table (`separateNote` false), so don't draw it there again.
 - Money receipts (advance orders, due payments, money in) are built from `MoneyReceipt`
   (`util/MoneyReceipt.kt`: the lines are `fields`, read by name through
   `{{placeholders}}`) and drawn by the bill designer like the sale bill (see

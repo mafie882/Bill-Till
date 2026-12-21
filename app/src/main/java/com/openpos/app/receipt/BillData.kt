@@ -36,8 +36,6 @@ class BillData(
     /** Subtotal, discount, tax, charges and round-off, under the items. */
     val summary: List<Pair<String, String>>,
     val logo: Bitmap?,
-    /** The bill's additional information, typed in the cart; null for none. */
-    val note: String? = null,
     /** A voided bill prints marked as such, whatever the design. */
     val voided: Boolean = false,
     /** Which "show only when" conditions this bill meets (see [BillRules]). */
@@ -74,7 +72,7 @@ class BillData(
             "shop_name", "address", "phone", "invoice_no", "date", "customer_name", "staff_name",
             "grand_total", "total_in_words", "paid_amount", "due_amount", "qr_payload",
             "payments", "payment_method", "change", "refunded", "payment_status", "footer",
-            "subtotal", "discount", "tax", "item_count", "total_qty", "date_only", "time"
+            "subtotal", "discount", "tax", "item_count", "total_qty", "date_only", "time", "note"
         )
 
         fun of(
@@ -146,7 +144,9 @@ class BillData(
                 "item_count" to items.size.toString(),
                 "total_qty" to items.sumOf { it.quantity }.qtyText(),
                 "date_only" to DateFmt.billDay(sale.createdAt),
-                "time" to DateFmt.billTime(sale.createdAt)
+                "time" to DateFmt.billTime(sale.createdAt),
+                // The additional information typed in the cart; blank for none.
+                "note" to clean(sale.note).trim()
             )
 
             val tags = BillRules.tags(
@@ -178,8 +178,7 @@ class BillData(
                     price = Money.format(it.unitPrice)
                 )
             }
-            val note = clean(sale.note).trim().ifBlank { null }
-            return BillData(values, lines, summary, logo, note, voided = sale.isVoided, tags = tags)
+            return BillData(values, lines, summary, logo, voided = sale.isVoided, tags = tags)
         }
 
         /** A made-up sale for the designer preview, with this shop's real details and settings. */
