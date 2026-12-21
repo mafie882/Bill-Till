@@ -47,7 +47,8 @@ object NumberToWords {
         val hundreds = remaining
 
         val parts = mutableListOf<String>()
-        if (crore > 0) parts += "${threeDigits(crore.toInt())} Crore"
+        // The crore part is spelt in full (it can pass 999: "Two Thousand Crore"), not as three digits.
+        if (crore > 0) parts += "${wholeNumberInWords(crore)} Crore"
         if (lakh > 0) parts += "${threeDigits(lakh.toInt())} Lakh"
         if (thousand > 0) parts += "${threeDigits(thousand.toInt())} Thousand"
         if (hundreds > 0) parts += threeDigits(hundreds.toInt())

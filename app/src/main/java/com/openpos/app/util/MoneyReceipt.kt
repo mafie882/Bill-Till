@@ -16,6 +16,8 @@ import com.openpos.app.data.entity.AdvanceOrder
 import com.openpos.app.data.entity.DuePayment
 import com.openpos.app.data.entity.MoneyIn
 import com.openpos.app.data.entity.Sale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /**
@@ -150,9 +152,16 @@ object MoneyReceiptRender {
     fun text(context: Context, r: MoneyReceipt): String =
         renderer(context, r).plainText(TemplateStore.load(context, r.kind))
 
-    /** ESC/POS bytes for a 58 mm / 80 mm Bluetooth thermal printer: the design, sent as a picture. */
-    fun thermal(context: Context, r: MoneyReceipt): ByteArray =
-        BillOutput.thermalBytes(renderer(context, r), TemplateStore.load(context, r.kind))
+    /**
+     * ESC/POS bytes for a 58 mm / 80 mm Bluetooth thermal printer: the design, sent as a picture.
+     * The receipt's data is built on the calling (main) thread, like [BillOutput.thermal]; the
+     * drawing and the raster run off it.
+     */
+    suspend fun thermal(context: Context, r: MoneyReceipt): ByteArray {
+        val renderer = renderer(context, r)
+        val template = TemplateStore.load(context, r.kind)
+        return withContext(Dispatchers.Default) { BillOutput.thermalBytes(renderer, template) }
+    }
 
     /** Prints the design on a full page (any printer, or "Save as PDF"). */
     fun printA4(context: Context, r: MoneyReceipt) =

@@ -58,9 +58,12 @@ fun MoneyReceiptDialog(
             onPrinterChosen = { address ->
                 showPrinterPicker = false
                 scope.launch {
-                    val bytes = MoneyReceiptRender.thermal(context, receipt)
-                    val result = BtPrinter.print(context, address, bytes)
-                    val msg = if (result.isSuccess) str(R.string.sent_to_printer) else str(R.string.printer_unreachable)
+                    val bytes = runCatching { MoneyReceiptRender.thermal(context, receipt) }.getOrNull()
+                    val msg = when {
+                        bytes == null -> str(R.string.couldnt_draw_bill)
+                        BtPrinter.print(context, address, bytes).isSuccess -> str(R.string.sent_to_printer)
+                        else -> str(R.string.printer_unreachable)
+                    }
                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 }
             }

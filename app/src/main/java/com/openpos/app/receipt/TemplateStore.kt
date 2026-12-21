@@ -15,7 +15,8 @@ object TemplateStore {
     /** The saved design of [kind] on the printer's paper, or its default. */
     fun load(context: Context, kind: DocKind = DocKind.SALE_BILL): ReceiptTemplate {
         val mm = SettingsPrefs.paperWidthMm(context)
-        return stored(context, kind)?.let(ReceiptTemplate::fromJson)?.resizedTo(mm)
+        // Sanitized like a design from My designs or a file: a restored backup can hold anything.
+        return stored(context, kind)?.let(ReceiptTemplate::fromJson)?.sanitized()?.resizedTo(mm)
             ?: default(context, mm, kind)
     }
 

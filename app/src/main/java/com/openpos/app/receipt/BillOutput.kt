@@ -132,6 +132,8 @@ object BillOutput {
             callback: LayoutResultCallback,
             extras: Bundle?
         ) {
+            // Layout runs again when the owner changes paper or options: close the last page set first.
+            document?.close()
             document = PrintedPdfDocument(context, newAttributes)
             if (cancellationSignal?.isCanceled == true) {
                 callback.onLayoutCancelled()
