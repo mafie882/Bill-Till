@@ -171,7 +171,7 @@ class BillData(
             val lines = items.map {
                 Item(
                     name = clean(it.productName),
-                    detail = "${it.quantity.qtyText()}${it.unit} x ${Money.format(it.unitPrice)}",
+                    detail = "${it.quantity.qtyText()}${clean(it.unit)} x ${Money.format(it.unitPrice)}",
                     total = Money.format(it.quantity * it.unitPrice - it.lineDiscount),
                     note = shown(showNotes, it.note).ifBlank { null },
                     qty = "${it.quantity.qtyText()}${clean(it.unit)}",
