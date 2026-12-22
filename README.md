@@ -90,7 +90,8 @@ reach a receipt printer you paired yourself).
   outline shape and inverted (white on black), and add custom text, the logo,
   customer info, payment / due, a QR code or a divider. Text can use fields
   such as `{{invoice_no}}` or `{{grand_total}}`, and `||` pushes the rest of a
-  line to the right. A block can be duplicated, or moved a little at a time
+  line to the right (choosing *Center* or *Right* for such a line brings its two
+  parts together and aligns them as one). A block can be duplicated, or moved a little at a time
   with *Position* (which also puts it against either margin or across the
   whole paper), and changes can be undone and redone. Start from one of seven
   *Ready-made layouts* (classic, compact, due and credit, with QR code, modern,
