@@ -75,6 +75,7 @@ object CatalogSync {
                                 lowStockThreshold = it.lowStockThreshold,
                                 isActive = it.isActive,
                                 unit = it.unit,
+                                specJson = it.specJson,
                                 stockQty = if (sharing && it.trackStock) it.stockQty else null
                             )
                         }
@@ -297,7 +298,8 @@ object CatalogSync {
                                 trackStock = item.trackStock ?: local.trackStock,
                                 lowStockThreshold = item.lowStockThreshold ?: local.lowStockThreshold,
                                 isActive = item.isActive ?: local.isActive,
-                                unit = item.unit?.trim()?.ifEmpty { null } ?: local.unit
+                                unit = item.unit?.trim()?.ifEmpty { null } ?: local.unit,
+                                specJson = item.specJson ?: local.specJson
                             )
                             var stockDelta = 0.0
                             val mainCount = item.stockQty
@@ -360,7 +362,8 @@ object CatalogSync {
                                         lowStockThreshold = item.lowStockThreshold ?: 5.0,
                                         isActive = true,
                                         unit = item.unit?.trim()?.ifEmpty { null } ?: "pcs",
-                                        uid = uid ?: newProductUid()
+                                        uid = uid ?: newProductUid(),
+                                        specJson = item.specJson
                                     )
                                 )
                                 if (opening != 0.0) {

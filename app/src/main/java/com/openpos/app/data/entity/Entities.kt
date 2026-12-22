@@ -62,7 +62,12 @@ data class Product(
      * means the same as false. Stays nullable on purpose, see CLAUDE.md.
      * Only [com.openpos.app.data.repository.PosRepository.setFavorite] changes it.
      */
-    val isFavorite: Boolean? = null
+    val isFavorite: Boolean? = null,
+    /**
+     * Weight and size details for the Quote calculator, as JSON (see
+     * com.openpos.app.data.ProductSpec). Null when none are filled in.
+     */
+    val specJson: String? = null
 )
 
 @Entity(

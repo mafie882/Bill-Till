@@ -37,7 +37,9 @@ import android.content.ContextWrapper
 import android.widget.Toast
 import com.openpos.app.data.entity.Product
 import com.openpos.app.data.repository.MAX_PRODUCT_COPIES
+import com.openpos.app.data.SpecForm
 import com.openpos.app.ui.common.ConfirmDeleteDialog
+import com.openpos.app.ui.quote.SpecEditor
 import com.openpos.app.ui.common.LocalProductImage
 import com.openpos.app.util.ImageStore
 import com.openpos.app.util.rememberBarcodeScanner
@@ -45,7 +47,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /** Common units of measurement; a product can also use a custom one typed in below. */
-val commonUnits = listOf("pcs", "kg", "g", "l", "ml", "box", "dozen", "pack", "m", "ft")
+val commonUnits = listOf("pcs", "kg", "g", "l", "ml", "box", "dozen", "pack", "m", "ft", "sqft", "sheet")
 
 /** The Activity behind a Compose [Context], which may be wrapped (null if there is none). */
 private tailrec fun Context.findActivity(): Activity? = when (this) {
@@ -124,6 +126,8 @@ fun ProductEditScreen(
     var categoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     var unit by rememberSaveable { mutableStateOf("pcs") }
     var existing by remember { mutableStateOf<Product?>(null) }
+    // The weight and size fields as typed (SpecForm), kept like the others.
+    var specText by rememberSaveable { mutableStateOf("") }
     var showDuplicateDialog by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     // Why the last press of Save didn't save.
@@ -193,6 +197,7 @@ fun ProductEditScreen(
                     imageUri = p.imageUri
                     savedImage = p.imageUri
                     unit = p.unit
+                    specText = SpecForm.of(p.specJson).encode()
                     filledStock = p.stockQty
                     formFilled = true
                 }
@@ -328,6 +333,9 @@ fun ProductEditScreen(
             )
             Spacer(Modifier.height(10.dp))
 
+            SpecEditor(SpecForm.decode(specText)) { specText = it.encode() }
+            Spacer(Modifier.height(10.dp))
+
             OutlinedTextField(
                 taxPercent, { taxPercent = it }, label = { Text(str(R.string.tax_percent)) },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -389,6 +397,8 @@ fun ProductEditScreen(
                         stockQty = if (trackStock && stockEditable) stockQty else "",
                         lowStockThreshold = if (trackStock) lowStockThreshold else ""
                     )
+                    val specForm = SpecForm.decode(specText)
+                    if (problem == null && !specForm.valid) problem = str(R.string.weight_fields_wrong)
                     if (problem != null) return@Button
                     // Null leaves the saved count alone, so saving a price can't
                     // undo a sale or a count made since this screen opened.
@@ -408,7 +418,8 @@ fun ProductEditScreen(
                         lowStockThreshold = lowStockThreshold.toAmountOrNull() ?: 5.0,
                         isActive = true,
                         imageUri = imageUri,
-                        unit = unit.trim().ifBlank { "pcs" }
+                        unit = unit.trim().ifBlank { "pcs" },
+                        specJson = specForm.toJson()
                     )
                     val replaced = savedImage
                     savedImage = product.imageUri

@@ -38,7 +38,12 @@ data class CartLineUi(
     /** Set when this line was sourced from another shop nearby instead of this shop's own stock. */
     var sourcedFromShop: String? = null,
     /** What we owe that shop for this line, if a price is agreed. */
-    var sourcedCost: Double? = null
+    var sourcedCost: Double? = null,
+    /**
+     * Added by the Quote calculator: its quantity and note describe one size,
+     * so tapping the product again must not add to it.
+     */
+    val measured: Boolean = false
 ) {
     val subtotal get() = quantity * unitPrice
     val tax get() = (subtotal - lineDiscount) * (taxPercent / 100.0)
@@ -241,7 +246,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
 
     fun addProduct(product: Product) {
         val existing = lines.value.toMutableList()
-        val idx = existing.indexOfFirst { it.product?.id == product.id }
+        val idx = existing.indexOfFirst { it.product?.id == product.id && !it.measured }
         if (idx >= 0) {
             val line = existing[idx]
             existing[idx] = line.copy(quantity = line.quantity + 1)
@@ -259,6 +264,21 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
             )
         }
         lines.value = existing
+    }
+
+    /** A line worked out by the Quote calculator; always a line of its own. */
+    fun addMeasured(product: Product, quantity: Double, note: String) {
+        lines.value = lines.value + CartLineUi(
+            product = product,
+            name = product.name,
+            quantity = quantity,
+            unitPrice = product.sellPrice,
+            unitCost = product.costPrice,
+            taxPercent = product.taxPercent,
+            unit = product.unit,
+            note = note,
+            measured = true
+        )
     }
 
     fun setQuantity(index: Int, quantity: Double) {
@@ -339,7 +359,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 unit = it.unit,
                 note = it.note,
                 sourcedFromShop = it.sourcedFromShop,
-                sourcedCost = it.sourcedCost
+                sourcedCost = it.sourcedCost,
+                measured = it.measured
             )
         }
         viewModelScope.launch {
@@ -378,7 +399,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     unit = dto.unit,
                     note = dto.note,
                     sourcedFromShop = dto.sourcedFromShop,
-                    sourcedCost = dto.sourcedCost
+                    sourcedCost = dto.sourcedCost,
+                    measured = dto.measured
                 )
             }
             lines.value = restored
@@ -408,7 +430,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 unit = it.unit,
                 note = it.note,
                 sourcedFromShop = it.sourcedFromShop,
-                sourcedCost = it.sourcedCost
+                sourcedCost = it.sourcedCost,
+                measured = it.measured
             )
         }
         val order = HeldOrder(
@@ -449,7 +472,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     unit = dto.unit,
                     note = dto.note,
                     sourcedFromShop = dto.sourcedFromShop,
-                    sourcedCost = dto.sourcedCost
+                    sourcedCost = dto.sourcedCost,
+                    measured = dto.measured
                 )
             }
             lines.value = restored

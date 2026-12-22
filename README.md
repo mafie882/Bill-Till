@@ -57,6 +57,24 @@ reach a receipt printer you paired yourself).
   share it as text, load it into the cart to turn it into a real sale, or
   delete it. Quotations never touch stock, payments or reports
 
+### Quote calculator
+
+- *Quote calculator* on the Sell screen answers a customer's weight, size and
+  price questions for one product: give a number of pieces, a length, a weight,
+  an area or a sum of money, and it shows the rest. It also lists what a foot,
+  metre or sheet weighs, how much length makes 1 kg, the price per kg, foot,
+  metre, square foot or piece, and the other sheet sizes on offer
+- Each product's *Weight and size* (on its edit screen) holds its shape (sheet,
+  flat bar, round or box pipe, angle, rod, square bar), material, thickness
+  (mm, or picked from SWG / BWG gauge numbers), size in ft, in, mm or m, and
+  optionally your own weight figure, which replaces the calculated one.
+  Calculated weights are theoretical: real goods differ a little
+- The sell price is per the product's unit (kg, ton, ft, m, sqft, sqm, pcs or
+  sheet). Another size of goods priced per piece, foot or metre is charged in
+  proportion
+- The answer can be shared as text, or added to a quotation or the cart with
+  the size written on the line
+
 ### Bills & receipts
 
 - The receipt in the app (right after checkout and from Sales history) is your

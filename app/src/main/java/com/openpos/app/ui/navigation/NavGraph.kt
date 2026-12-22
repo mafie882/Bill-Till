@@ -26,6 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.openpos.app.data.Permission
 import com.openpos.app.data.isActiveAdmin
+import com.openpos.app.ui.quote.QuoteCalculatorScreen
 import com.openpos.app.ui.cart.CartScreen
 import com.openpos.app.ui.cart.CartViewModel
 import com.openpos.app.ui.cart.CheckoutScreen
@@ -142,7 +143,8 @@ fun OpenPosNavGraph() {
                     onEditProduct = { id -> navController.navigate(Screen.ProductEdit.create(id)) },
                     onOpenCategories = { navController.navigate(Screen.Categories.route) },
                     onOpenSalesHistory = { navController.navigate(Screen.SalesHistory.route) },
-                    onOpenQuotations = { navController.navigate(Screen.Quotations.route) }
+                    onOpenQuotations = { navController.navigate(Screen.Quotations.route) },
+                    onOpenCalculator = { navController.navigate(Screen.Calculator.route) }
                 )
             }
             composable(Screen.ProductEdit.route) { backStackEntry ->
@@ -267,6 +269,13 @@ fun OpenPosNavGraph() {
                         canAdjustStock = cartViewModel.can(Permission.ADJUST_STOCK)
                     )
                 }
+            }
+            composable(Screen.Calculator.route) {
+                QuoteCalculatorScreen(
+                    cartViewModel = cartViewModel,
+                    onBack = { navController.popBackStack() },
+                    onOpenCart = { navController.navigate(Screen.Cart.route) }
+                )
             }
             composable(Screen.Quotations.route) {
                 QuotationsListScreen(

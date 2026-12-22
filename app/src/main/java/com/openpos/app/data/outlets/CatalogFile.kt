@@ -55,6 +55,8 @@ data class CatalogProduct(
     val lowStockThreshold: Double? = null,
     val isActive: Boolean? = null,
     val unit: String? = null,
+    /** Weight and size details (Product.specJson); absent in older catalogs. */
+    val specJson: String? = null,
     /** The main shop's count; only when [CatalogFile.sharesStock]. */
     val stockQty: Double? = null
 )
