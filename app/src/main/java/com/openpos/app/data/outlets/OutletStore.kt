@@ -3,7 +3,6 @@ package com.openpos.app.data.outlets
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import android.content.Context
-import com.google.gson.Gson
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -27,7 +26,6 @@ object OutletStore {
     val ENTRY = Regex("^outlet_days/([A-Z0-9]{2,6})/(\\d{4}-\\d{2}-\\d{2})\\.json$")
 
     private val CODE = Regex("^[A-Z0-9]{2,6}$")
-    private val gson = Gson()
 
     class ImportResult(val ok: Boolean, val message: String)
 
@@ -45,13 +43,17 @@ object OutletStore {
      * refused with a message saying why.
      */
     fun importFrom(context: Context, label: String, input: InputStream, ownCode: String): ImportResult {
-        val bytes = try {
-            readLimited(input)
+        // A file under the size limit can still be more than a cheap phone can hold.
+        val bytes: ByteArray
+        val file: OutletDayFile?
+        try {
+            bytes = readLimited(input) ?: return ImportResult(false, str(R.string.import_too_big, label))
+            file = parse(bytes)
         } catch (e: IOException) {
             return ImportResult(false, str(R.string.import_read_error, label, e.message ?: "read error"))
-        } ?: return ImportResult(false, str(R.string.import_too_big, label))
-
-        val file = parse(bytes)
+        } catch (e: OutOfMemoryError) {
+            return ImportResult(false, str(R.string.import_too_big, label))
+        }
         val code = file?.shopCode.orEmpty()
         val day = file?.day.orEmpty()
         when {
@@ -104,7 +106,7 @@ object OutletStore {
     }
 
     private fun parse(bytes: ByteArray): OutletDayFile? = try {
-        gson.fromJson(String(bytes, Charsets.UTF_8), OutletDayFile::class.java)?.cleaned()
+        parseOutletDayFile(String(bytes, Charsets.UTF_8))
     } catch (e: Exception) {
         null
     }

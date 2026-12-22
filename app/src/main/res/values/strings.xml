@@ -1110,4 +1110,11 @@
     <string name="backup_needs_password">This backup is protected. Type the password it was saved with.</string>
     <string name="wrong_backup_password">Wrong password.</string>
     <string name="reason_opening_stock">Opening stock</string>
+    <string name="delete_payable_q">Delete this entry?</string>
+    <string name="delete_payable_explain">%1$s, %2$s. It is removed for good, with what was recorded as paid.</string>
+    <string name="delete_advance_q">Delete this advance order?</string>
+    <string name="delete_advance_explain">%1$s, %2$s, advance %3$s. It is removed for good, also from reports.</string>
+    <string name="delete_category_named">Delete category \"%1$s\"</string>
+    <string name="delete_category_named_q">Delete category \"%1$s\"?</string>
+    <string name="delete_expense_category_explain">Expenses already saved keep this name.</string>
 </resources>

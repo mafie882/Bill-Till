@@ -39,6 +39,8 @@ fun MoneyScreen(
     onEditExpense: (Long) -> Unit
 ) {
     val tabs = MoneyTab.entries.filter { cartViewModel.can(it.permission) }
+    // Deleting a money record can hide cash, so with the PIN lock on it is for admins.
+    val canDelete = !cartViewModel.requireStaffPin || cartViewModel.loggedInStaffRole == "ADMIN"
     if (tabs.isEmpty()) {
         // Neither permission: show the usual "ask an admin" message.
         RequiresPermission(cartViewModel, Permission.MANAGE_CREDIT_DUE) {}
@@ -66,8 +68,8 @@ fun MoneyScreen(
             }
             when (selected) {
                 MoneyTab.DUE -> DueTab(onOpenReceipt, cartViewModel.loggedInStaffId, cartViewModel.loggedInStaffName)
-                MoneyTab.BORROW -> BorrowTab(onOpenReceipt)
-                MoneyTab.ADVANCE -> AdvanceOrdersTab()
+                MoneyTab.BORROW -> BorrowTab(onOpenReceipt, canDelete)
+                MoneyTab.ADVANCE -> AdvanceOrdersTab(canDelete)
                 MoneyTab.EXPENSES -> ExpensesTab(onAdd = onAddExpense, onEdit = onEditExpense)
                 MoneyTab.MONEY_IN -> MoneyInTab(cartViewModel.loggedInStaffName)
             }

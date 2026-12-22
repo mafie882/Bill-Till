@@ -208,7 +208,11 @@ The **Money** tab in the bottom bar has five sections:
 - **Advance** — take a deposit for stock that isn't in yet, print an advance
   receipt (thermal or A4) or share it, and mark the order fulfilled. Type the
   customer's name, or search saved customers by name or phone number
-- **Expenses** — categorized expense tracking with custom categories
+- **Expenses** — categorized expense tracking with custom categories. To delete
+  a category, open an expense, select it and tap *Delete category*; saved
+  expenses keep the name
+- **Deleting mistakes** — borrowed-money entries and advance orders have a
+  *Delete* button that asks first (admins only when the PIN lock is on)
 - **Money in** — money that comes in without any bill or sale: amount, what it
   is for, who it came from and their phone, date, how it was received and a
   note, with a money receipt to print or share

@@ -16,7 +16,6 @@ import com.openpos.app.data.entity.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
-import java.util.Locale
 import com.openpos.app.data.outlets.SharedStock
 import kotlin.math.abs
 import kotlin.random.Random
@@ -356,11 +355,13 @@ class PosRepository(private val db: AppDatabase) {
         saleId
     }
 
-    private suspend fun generateInvoiceNo(): String {
-        val count = db.saleDao().count() + 1
-        val suffix = Random.nextInt(100, 999)
-        return String.format(Locale.US, "%s-%06d-%d", invoicePrefix(), count, suffix)
-    }
+    /** Call inside the transaction that saves the bill. */
+    private suspend fun generateInvoiceNo(): String = DocumentNumbers.nextInvoiceNo(
+        prefix = invoicePrefix(),
+        billCount = db.saleDao().count(),
+        randomSuffix = { Random.nextInt(100, 999) },
+        isTaken = { db.saleDao().getByInvoiceNo(it) != null }
+    )
 
     fun observeSales(): Flow<List<Sale>> = db.saleDao().observeAll()
     suspend fun getSale(id: Long) = db.saleDao().getById(id)

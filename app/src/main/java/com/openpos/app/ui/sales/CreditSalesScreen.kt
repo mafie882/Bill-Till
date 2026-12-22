@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Search
 import com.openpos.app.i18n.StoredText
 import com.openpos.app.util.toAmountOrNull
 import com.openpos.app.R
+import com.openpos.app.ui.common.ConfirmDeleteDialog
 import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -209,13 +210,23 @@ private fun DuePaymentsReceivedList(
 
 /** "Borrow → Money" on the Money screen: money this shop has borrowed or owes. */
 @Composable
-internal fun PayablesTab() {
+internal fun PayablesTab(canDelete: Boolean) {
     val app = openPosApp()
     val repository = app.repository
     val scope = rememberCoroutineScope()
     val payables by repository.observePayables().collectAsState(initial = emptyList())
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var settlingPayable by remember { mutableStateOf<Payable?>(null) }
+    var deletingPayable by remember { mutableStateOf<Payable?>(null) }
+
+    deletingPayable?.let { payable ->
+        ConfirmDeleteDialog(
+            title = str(R.string.delete_payable_q),
+            message = str(R.string.delete_payable_explain, payable.payeeName, Money.format(payable.totalAmount)),
+            onDismiss = { deletingPayable = null },
+            onConfirm = { scope.launch { repository.deletePayable(payable) } }
+        )
+    }
 
     val unsettled = payables.filter { !it.isSettled }
     val totalOwed = unsettled.sumOf { it.totalAmount - it.paidAmount }
@@ -336,6 +347,9 @@ internal fun PayablesTab() {
                                     Text(
                                         if (payable.isSettled) str(R.string.settled) else str(R.string.total_and_paid, Money.format(payable.totalAmount), Money.format(payable.paidAmount))
                                     )
+                                    if (canDelete) {
+                                        TextButton(onClick = { deletingPayable = payable }) { Text(str(R.string.delete)) }
+                                    }
                                 }
                             },
                             trailingContent = {
@@ -365,13 +379,23 @@ internal fun PayablesTab() {
 
 /** "Advance" on the Money screen: deposits for orders taken before stock was in. */
 @Composable
-internal fun AdvanceOrdersTab() {
+internal fun AdvanceOrdersTab(canDelete: Boolean) {
     val app = openPosApp()
     val repository = app.repository
     val scope = rememberCoroutineScope()
     val orders by repository.observeAdvanceOrders().collectAsState(initial = emptyList())
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var receiptToShow by remember { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
+    var deletingOrder by remember { mutableStateOf<AdvanceOrder?>(null) }
+
+    deletingOrder?.let { order ->
+        ConfirmDeleteDialog(
+            title = str(R.string.delete_advance_q),
+            message = str(R.string.delete_advance_explain, order.orderNo, order.customerName, Money.format(order.advanceAmount)),
+            onDismiss = { deletingOrder = null },
+            onConfirm = { scope.launch { repository.deleteAdvanceOrder(order) } }
+        )
+    }
 
     receiptToShow?.let { (receipt, heading) ->
         MoneyReceiptDialog(receipt = receipt, heading = heading, onDismiss = { receiptToShow = null })
@@ -493,6 +517,9 @@ internal fun AdvanceOrdersTab() {
                                 Text(order.itemsDescription)
                                 Text(DateFmt.full(order.createdAt))
                                 Text(str(R.string.advance_line, Money.format(order.advanceAmount), Money.format(balance), StoredText.orderStatus(order.status)))
+                                if (canDelete) {
+                                    TextButton(onClick = { deletingOrder = order }) { Text(str(R.string.delete)) }
+                                }
                             }
                         },
                         trailingContent = {

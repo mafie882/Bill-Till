@@ -33,7 +33,7 @@ import kotlinx.coroutines.launch
 
 /** What this shop has borrowed or owes: money, or items taken from other shops. */
 @Composable
-internal fun BorrowTab(onOpenReceipt: (Long) -> Unit) {
+internal fun BorrowTab(onOpenReceipt: (Long) -> Unit, canDelete: Boolean) {
     var showItems by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -43,7 +43,7 @@ internal fun BorrowTab(onOpenReceipt: (Long) -> Unit) {
             FilterChip(selected = !showItems, onClick = { showItems = false }, label = { Text(str(R.string.money)) })
             FilterChip(selected = showItems, onClick = { showItems = true }, label = { Text(str(R.string.items_from_outside)) })
         }
-        if (showItems) BorrowedItemsList(onOpenReceipt) else PayablesTab()
+        if (showItems) BorrowedItemsList(onOpenReceipt) else PayablesTab(canDelete)
     }
 }
 
