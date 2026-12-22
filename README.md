@@ -186,8 +186,8 @@ reach a receipt printer you paired yourself).
   actually on the shelf, with a reason (stock count, damaged, lost / stolen,
   expired, other) and a note; the difference is logged as a stock movement
 - **Stock history** — the Inventory *History* tab lists the latest 200 stock
-  movements: sales, returns, restocks and count corrections, including a
-  count changed on a product's edit screen
+  movements: opening stock of new products and copies, sales, returns, restocks
+  and count corrections, including a count changed on a product's edit screen
 
 ### Money
 

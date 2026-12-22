@@ -40,6 +40,7 @@ object StoredText {
         "Void" -> str(R.string.reason_void)
         SharedStock.REASON_OUTLET -> str(R.string.reason_outlet)
         SharedStock.REASON_SYNC -> str(R.string.reason_sync)
+        SharedStock.REASON_OPENING -> str(R.string.reason_opening_stock)
         STOCK_REASON_ADJUSTMENT -> str(R.string.reason_adjustment)
         else -> stored
     }

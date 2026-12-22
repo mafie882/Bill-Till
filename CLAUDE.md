@@ -186,7 +186,8 @@ on it.
 - Shared stock (only when the catalog was sent with stock): the main shop's
   count is the real one. An outlet day file carries `movements` (net change per
   product per day, every stock reason except "Sync" and "Outlet", which are the
-  sync's own entries and must never travel). The main shop adds them once:
+  sync's own entries and must never travel, and "Opening stock", which is
+  history only: opening stock has never been part of the shared count). The main shop adds them once:
   `StockSync.applyStored` works from the stored files from `stock_share_from`
   on, and the ledger is its own stock history, entries with reason "Outlet" and
   note "CODE yyyy-MM-dd", so it adds only the part not yet added and is safe to

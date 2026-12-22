@@ -1096,4 +1096,5 @@
     <string name="backup_has_password">পাসওয়ার্ড দিয়ে সুরক্ষিত</string>
     <string name="backup_needs_password">এই ব্যাকআপটি সুরক্ষিত। সেভ করার সময় দেওয়া পাসওয়ার্ডটি লিখুন।</string>
     <string name="wrong_backup_password">ভুল পাসওয়ার্ড।</string>
+    <string name="reason_opening_stock">প্রারম্ভিক স্টক</string>
 </resources>

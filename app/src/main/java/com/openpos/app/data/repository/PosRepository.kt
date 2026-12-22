@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.openpos.app.data.outlets.SharedStock
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -74,7 +75,10 @@ class PosRepository(private val db: AppDatabase) {
      */
     suspend fun saveProduct(product: Product, newStock: Double?): Long = db.withTransaction {
         if (product.id == 0L) {
-            db.productDao().insert(product.copy(stockQty = newStock ?: 0.0, uid = product.uid ?: newProductUid()))
+            val added = product.copy(stockQty = newStock ?: 0.0, uid = product.uid ?: newProductUid())
+            val id = db.productDao().insert(added)
+            logOpeningStock(added.copy(id = id))
+            id
         } else {
             val current = db.productDao().getById(product.id) ?: return@withTransaction product.id
             // The edit screen doesn't know the permanent id or the star: keep the saved ones.
@@ -128,23 +132,38 @@ class PosRepository(private val db: AppDatabase) {
             repeat(copies.coerceIn(1, MAX_PRODUCT_COPIES)) {
                 val name = nextCopyName(baseName, takenNames)
                 takenNames.add(name.lowercase())
-                ids += db.productDao().insert(
-                    source.copy(
-                        id = 0,
-                        name = name,
-                        sku = null,
-                        barcode = null,
-                        stockQty = if (copyStock) source.stockQty else 0.0,
-                        imageUri = copyImage(source.imageUri),
-                        // A copy is a different product: it must not share the id,
-                        // and it starts un-starred.
-                        uid = newProductUid(),
-                        isFavorite = null
-                    )
+                val copy = source.copy(
+                    id = 0,
+                    name = name,
+                    sku = null,
+                    barcode = null,
+                    stockQty = if (copyStock) source.stockQty else 0.0,
+                    imageUri = copyImage(source.imageUri),
+                    // A copy is a different product: it must not share the id,
+                    // and it starts un-starred.
+                    uid = newProductUid(),
+                    isFavorite = null
                 )
+                val id = db.productDao().insert(copy)
+                logOpeningStock(copy.copy(id = id))
+                ids += id
             }
         }
         ids
+    }
+
+    /** Records a new product's starting count in the stock history. Call inside its transaction. */
+    private suspend fun logOpeningStock(product: Product) {
+        if (!product.trackStock || product.stockQty == 0.0) return
+        db.stockMovementDao().insert(
+            StockMovement(
+                productId = product.id,
+                productName = product.name,
+                changeQty = product.stockQty,
+                reason = SharedStock.REASON_OPENING,
+                createdAt = System.currentTimeMillis()
+            )
+        )
     }
 
     private fun nextCopyName(baseName: String, takenLowercase: Set<String>): String {

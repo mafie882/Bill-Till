@@ -31,7 +31,7 @@ import com.openpos.app.data.entity.*
         BorrowedItem::class
     ],
     version = 14,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun categoryDao(): CategoryDao

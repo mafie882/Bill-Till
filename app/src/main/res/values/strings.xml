@@ -1109,4 +1109,5 @@
     <string name="backup_has_password">Protected with a password</string>
     <string name="backup_needs_password">This backup is protected. Type the password it was saved with.</string>
     <string name="wrong_backup_password">Wrong password.</string>
+    <string name="reason_opening_stock">Opening stock</string>
 </resources>
