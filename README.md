@@ -258,6 +258,9 @@ The **Money** tab in the bottom bar has five sections:
   while it's on the last active admin can't be deleted, switched off or made
   a cashier. If the lock is ever found on with no active admin (after a
   restore, or set up by an older version), it switches itself off
+- **Wrong PINs** — after 5 wrong PINs the app makes you wait 30 seconds before
+  the next try, then longer each time, up to 5 minutes. It never locks for good,
+  and *Forgot admin PIN?* still works during the wait
 - **Recovery code** — when the lock is turned on, the app shows a 12-character
   recovery code once, to write down. If every admin PIN is forgotten,
   *Forgot admin PIN?* on the lock screen takes that code and lets you set a
@@ -361,7 +364,10 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
   bill layout, printer, theme, PIN lock). "Everything" is ticked by default;
   you can untick parts for a smaller file. Importing first shows what the file
   holds and when it was saved, then replaces only the parts that are in the
-  file, all at once (if anything fails, nothing is changed). Older .json
+  file, all at once (if anything fails, nothing is changed). *Protect with a
+  password* (off unless you tick it, 6 characters or more) encrypts everything in
+  the zip with AES-256; restoring asks for it, and a forgotten password can't be
+  recovered. Older .json
   backups still import, with paid bills staying paid; an older file only
   replaces the parts it holds records of, so one saved with parts left out
   doesn't empty them on this phone. This is the only "sync" the app has — it's a file you

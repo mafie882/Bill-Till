@@ -10,9 +10,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.openpos.app.data.PinGuard
 import com.openpos.app.data.entity.StaffUser
+import com.openpos.app.data.isActiveAdmin
 import com.openpos.app.ui.common.appViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -29,6 +33,11 @@ fun PinLockScreen(onUnlocked: (StaffUser) -> Unit) {
     var selectedRole by remember { mutableStateOf("STAFF") }
     val allStaff by vm.staff.collectAsState()
     var showForgot by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var waitMs by remember { mutableLongStateOf(PinGuard.remainingMs(context)) }
+    LaunchedEffect(waitMs > 0) {
+        while (waitMs > 0) { delay(500); waitMs = PinGuard.remainingMs(context) }
+    }
 
     if (showForgot) {
         ForgotAdminPinDialog(
@@ -37,6 +46,7 @@ fun PinLockScreen(onUnlocked: (StaffUser) -> Unit) {
             onReset = { admin ->
                 vm.saveStaff(admin) {
                     showForgot = false
+                    PinGuard.clear(context)
                     onUnlocked(admin)
                 }
             }
@@ -45,23 +55,25 @@ fun PinLockScreen(onUnlocked: (StaffUser) -> Unit) {
 
     fun submit() {
         scope.launch {
+            if (PinGuard.remainingMs(context) > 0) return@launch
             val staff = vm.byPin(pin)
             when {
                 staff == null -> {
                     error = str(R.string.incorrect_pin)
                     pin = ""
+                    waitMs = PinGuard.recordFailure(context)
                 }
                 selectedRole == "ADMIN" && staff.role != "ADMIN" -> {
                     error = str(R.string.pin_belongs_to_staff)
                     pin = ""
                 }
-                selectedRole == "STAFF" && staff.role == "ADMIN" -> {
-                    // An admin PIN is allowed to continue through the Staff tab too —
-                    // admins already have full access everywhere, so there's no need
-                    // to make them switch tabs first.
+                // An admin PIN is allowed to continue through the Staff tab too —
+                // admins already have full access everywhere, so there's no need
+                // to make them switch tabs first.
+                else -> {
+                    if (staff.isActiveAdmin()) PinGuard.clear(context)
                     onUnlocked(staff)
                 }
-                else -> onUnlocked(staff)
             }
         }
     }
@@ -90,7 +102,8 @@ fun PinLockScreen(onUnlocked: (StaffUser) -> Unit) {
                 pin.map { "•" }.joinToString(" ").ifBlank { "— — — —" },
                 style = MaterialTheme.typography.displaySmall
             )
-            error?.let {
+            val shown = if (waitMs > 0) str(R.string.pin_wait, ((waitMs + 999) / 1000).toString()) else error
+            shown?.let {
                 Spacer(Modifier.height(8.dp))
                 Text(it, color = MaterialTheme.colorScheme.error)
             }
@@ -123,7 +136,7 @@ fun PinLockScreen(onUnlocked: (StaffUser) -> Unit) {
                 item {
                     Button(
                         onClick = { submit() },
-                        enabled = pin.length >= 4,
+                        enabled = pin.length >= 4 && waitMs <= 0,
                         modifier = Modifier.size(72.dp)
                     ) { Text(str(R.string.ok)) }
                 }

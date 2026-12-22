@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.openpos.app.data.BackupHistory
 import com.openpos.app.data.BackupManager
 import com.openpos.app.data.BackupManager.BackupPart
+import com.openpos.app.data.PinGuard
 import com.openpos.app.data.RecoveryCode
 import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.data.ShopIdentity
@@ -59,6 +61,7 @@ import com.openpos.app.ui.theme.ThemeState
 import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -129,6 +132,10 @@ fun SettingsScreen(
 
     if (showAdminPinDialog) {
         var pin by remember { mutableStateOf("") }
+        var waitMs by remember { mutableLongStateOf(PinGuard.remainingMs(context)) }
+        LaunchedEffect(waitMs > 0) {
+            while (waitMs > 0) { delay(500); waitMs = PinGuard.remainingMs(context) }
+        }
         AlertDialog(
             onDismissRequest = { showAdminPinDialog = false },
             title = { Text(str(R.string.admin_pin_required)) },
@@ -143,21 +150,26 @@ fun SettingsScreen(
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    adminPinError?.let {
+                    val shown = if (waitMs > 0) str(R.string.pin_wait, ((waitMs + 999) / 1000).toString()) else adminPinError
+                    shown?.let {
                         Spacer(Modifier.height(6.dp))
                         Text(it, color = MaterialTheme.colorScheme.error)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(enabled = waitMs <= 0, onClick = {
                     scope.launch {
+                        if (PinGuard.remainingMs(context) > 0) return@launch
                         val staff = staffVm.byPin(pin)
                         if (staff != null && staff.isActiveAdmin()) {
+                            PinGuard.clear(context)
                             adminUnlockedThisVisit = true
                             showAdminPinDialog = false
                         } else {
                             adminPinError = str(R.string.wrong_admin_pin)
+                            waitMs = PinGuard.recordFailure(context)
+                            pin = ""
                         }
                     }
                 }) { Text(str(R.string.unlock)) }
@@ -268,6 +280,16 @@ fun SettingsScreen(
     var pendingExportParts by rememberSaveable(stateSaver = PendingPartsSaver) { mutableStateOf<Set<BackupPart>?>(null) }
     var showBackupPartsDialog by rememberSaveable { mutableStateOf(false) }
     var selectedBackupParts by rememberSaveable(stateSaver = BackupPartsSaver) { mutableStateOf(allBackupParts) }
+    var protectBackup by rememberSaveable { mutableStateOf(false) }
+    var backupPassword by rememberSaveable { mutableStateOf("") }
+    var backupPasswordAgain by rememberSaveable { mutableStateOf("") }
+    // Saved with the parts: a screen restarted by the file picker must not
+    // quietly write the backup without its password. Empty means none.
+    var pendingExportPassword by rememberSaveable { mutableStateOf("") }
+    /** A password-protected file picked for restore, waiting for its password. */
+    var lockedRestore by remember { mutableStateOf<Uri?>(null) }
+    var restorePassword by remember { mutableStateOf("") }
+    var restorePasswordWrong by remember { mutableStateOf(false) }
     /** Non-null while a backup is being saved, read or restored: what to show next to the spinner. */
     var backupBusy by remember { mutableStateOf<String?>(null) }
     // A save or restore keeps running when the phone is turned; the manager knows.
@@ -287,13 +309,15 @@ fun SettingsScreen(
     ) { uri: Uri? ->
         val parts = pendingExportParts
         pendingExportParts = null
+        val password = pendingExportPassword
+        pendingExportPassword = ""
         if (uri != null && parts != null) {
             backupBusy = str(R.string.saving_backup)
             statusMessage = null
             scope.launch {
                 try {
                     // The manager writes the history entry itself (see exportTo).
-                    val lines = app.backupManager.exportTo(context, uri, parts)
+                    val lines = app.backupManager.exportTo(context, uri, parts, password)
                     statusIsError = false
                     statusMessage = str(R.string.backup_saved_holds) + lines.joinToString("\n") { "• $it" }
                     backupHistory = BackupHistory.all(context)
@@ -312,32 +336,41 @@ fun SettingsScreen(
         }
     }
 
+    fun readForRestore(uri: Uri, password: String) {
+        backupBusy = str(R.string.reading_backup)
+        statusMessage = null
+        scope.launch {
+            try {
+                pendingRestore = uri to app.backupManager.preview(context, uri, password)
+                restorePassword = password
+                lockedRestore = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: BackupManager.PasswordException) {
+                restorePassword = ""
+                restorePasswordWrong = e.wrong
+                lockedRestore = uri
+            } catch (e: Exception) {
+                lockedRestore = null
+                statusIsError = true
+                statusMessage = e.message ?: str(R.string.couldnt_read_file)
+                logBackup(
+                    BackupHistory.Entry(
+                        kind = BackupHistory.IMPORT, at = System.currentTimeMillis(),
+                        fileName = BackupHistory.displayName(context, uri), success = false,
+                        error = str(R.string.not_restored_prefix) + (e.message ?: str(R.string.couldnt_read_file_lower))
+                    )
+                )
+            } finally {
+                backupBusy = null
+            }
+        }
+    }
+
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        if (uri != null) {
-            backupBusy = str(R.string.reading_backup)
-            statusMessage = null
-            scope.launch {
-                try {
-                    pendingRestore = uri to app.backupManager.preview(context, uri)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    statusIsError = true
-                    statusMessage = e.message ?: str(R.string.couldnt_read_file)
-                    logBackup(
-                        BackupHistory.Entry(
-                            kind = BackupHistory.IMPORT, at = System.currentTimeMillis(),
-                            fileName = BackupHistory.displayName(context, uri), success = false,
-                            error = str(R.string.not_restored_prefix) + (e.message ?: str(R.string.couldnt_read_file_lower))
-                        )
-                    )
-                } finally {
-                    backupBusy = null
-                }
-            }
-        }
+        if (uri != null) readForRestore(uri, "")
     }
 
     Scaffold(topBar = { TopAppBar(title = { Text(str(R.string.nav_settings)) }) }) { padding ->
@@ -839,12 +872,54 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { protectBackup = !protectBackup }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(checked = protectBackup, onCheckedChange = { protectBackup = it })
+                        Spacer(Modifier.width(4.dp))
+                        Text(str(R.string.protect_with_password))
+                    }
+                    if (protectBackup) {
+                        OutlinedTextField(
+                            value = backupPassword,
+                            onValueChange = { backupPassword = it },
+                            label = { Text(str(R.string.backup_password)) },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedTextField(
+                            value = backupPasswordAgain,
+                            onValueChange = { backupPasswordAgain = it },
+                            label = { Text(str(R.string.backup_password_again)) },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            str(R.string.backup_password_warning),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             },
             confirmButton = {
                 TextButton(
-                    enabled = selectedBackupParts.isNotEmpty(),
+                    enabled = selectedBackupParts.isNotEmpty() &&
+                        (!protectBackup || (backupPassword.length >= 6 && backupPassword == backupPasswordAgain)),
                     onClick = {
+                        pendingExportPassword = if (protectBackup) backupPassword else ""
+                        backupPassword = ""
+                        backupPasswordAgain = ""
                         pendingExportParts = selectedBackupParts
                         showBackupPartsDialog = false
                         val stamp = SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date())
@@ -866,6 +941,42 @@ fun SettingsScreen(
                 backupHistory = emptyList()
             },
             onDismiss = { showBackupHistory = false }
+        )
+    }
+
+    lockedRestore?.let { uri ->
+        var typed by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { lockedRestore = null },
+            title = { Text(str(R.string.backup_password)) },
+            text = {
+                Column {
+                    Text(str(R.string.backup_needs_password))
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = typed,
+                        onValueChange = { typed = it; restorePasswordWrong = false },
+                        label = { Text(str(R.string.backup_password)) },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (restorePasswordWrong) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(str(R.string.wrong_backup_password), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = typed.isNotEmpty() && backupBusy == null,
+                    onClick = { readForRestore(uri, typed) }
+                ) { Text(str(R.string.next)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { lockedRestore = null }) { Text(str(R.string.cancel)) }
+            }
         )
     }
 
@@ -909,7 +1020,7 @@ fun SettingsScreen(
                         val languageBefore = SettingsPrefs.appLanguage(context)
                         try {
                             // The manager writes the history entry itself (see restoreFrom).
-                            val lines = app.backupManager.restoreFrom(context, uri)
+                            val lines = app.backupManager.restoreFrom(context, uri, restorePassword)
                             Lang.refresh()
                             settingsVersion++
                             statusIsError = false
