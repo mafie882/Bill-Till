@@ -301,18 +301,24 @@ fun CartScreen(
                         supportingContent = {
                             Column {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    IconButton(onClick = {
-                                        cartViewModel.setQuantity(index, line.quantity - 1)
-                                    }) { Text("–", style = MaterialTheme.typography.titleLarge) }
+                                    // A calculator line's note states its quantity, so it
+                                    // is removed and worked out again, not edited here.
+                                    if (!line.measured) {
+                                        IconButton(onClick = {
+                                            cartViewModel.setQuantity(index, line.quantity - 1)
+                                        }) { Text("–", style = MaterialTheme.typography.titleLarge) }
+                                    }
                                     Text(
                                         "${line.quantity.qtyText()} ${line.unit}",
                                         modifier = Modifier
                                             .padding(horizontal = 4.dp)
-                                            .clickable { editingQtyIndex = index }
+                                            .clickable(enabled = !line.measured) { editingQtyIndex = index }
                                     )
-                                    IconButton(onClick = {
-                                        cartViewModel.setQuantity(index, line.quantity + 1)
-                                    }) { Text("+", style = MaterialTheme.typography.titleLarge) }
+                                    if (!line.measured) {
+                                        IconButton(onClick = {
+                                            cartViewModel.setQuantity(index, line.quantity + 1)
+                                        }) { Text("+", style = MaterialTheme.typography.titleLarge) }
+                                    }
                                     Spacer(Modifier.width(4.dp))
                                     Text("× ${Money.format(line.unitPrice)}")
                                     IconButton(onClick = { editingNoteIndex = index }) {

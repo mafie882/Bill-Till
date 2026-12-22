@@ -73,7 +73,8 @@ reach a receipt printer you paired yourself).
   sheet). Another size of goods priced per piece, foot or metre is charged in
   proportion
 - The answer can be shared as text, or added to a quotation or the cart with
-  the size written on the line
+  the size written on the line. That line's quantity can't be changed in the
+  cart: remove it and work it out again, so the written size stays true
 
 ### Bills & receipts
 
