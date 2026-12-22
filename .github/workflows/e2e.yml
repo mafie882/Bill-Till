@@ -13,8 +13,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download latest-fix-align-two-part -p OpenPOS-debug.apk -O old.apk
           gh release download latest-pickup-confirm -p OpenPOS-debug.apk -O new.apk
+      - run: pip install pillow
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -25,11 +25,11 @@ jobs:
           api-level: 34
           arch: x86_64
           profile: pixel_6
-          script: python3 e2e/run.py
+          script: python3 e2e/designer.py
       - name: Publish the report and screenshots
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete emulator-test-results --cleanup-tag --yes || true
-          gh release create emulator-test-results out/* --target "$GITHUB_SHA" --prerelease --title "Emulator test results" --notes "Run ${GITHUB_RUN_NUMBER}"
+          gh release delete designer-test-results --cleanup-tag --yes || true
+          gh release create designer-test-results out/* --target "$GITHUB_SHA" --prerelease --title "Bill designer test results" --notes "Run ${GITHUB_RUN_NUMBER}"
