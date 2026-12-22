@@ -111,7 +111,14 @@ object CatalogSync {
     class ReadResult(val file: CatalogFile?, val error: String?)
 
     /** Reads and checks a catalog file; [label] names it in the messages. */
-    fun read(context: Context, label: String, input: InputStream): ReadResult {
+    fun read(context: Context, label: String, input: InputStream): ReadResult = try {
+        readCatalog(context, label, input)
+    } catch (e: OutOfMemoryError) {
+        // Under the size limit, but still more than this phone can hold.
+        ReadResult(null, str(R.string.import_too_big, label))
+    }
+
+    private fun readCatalog(context: Context, label: String, input: InputStream): ReadResult {
         val bytes = try {
             val out = java.io.ByteArrayOutputStream()
             val buffer = ByteArray(16 * 1024)

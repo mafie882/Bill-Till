@@ -1,5 +1,6 @@
 package com.openpos.app.data.outlets
 
+import com.openpos.app.data.BackupJson
 import com.openpos.app.data.entity.DuePayment
 import com.openpos.app.data.entity.Expense
 import com.openpos.app.data.entity.Refund
@@ -121,6 +122,13 @@ fun OutletDayFile.cleaned(): OutletDayFile = copy(
     stock = stock?.filterNotNull(),
     movements = movements?.filterNotNull()?.map { it.copy(net = it.net?.takeIf { n -> n.isFinite() }) }
 )
+
+/**
+ * A day file's JSON, cleaned; null if it is empty. Read with [BackupJson] so a
+ * file from an older outlet keeps the defaults of fields it doesn't have.
+ */
+fun parseOutletDayFile(json: String): OutletDayFile? =
+    BackupJson.create().fromJson(json, OutletDayFile::class.java)?.cleaned()
 
 /** Day strings (yyyy-MM-dd) and the milliseconds they cover, in this phone's time zone. */
 object OutletDays {

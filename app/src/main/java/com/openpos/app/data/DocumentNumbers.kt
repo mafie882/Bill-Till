@@ -25,6 +25,27 @@ object DocumentNumbers {
     fun nextDuePaymentReceiptNo(existing: Iterable<String?>): String =
         String.format(Locale.US, "PAY-%06d", highest(existing, PAYMENT) + 1)
 
+    /**
+     * A bill number no bill has yet: "<prefix>-000123-482", counted from the
+     * number of bills with three random digits. A restored older backup makes
+     * the count repeat, so a number already used is never handed out again.
+     */
+    inline fun nextInvoiceNo(
+        prefix: String,
+        billCount: Int,
+        randomSuffix: () -> Int,
+        isTaken: (String) -> Boolean
+    ): String {
+        var count = billCount + 1
+        while (true) {
+            repeat(5) {
+                val number = String.format(Locale.US, "%s-%06d-%d", prefix, count, randomSuffix())
+                if (!isTaken(number)) return number
+            }
+            count++
+        }
+    }
+
     private fun highest(numbers: Iterable<String?>, pattern: Regex): Int {
         var max = 0
         for (number in numbers) {

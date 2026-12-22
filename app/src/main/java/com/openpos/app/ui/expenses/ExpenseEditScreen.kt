@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.openpos.app.data.entity.Expense
+import com.openpos.app.data.entity.ExpenseCategory
 import com.openpos.app.ui.common.ConfirmDeleteDialog
 import com.openpos.app.util.Money
 
@@ -32,6 +33,19 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
     var note by remember(existing) { mutableStateOf(existing?.note ?: "") }
     var newCategoryText by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
+    var deletingCategory by remember { mutableStateOf<ExpenseCategory?>(null) }
+
+    deletingCategory?.let { category ->
+        ConfirmDeleteDialog(
+            title = str(R.string.delete_category_named_q, category.name),
+            message = str(R.string.delete_expense_category_explain),
+            onDismiss = { deletingCategory = null },
+            onConfirm = {
+                vm.deleteCategory(category)
+                if (categoryName == category.name) categoryName = ""
+            }
+        )
+    }
 
     if (confirmDelete && existing != null) {
         ConfirmDeleteDialog(
@@ -72,6 +86,11 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
                         onClick = { categoryName = cat.name },
                         label = { Text(cat.name) }
                     )
+                }
+            }
+            categories.firstOrNull { it.name == categoryName }?.let { selected ->
+                TextButton(onClick = { deletingCategory = selected }) {
+                    Text(str(R.string.delete_category_named, selected.name))
                 }
             }
             Spacer(Modifier.height(8.dp))

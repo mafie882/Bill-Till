@@ -1097,4 +1097,11 @@
     <string name="backup_needs_password">এই ব্যাকআপটি সুরক্ষিত। সেভ করার সময় দেওয়া পাসওয়ার্ডটি লিখুন।</string>
     <string name="wrong_backup_password">ভুল পাসওয়ার্ড।</string>
     <string name="reason_opening_stock">প্রারম্ভিক স্টক</string>
+    <string name="delete_payable_q">এই হিসাবটি মুছবেন?</string>
+    <string name="delete_payable_explain">%1$s, %2$s। পরিশোধের হিসাবসহ এটি স্থায়ীভাবে মুছে যাবে।</string>
+    <string name="delete_advance_q">এই অগ্রিম অর্ডারটি মুছবেন?</string>
+    <string name="delete_advance_explain">%1$s, %2$s, অগ্রিম %3$s। এটি স্থায়ীভাবে মুছে যাবে, রিপোর্ট থেকেও।</string>
+    <string name="delete_category_named">\"%1$s\" ক্যাটাগরি মুছুন</string>
+    <string name="delete_category_named_q">\"%1$s\" ক্যাটাগরি মুছবেন?</string>
+    <string name="delete_expense_category_explain">আগে সেভ করা খরচে এই নাম থেকে যাবে।</string>
 </resources>

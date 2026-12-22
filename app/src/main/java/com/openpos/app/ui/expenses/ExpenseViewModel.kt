@@ -25,6 +25,10 @@ class ExpenseViewModel(private val repository: PosRepository) : ViewModel() {
         viewModelScope.launch { repository.deleteExpense(expense) }
     }
 
+    fun deleteCategory(category: ExpenseCategory) {
+        viewModelScope.launch { repository.deleteExpenseCategory(category) }
+    }
+
     fun addCategory(name: String) {
         viewModelScope.launch { repository.addExpenseCategory(name) }
     }

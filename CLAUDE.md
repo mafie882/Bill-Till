@@ -138,7 +138,8 @@ on it.
 - Never add the `INTERNET` permission or a networking library. The only
   permissions are camera (barcode scanning) and Bluetooth (receipt printer).
   Printing needs only `BLUETOOTH_CONNECT`, which the printer picker asks for;
-  `BtPrinter` must keep working without `BLUETOOTH_SCAN` (never requested), or
+  `BtPrinter` must keep working without `BLUETOOTH_SCAN` (declared in the
+  manifest as `neverForLocation`, but never requested at runtime), or
   every print fails on Android 12+.
 - Don't touch the signing config or `keystore/openpos-debug.keystore`. The fixed
   key is what lets a new APK install over the old one without losing data.
@@ -243,6 +244,12 @@ on it.
   price of the goods.
 - Deleting a product, customer, category or expense asks first
   (`ConfirmDeleteDialog`).
+- Borrowed money and advance orders can be deleted (owner asked, 22 Dec),
+  after a confirmation, by an admin only when the PIN lock is on. Deleting an
+  expense category leaves saved expenses as they are.
+- Invoice numbers are checked to be unused (`DocumentNumbers.nextInvoiceNo`).
+  There is deliberately no unique index: old data or a backup holding a repeat
+  would then fail to upgrade or restore.
 - A cart round-off applies only while the total is the one it was made for.
 - On the product edit screen, a saved product's stock count needs
   `ADJUST_STOCK` and is logged as an `Adjustment` ("Product edit"); a new
