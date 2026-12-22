@@ -241,7 +241,7 @@ private fun Calculator(
                 Toast.makeText(context, str(R.string.finish_exchange_first), Toast.LENGTH_SHORT).show()
                 return
             }
-            if (asQuotation) cartViewModel.isQuotationMode = true
+            cartViewModel.isQuotationMode = asQuotation
             val note = lineNote(sizeText(spec, widthMm, lengthMm), askBy == By.PIECES, result)
             cartViewModel.addMeasured(product, quantity, note)
             Toast.makeText(context, str(R.string.added_product, product.name), Toast.LENGTH_SHORT).show()
