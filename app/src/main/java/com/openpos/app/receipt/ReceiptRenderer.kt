@@ -224,23 +224,33 @@ class ReceiptRenderer(private val data: BillData) {
         val width = e.width - 2 * padX(e)
         var y = 0f
         TextTools.applyCase(text, e.textCase).split('\n').forEach {
-            y += line(canvas, it, paint, e.textAlign, width, y, e.lineSpacing)
+            y += line(canvas, it, paint, e.textAlign, width, y, e.lineSpacing, joinWhenAligned = true)
         }
         return y
     }
 
-    /** One line: plain, or "left||right" pushed to both edges. Returns its height. */
+    /**
+     * One line: plain, or "left||right" pushed to both edges. Returns its height.
+     * With [joinWhenAligned] (text blocks, not the items table), Center or Right
+     * brings the two parts together and aligns them as one.
+     */
     private fun line(
-        canvas: Canvas?, text: String, paint: TextPaint, align: BillAlign, width: Float, y: Float, spacing: Float = 1f
+        canvas: Canvas?, text: String, paint: TextPaint, align: BillAlign, width: Float, y: Float, spacing: Float = 1f,
+        joinWhenAligned: Boolean = false
     ): Float {
         val cut = text.indexOf("||")
-        if (cut < 0) {
+        val join = cut >= 0 && joinWhenAligned && align != BillAlign.LEFT
+        if (cut < 0 || join) {
+            val whole = if (join) {
+                listOf(text.substring(0, cut).trimEnd(), text.substring(cut + 2).trimStart())
+                    .filter { it.isNotEmpty() }.joinToString("  ")
+            } else text
             val alignment = when (align) {
                 BillAlign.LEFT -> Layout.Alignment.ALIGN_NORMAL
                 BillAlign.CENTER -> Layout.Alignment.ALIGN_CENTER
                 BillAlign.RIGHT -> Layout.Alignment.ALIGN_OPPOSITE
             }
-            return place(canvas, text, paint, alignment, width, 0f, y, spacing)
+            return place(canvas, whole, paint, alignment, width, 0f, y, spacing)
         }
         val left = text.substring(0, cut).trimEnd()
         val right = text.substring(cut + 2).trimStart()
