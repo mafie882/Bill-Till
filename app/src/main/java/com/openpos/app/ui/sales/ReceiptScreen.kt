@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.openpos.app.data.ChargeCodec
+import com.openpos.app.data.PickupState
 import com.openpos.app.data.ReturnMath
 import com.openpos.app.data.SettingsPrefs
 import com.openpos.app.data.dueClearedByReturns
@@ -262,6 +263,17 @@ fun ReceiptScreen(
                     VoidedBanner(s)
                     Spacer(Modifier.height(12.dp))
                 }
+                // For the till, above the bill so it is seen before money changes hands.
+                if (s.pickupState != PickupState.NOT_TRACKED) {
+                    PickupCard(
+                        sale = s,
+                        vm = vm,
+                        staffName = cartViewModel?.loggedInStaffName,
+                        canCorrect = cartViewModel?.can(com.openpos.app.data.Permission.VOID_SALES) ?: true,
+                        onChanged = { refreshTrigger++ }
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
                 // The bill itself is drawn from the saved bill design, so it looks like what prints.
                 DesignedBill(s, items, duePayments)
                 Spacer(Modifier.height(16.dp))
@@ -297,6 +309,15 @@ fun ReceiptScreen(
                             Text(str(R.string.receive_due_payment))
                         }
                     }
+                }
+                if (!s.isVoided && s.pickupState == PickupState.NOT_TRACKED &&
+                    items.any { it.quantity - (returnedQty[it.id] ?: 0.0) > ReturnMath.QTY_EPSILON }
+                ) {
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = { vm.markLeftInShop(s.id) { refreshTrigger++ } },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(str(R.string.mark_left_in_shop)) }
                 }
                 val canVoid = cartViewModel?.can(com.openpos.app.data.Permission.VOID_SALES) ?: true
                 if (canVoid && !s.isVoided) {

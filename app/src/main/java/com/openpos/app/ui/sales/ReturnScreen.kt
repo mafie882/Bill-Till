@@ -258,6 +258,10 @@ fun ReturnScreen(
                 style = MaterialTheme.typography.bodySmall
             )
 
+            pickupLine(sale)?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+            }
+
             // ---- 1. What is coming back ----
             Spacer(Modifier.height(16.dp))
             Row(

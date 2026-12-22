@@ -60,7 +60,7 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_13_14`; the version is currently 15). A new
+  `Migration` (see `MIGRATION_13_14`; the version is currently 16). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   Room writes each version's tables to `app/schemas/…/<version>.json`; commit
@@ -315,12 +315,20 @@ on it.
   bill (due payments to reprint, returns, receive-due, void, "sourced from");
   none of that prints. An item's "sourced from" note must never reach the bill,
   the PDF, the text or the print.
-- Quote calculator (`ui/quote/`, sums in `data/QuoteMath.kt`, plain Kotlin,
-  tested; owner asked on 22 Dec): weight, size and price questions for all kinds
-  of goods. A product's details are JSON in `Product.specJson` (schema 15,
-  lengths in mm); the shop's own weight figure wins over the calculated one.
-  The sell price is per `Product.unit`. Its cart lines are `measured`, so
-  tapping the product again doesn't add to them. It never shows cost price.
+- There is ONE quoting system: Quotations (`ui/quotations/`, cart quotation
+  mode). The separate Quote calculator added on 22 Dec was removed on 23 Dec:
+  the owner found it a needless second way to calculate and share. Don't add
+  another. A product's weight and size details remain (`Product.specJson`, JSON,
+  lengths in mm, `data/ProductSpec.kt`, edited in `ui/products/SpecEditor.kt`).
+  Cart lines it made stay `measured`, so tapping the product doesn't add to them.
+  Before building something new, read the screens that already do the job and
+  ask the owner what is missing.
+- Goods left in the shop (`Sale.pickupPending` / `pickedUpAt` / `pickedUpBy` /
+  `pickupNote`, schema 16; states in `data/PickupState.kt`, tested): added after
+  a customer came back months later with an already-settled bill and was given
+  money. The status shows above the bill on screen and on the return screen; it
+  is never printed. Only bills marked as left are tracked. Undoing a mark needs
+  `VOID_SALES`.
 - There is one bill designer, `ui/receipt/`. Its seven ready-made layouts and
   seven sample bills are in `receipt/ReceiptPresets.kt`. Every layout must
   print payments, change, refunded and the due amount: those lines hide

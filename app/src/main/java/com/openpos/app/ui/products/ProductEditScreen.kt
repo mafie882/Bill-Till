@@ -39,7 +39,6 @@ import com.openpos.app.data.entity.Product
 import com.openpos.app.data.repository.MAX_PRODUCT_COPIES
 import com.openpos.app.data.SpecForm
 import com.openpos.app.ui.common.ConfirmDeleteDialog
-import com.openpos.app.ui.quote.SpecEditor
 import com.openpos.app.ui.common.LocalProductImage
 import com.openpos.app.util.ImageStore
 import com.openpos.app.util.rememberBarcodeScanner

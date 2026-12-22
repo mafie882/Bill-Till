@@ -96,6 +96,20 @@ interface SaleDao {
 
     @Update
     suspend fun update(sale: Sale)
+
+    /** Marks the goods as left in the shop, or takes a mistaken mark off (null). */
+    @Query("UPDATE sales SET pickupPending = :pending WHERE id = :id AND isVoided = 0 AND pickedUpAt IS NULL")
+    suspend fun setPickupPending(id: Long, pending: Boolean?)
+
+    /** Changes nothing if they were already received, so a second tap keeps the first record. */
+    @Query(
+        "UPDATE sales SET pickedUpAt = :at, pickedUpBy = :by, pickupNote = :note " +
+            "WHERE id = :id AND pickupPending = 1 AND pickedUpAt IS NULL AND isVoided = 0"
+    )
+    suspend fun confirmPickup(id: Long, at: Long, by: String?, note: String?)
+
+    @Query("UPDATE sales SET pickedUpAt = NULL, pickedUpBy = NULL, pickupNote = NULL WHERE id = :id")
+    suspend fun undoPickup(id: Long)
 }
 
 @Dao

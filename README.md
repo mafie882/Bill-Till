@@ -50,31 +50,21 @@ reach a receipt printer you paired yourself).
   generated automatically
 - **Stock** — a sale deducts stock for products that track it; a return puts
   it back
+- **Goods left in the shop** — if a customer pays and will collect later, switch
+  on *Customer will collect later* at checkout (or open the bill afterwards and
+  tap *Customer left the goods here*). The bill shows *Goods still in the shop*
+  until someone taps *Customer received*, which records the date, the staff
+  member and, if you like, who collected. Sales history has a *Waiting for
+  pickup* filter, and the return screen shows the same status before any money
+  is given back. A wrong mark can be undone by whoever may void sales. It is for
+  the till only: it isn't printed on the bill. A whole bill is received at once,
+  not item by item, and stock is still deducted at the sale
 
 ### Quotations
 
 - Start one from the quote icon on the Sell screen, save it for a customer,
   share it as text, load it into the cart to turn it into a real sale, or
   delete it. Quotations never touch stock, payments or reports
-
-### Quote calculator
-
-- *Quote calculator* on the Sell screen answers a customer's weight, size and
-  price questions for one product: give a number of pieces, a length, a weight,
-  an area or a sum of money, and it shows the rest. It also lists what a foot,
-  metre or sheet weighs, how much length makes 1 kg, the price per kg, foot,
-  metre, square foot or piece, and the other sheet sizes on offer
-- Each product's *Weight and size* (on its edit screen) holds its shape (sheet,
-  flat bar, round or box pipe, angle, rod, square bar), material, thickness
-  (mm, or picked from SWG / BWG gauge numbers), size in ft, in, mm or m, and
-  optionally your own weight figure, which replaces the calculated one.
-  Calculated weights are theoretical: real goods differ a little
-- The sell price is per the product's unit (kg, ton, ft, m, sqft, sqm, pcs or
-  sheet). Another size of goods priced per piece, foot or metre is charged in
-  proportion
-- The answer can be shared as text, or added to a quotation or the cart with
-  the size written on the line. That line's quantity can't be changed in the
-  cart: remove it and work it out again, so the written size stays true
 
 ### Bills & receipts
 
@@ -194,6 +184,9 @@ reach a receipt printer you paired yourself).
   own), and optional stock tracking with a low-stock alert level. A product
   can't take a barcode another product already has. Deleting a product,
   customer, category or expense asks first
+- **Weight and size** — a product can hold optional details of the goods
+  (shape, material, thickness or gauge, size, your own weight figure); the app
+  works out the weight per foot and metre from them
 - **Duplicate product** — on a product's edit screen, make 1 to 50 copies
   (same price, cost, tax, unit, category and photo) instead of retyping them.
   SKU and barcode are left empty on the copies, and stock starts at 0 unless

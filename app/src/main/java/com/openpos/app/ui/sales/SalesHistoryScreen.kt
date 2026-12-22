@@ -1,6 +1,7 @@
 package com.openpos.app.ui.sales
 
 import com.openpos.app.R
+import com.openpos.app.data.PickupState
 import com.openpos.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -33,10 +34,13 @@ fun SalesHistoryScreen(onOpenReceipt: (Long) -> Unit) {
     val query = search.query
     val from = search.from
     val to = search.to
-    val shown = remember(sales, customersById, query, from, to) {
+    var onlyWaiting by rememberSaveable { mutableStateOf(false) }
+    val waiting = remember(sales) { sales.count { it.pickupState == PickupState.WAITING } }
+    val shown = remember(sales, customersById, query, from, to, onlyWaiting) {
         sales.filter { sale ->
             val customer = sale.customerId?.let { customersById[it] }
-            search.dateMatches(sale.createdAt) &&
+            (!onlyWaiting || sale.pickupState == PickupState.WAITING) &&
+                search.dateMatches(sale.createdAt) &&
                 SearchUtil.matches(
                     query = query,
                     textFields = listOf(
@@ -58,6 +62,14 @@ fun SalesHistoryScreen(onOpenReceipt: (Long) -> Unit) {
                     placeholder = str(R.string.sales_search_hint)
                 )
             }
+            if (waiting > 0 || onlyWaiting) {
+                FilterChip(
+                    selected = onlyWaiting,
+                    onClick = { onlyWaiting = !onlyWaiting },
+                    label = { Text(str(R.string.waiting_pickup_count, waiting)) },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
             when {
                 sales.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(str(R.string.no_sales_yet))
@@ -66,7 +78,7 @@ fun SalesHistoryScreen(onOpenReceipt: (Long) -> Unit) {
                     Text(str(R.string.no_bills_match))
                 }
                 else -> {
-                    if (!search.isEmpty) {
+                    if (!search.isEmpty || onlyWaiting) {
                         Text(
                             str(R.string.bills_shown, shown.size, sales.size),
                             style = MaterialTheme.typography.labelMedium,
@@ -92,6 +104,13 @@ fun SalesHistoryScreen(onOpenReceipt: (Long) -> Unit) {
                                             if (!sale.isPaid && !sale.isVoided) str(R.string.due_amount_label, Money.format(sale.dueAmount)) else null
                                         )
                                         if (extras.isNotEmpty()) Text(extras.joinToString(" · "))
+                                        pickupLine(sale)?.let {
+                                            Text(
+                                                it,
+                                                color = if (sale.pickupState == PickupState.WAITING) MaterialTheme.colorScheme.error
+                                                else MaterialTheme.colorScheme.primary
+                                            )
+                                        }
                                         if (sale.isVoided) {
                                             Text(
                                                 listOfNotNull(
