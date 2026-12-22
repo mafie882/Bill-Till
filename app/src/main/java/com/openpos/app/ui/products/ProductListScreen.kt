@@ -131,9 +131,9 @@ fun ProductListScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 if (cartViewModel.isQuotationMode)
-                                    str(R.string.items_in_quotation, cartViewModel.itemCount.toInt())
+                                    str(R.string.items_in_quotation, cartViewModel.itemCount.qtyText())
                                 else
-                                    str(R.string.items_in_cart, cartViewModel.itemCount.toInt()),
+                                    str(R.string.items_in_cart, cartViewModel.itemCount.qtyText()),
                                 fontWeight = FontWeight.Medium
                             )
                         }
