@@ -1088,4 +1088,12 @@
     <string name="charge_cutting">কাটিং চার্জ</string>
     <string name="charge_bending">বেন্ডিং চার্জ</string>
     <string name="block_note_detail">কার্টে অতিরিক্ত তথ্যে যা লেখা হয়েছে</string>
+    <string name="pin_wait">অনেকবার ভুল পিন দেওয়া হয়েছে। %1$s সেকেন্ড পরে আবার চেষ্টা করুন।</string>
+    <string name="protect_with_password">পাসওয়ার্ড দিয়ে সুরক্ষিত করুন</string>
+    <string name="backup_password">ব্যাকআপের পাসওয়ার্ড</string>
+    <string name="backup_password_again">পাসওয়ার্ডটি আবার লিখুন (অন্তত ৬ অক্ষর)</string>
+    <string name="backup_password_warning">এটি লিখে রাখুন। ভুলে গেলে এই ব্যাকআপ আর কখনো খোলা যাবে না।</string>
+    <string name="backup_has_password">পাসওয়ার্ড দিয়ে সুরক্ষিত</string>
+    <string name="backup_needs_password">এই ব্যাকআপটি সুরক্ষিত। সেভ করার সময় দেওয়া পাসওয়ার্ডটি লিখুন।</string>
+    <string name="wrong_backup_password">ভুল পাসওয়ার্ড।</string>
 </resources>

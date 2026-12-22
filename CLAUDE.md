@@ -94,6 +94,13 @@ on it.
   would call a finished backup failed. Files shared out of the app (`cache/backups`)
   are emptied before each write and swept at start-up (`ShareCache`): they hold
   customers and staff PINs.
+- A backup's password is optional (owner's choice, 22 Dec) and never stored.
+  `BackupZip` writes and reads the zip; without a password it must stay a plain
+  zip, so older app versions can restore it.
+- Wrong PINs make the next try wait (`PinThrottle`, stored by `PinGuard`); it
+  must only ever delay, never lock for good. Only an admin getting in clears the
+  count, so a cashier's own PIN can't reset it. A new place that checks a PIN
+  must use it (turning the lock on doesn't: with it off, everything is open).
 - `BackupHistory` (the export/import log) lives in its own prefs file,
   `openpos_backup_history`, on purpose: outside `SettingsPrefs` (a restore
   replaces every setting) and outside backups (it describes this phone).

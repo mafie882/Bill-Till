@@ -18,6 +18,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import net.lingala.zip4j.exception.ZipException
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
@@ -27,9 +28,6 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.text.NumberFormat
 import java.util.Locale
-import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
 
 /**
  * Saves and restores a backup of the whole shop as ONE .zip file the owner
@@ -127,6 +125,9 @@ class BackupManager(private val repository: PosRepository) {
         val lines: List<String>
     )
 
+    /** The backup has a password: none was given, or ([wrong]) the one given doesn't open it. */
+    class PasswordException(val wrong: Boolean) : Exception()
+
     /** A problem worth showing the owner as-is. */
     class BackupException(message: String) : Exception(message)
 
@@ -151,7 +152,9 @@ class BackupManager(private val repository: PosRepository) {
      * Runs to the end even if the screen is left half-way, so it never
      * leaves a half-written file behind; if it fails, the file is deleted.
      */
-    suspend fun exportTo(context: Context, uri: Uri, parts: Set<BackupPart>): List<String> =
+    suspend fun exportTo(
+        context: Context, uri: Uri, parts: Set<BackupPart>, password: String? = null
+    ): List<String> =
         withContext(NonCancellable + Dispatchers.IO) {
             busyLabel.value = R.string.saving_backup
             // Read before saving: a failed export deletes the file.
@@ -166,8 +169,9 @@ class BackupManager(private val repository: PosRepository) {
                     } else null,
                     outletFiles = if (BackupPart.OUTLET_FILES in parts) outletEntries.map { it.first } else null
                 )
-                writeZip(context, uri, withFiles, photos, outletEntries)
-                val lines = describe(withFiles, parts)
+                writeZip(context, uri, withFiles, photos, outletEntries, password)
+                val lines = describe(withFiles, parts) +
+                    listOfNotNull(if (password.isNullOrEmpty()) null else str(R.string.backup_has_password))
                 // Logged here, not by the screen: a screen turned meanwhile is gone
                 // by now, and would have logged a finished backup as failed.
                 BackupHistory.add(
@@ -248,32 +252,25 @@ class BackupManager(private val repository: PosRepository) {
         uri: Uri,
         data: BackupFile,
         photos: List<PhotoSource>,
-        outletEntries: List<Pair<String, File>>
+        outletEntries: List<Pair<String, File>>,
+        password: String?
     ) {
         val out = context.contentResolver.openOutputStream(uri)
             ?: throw BackupException(str(R.string.cant_open_save_location))
         out.use { raw ->
-            ZipOutputStream(BufferedOutputStream(raw)).use { zip ->
+            BackupZip.Writer(BufferedOutputStream(raw), password).use { zip ->
                 // The data goes first, so a restore can show what's in the
                 // file without reading through every photo.
-                zip.putNextEntry(ZipEntry(JSON_ENTRY))
-                val writer = OutputStreamWriter(zip, Charsets.UTF_8)
-                gson.toJson(data, writer)
-                writer.flush()
-                zip.closeEntry()
+                zip.entry(JSON_ENTRY) { stream ->
+                    val writer = OutputStreamWriter(stream, Charsets.UTF_8)
+                    gson.toJson(data, writer)
+                    writer.flush()
+                }
                 for (photo in photos) {
-                    photo.file.inputStream().use { input ->
-                        zip.putNextEntry(ZipEntry(photo.entry))
-                        input.copyTo(zip)
-                        zip.closeEntry()
-                    }
+                    photo.file.inputStream().use { input -> zip.entry(photo.entry) { input.copyTo(it) } }
                 }
                 for ((entry, file) in outletEntries) {
-                    file.inputStream().use { input ->
-                        zip.putNextEntry(ZipEntry(entry))
-                        input.copyTo(zip)
-                        zip.closeEntry()
-                    }
+                    file.inputStream().use { input -> zip.entry(entry) { input.copyTo(it) } }
                 }
             }
         }
@@ -282,8 +279,8 @@ class BackupManager(private val repository: PosRepository) {
     // --------------------------------------------------------------- restore
 
     /** Reads [uri] and says what it holds, without changing anything. */
-    suspend fun preview(context: Context, uri: Uri): Preview = withContext(Dispatchers.IO) {
-        val data = readBackup(context, uri, stageInto = null)
+    suspend fun preview(context: Context, uri: Uri, password: String? = null): Preview = withContext(Dispatchers.IO) {
+        val data = readBackup(context, uri, stageInto = null, password = password)
         val parts = partsIn(data)
         Preview(
             exportedAt = data.exportedAt,
@@ -302,7 +299,7 @@ class BackupManager(private val repository: PosRepository) {
      * read or its data doesn't fit. Runs to the end even if the screen is
      * left half-way.
      */
-    suspend fun restoreFrom(context: Context, uri: Uri): List<String> =
+    suspend fun restoreFrom(context: Context, uri: Uri, password: String? = null): List<String> =
         withContext(NonCancellable + Dispatchers.IO) {
             busyLabel.value = R.string.restoring
             val fileName = BackupHistory.displayName(context, uri)
@@ -310,7 +307,7 @@ class BackupManager(private val repository: PosRepository) {
             val staging = File(context.cacheDir, "restore-${System.currentTimeMillis()}")
             try {
                 staging.mkdirs()
-                val data = readBackup(context, uri, stageInto = staging)
+                val data = readBackup(context, uri, stageInto = staging, password = password)
                 madeAt = data.exportedAt
                 val parts = partsIn(data)
                 val notes = mutableListOf<String>()
@@ -467,13 +464,22 @@ class BackupManager(private val repository: PosRepository) {
         return str(R.string.pin_lock_switched_off)
     }
 
-    private fun readBackup(context: Context, uri: Uri, stageInto: File?): BackupFile {
+    private fun readBackup(context: Context, uri: Uri, stageInto: File?, password: String?): BackupFile {
         val data = try {
             val input = context.contentResolver.openInputStream(uri)
                 ?: throw BackupException(str(R.string.cant_open_file))
             BufferedInputStream(input).use { stream ->
-                if (looksLikeZip(stream)) readZip(stream, stageInto) else parseJson(stream)
+                val head = peek(stream)
+                when {
+                    !BackupZip.isZip(head) -> parseJson(stream)
+                    !BackupZip.isEncrypted(head) -> readZip(stream, stageInto, password = null)
+                    password.isNullOrEmpty() -> throw PasswordException(wrong = false)
+                    else -> readZip(stream, stageInto, password)
+                }
             }
+        } catch (e: ZipException) {
+            if (e.type == ZipException.Type.WRONG_PASSWORD) throw PasswordException(wrong = true)
+            throw BackupException(str(R.string.cant_read_file, e.message ?: e.javaClass.simpleName))
         } catch (e: IOException) {
             throw BackupException(str(R.string.cant_read_file, e.message ?: e.javaClass.simpleName))
         }
@@ -484,25 +490,21 @@ class BackupManager(private val repository: PosRepository) {
         return data
     }
 
-    private fun readZip(stream: InputStream, stageInto: File?): BackupFile? {
+    private fun readZip(stream: InputStream, stageInto: File?, password: String?): BackupFile? {
         var data: BackupFile? = null
         // Not closed here: the caller's use {} closes the underlying stream.
-        val zip = ZipInputStream(stream)
-        while (true) {
-            val entry = zip.nextEntry ?: break
+        BackupZip.read(stream, password) { name, content ->
             when {
-                entry.isDirectory -> Unit
-                entry.name == JSON_ENTRY -> {
-                    data = parseJson(zip)
-                    if (stageInto == null) break // a preview needs only the data
-                }
-                stageInto != null && (PHOTO_ENTRY.matches(entry.name) || OutletStore.ENTRY.matches(entry.name)) -> {
-                    val target = File(stageInto, entry.name)
+                name == JSON_ENTRY -> data = parseJson(content)
+                stageInto != null && (PHOTO_ENTRY.matches(name) || OutletStore.ENTRY.matches(name)) -> {
+                    val target = File(stageInto, name)
                     target.parentFile?.mkdirs()
-                    target.outputStream().use { zip.copyTo(it) }
+                    target.outputStream().use { content.copyTo(it) }
                 }
                 // Anything else in the zip is ignored.
             }
+            // A preview needs only the data.
+            stageInto != null || data == null
         }
         return data
     }
@@ -516,18 +518,18 @@ class BackupManager(private val repository: PosRepository) {
         throw BackupException(NOT_A_BACKUP)
     }
 
-    private fun looksLikeZip(stream: BufferedInputStream): Boolean {
-        stream.mark(4)
-        val head = ByteArray(4)
+    /** The first bytes of [stream], which stays at its start. */
+    private fun peek(stream: BufferedInputStream): ByteArray {
+        stream.mark(BackupZip.HEAD_SIZE)
+        val head = ByteArray(BackupZip.HEAD_SIZE)
         var read = 0
-        while (read < 4) {
-            val n = stream.read(head, read, 4 - read)
+        while (read < head.size) {
+            val n = stream.read(head, read, head.size - read)
             if (n < 0) break
             read += n
         }
         stream.reset()
-        return read == 4 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() &&
-            head[2] == 3.toByte() && head[3] == 4.toByte()
+        return head.copyOf(read)
     }
 
     private fun partsIn(data: BackupFile): Set<BackupPart> =
