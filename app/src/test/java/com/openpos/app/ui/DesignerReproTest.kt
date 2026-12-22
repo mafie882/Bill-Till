@@ -78,4 +78,28 @@ class DesignerReproTest {
             println("SHEET $label stateChanged=${old != vm.selected}")
         }
     }
+
+    @Test fun sweepEveryLine() {
+        val vm = BillDesignerViewModel()
+        compose.setContent { BillDesignerScreen(onBack = {}, vm = vm) }
+        compose.waitForIdle()
+        for (kind in com.openpos.app.receipt.DocKind.entries) {
+            compose.runOnUiThread { vm.switchKind(compose.activity, kind) }
+            compose.waitForIdle()
+            for (id in vm.template!!.elements.map { it.id }) {
+                compose.runOnUiThread { vm.selectedId = id; vm.reveal = id }
+                compose.waitForIdle()
+                val e = vm.selected ?: continue
+                if (!e.isText && e.type != com.openpos.app.receipt.ElementType.ITEMS_TABLE) continue
+                for (label in listOf("Font:", "Align:")) {
+                    val before = shot()
+                    compose.onNode(hasText(label, substring = true) and hasClickAction())
+                        .performScrollTo().performTouchInput { click() }
+                    val n = changed(before, shot())
+                    if (n == 0) println("NOCHANGE $kind $label ${e.content.replace('\n', ' ')}")
+                }
+            }
+            println("SWEPT $kind")
+        }
+    }
 }
