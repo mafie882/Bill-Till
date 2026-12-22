@@ -101,3 +101,11 @@ jobs:
 
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Check the database schema file is committed
+        # The build rewrites app/schemas from the entities. A difference means
+        # the database changed and the committed file didn't.
+        run: |
+          git status --porcelain app/schemas
+          git diff app/schemas
+          test -z "$(git status --porcelain app/schemas)"

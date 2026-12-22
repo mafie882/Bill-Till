@@ -63,6 +63,11 @@ on it.
   `Migration` (see `MIGRATION_13_14`; the version is currently 14). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
+  Room writes each version's tables to `app/schemas/…/<version>.json`; commit
+  the new one with the change (the `test` job fails if it differs). Nothing
+  can be compiled here, so to get the file, temporarily add
+  `app/schemas/*/*.json` to the files in `gh release create` in `build.yml`,
+  and download it from the branch's release.
   Destructive fallback is limited to versions 1–4
   (`fallbackToDestructiveMigrationFrom`). Never widen it: it wipes every
   sale and product. A database newer than the app stops the app instead.
@@ -186,7 +191,8 @@ on it.
 - Shared stock (only when the catalog was sent with stock): the main shop's
   count is the real one. An outlet day file carries `movements` (net change per
   product per day, every stock reason except "Sync" and "Outlet", which are the
-  sync's own entries and must never travel). The main shop adds them once:
+  sync's own entries and must never travel, and "Opening stock", which is
+  history only: opening stock has never been part of the shared count). The main shop adds them once:
   `StockSync.applyStored` works from the stored files from `stock_share_from`
   on, and the ledger is its own stock history, entries with reason "Outlet" and
   note "CODE yyyy-MM-dd", so it adds only the part not yet added and is safe to

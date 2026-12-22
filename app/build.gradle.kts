@@ -79,6 +79,12 @@ android {
     }
 }
 
+// Room writes each database version's tables here; the file is committed, so a
+// schema change shows up in the diff.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.06.00")
     implementation(composeBom)

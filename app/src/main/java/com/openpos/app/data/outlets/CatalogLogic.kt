@@ -178,8 +178,15 @@ object SharedStock {
     /** Written on the main shop for what an outlet's day file added or took off. Never sent back. */
     const val REASON_OUTLET = "Outlet"
 
-    /** Stock history entries that move the shared count. The sync's own entries must not travel again. */
-    fun counts(reason: String): Boolean = reason != REASON_SYNC && reason != REASON_OUTLET
+    /** A new product's starting count. History only: it has never been part of the shared count. */
+    const val REASON_OPENING = "Opening stock"
+
+    /**
+     * Stock history entries that move the shared count. The sync's own entries
+     * must not travel again, and opening stock stays on the phone it was typed on.
+     */
+    fun counts(reason: String): Boolean =
+        reason != REASON_SYNC && reason != REASON_OUTLET && reason != REASON_OPENING
 
     /** The note on an [REASON_OUTLET] entry, which is also how the main shop knows what it has applied. */
     fun outletNote(shopCode: String, day: String): String = "$shopCode $day"
