@@ -21,7 +21,9 @@ data class HeldLineDto(
     val note: String? = null,
     /** The shop this line was taken from, and what is owed for it. Never printed. */
     val sourcedFromShop: String? = null,
-    val sourcedCost: Double? = null
+    val sourcedCost: Double? = null,
+    /** Added by the Quote calculator for one size; see CartLineUi.measured. */
+    val measured: Boolean = false
 )
 
 object HeldOrderCodec {

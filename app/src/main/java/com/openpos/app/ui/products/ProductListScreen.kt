@@ -51,7 +51,8 @@ fun ProductListScreen(
     onEditProduct: (Long) -> Unit,
     onOpenCategories: () -> Unit = {},
     onOpenSalesHistory: () -> Unit = {},
-    onOpenQuotations: () -> Unit = {}
+    onOpenQuotations: () -> Unit = {},
+    onOpenCalculator: () -> Unit = {}
 ) {
     val vm = appViewModel { app -> ProductViewModel(app.repository) }
     val allProducts by vm.products.collectAsState()
@@ -152,6 +153,12 @@ fun ProductListScreen(
                 placeholder = { Text(str(R.string.search_product)) },
                 singleLine = true
             )
+            OutlinedButton(
+                onClick = onOpenCalculator,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
+            ) {
+                Text(str(R.string.quote_calculator))
+            }
             if (categories.isNotEmpty()) {
                 LazyRowCategoryChips(
                     categories = categories.map { it.id to it.name },
