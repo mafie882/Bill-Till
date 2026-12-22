@@ -64,7 +64,7 @@ jobs:
           tag="latest-${GITHUB_REF_NAME//\//-}"
           cp app/build/outputs/apk/debug/app-debug.apk OpenPOS-debug.apk
           gh release delete "$tag" --cleanup-tag --yes || true
-          gh release create "$tag" OpenPOS-debug.apk app/schemas/*/*.json \
+          gh release create "$tag" OpenPOS-debug.apk \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Debug APK from ${GITHUB_REF_NAME} (run ${GITHUB_RUN_NUMBER})" \
@@ -101,3 +101,11 @@ jobs:
 
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Check the database schema file is committed
+        # The build rewrites app/schemas from the entities. A difference means
+        # the database changed and the committed file didn't.
+        run: |
+          git status --porcelain app/schemas
+          git diff app/schemas
+          test -z "$(git status --porcelain app/schemas)"

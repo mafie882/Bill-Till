@@ -63,6 +63,11 @@ on it.
   `Migration` (see `MIGRATION_13_14`; the version is currently 14). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
+  Room writes each version's tables to `app/schemas/…/<version>.json`; commit
+  the new one with the change (the `test` job fails if it differs). Nothing
+  can be compiled here, so to get the file, temporarily add
+  `app/schemas/*/*.json` to the files in `gh release create` in `build.yml`,
+  and download it from the branch's release.
   Destructive fallback is limited to versions 1–4
   (`fallbackToDestructiveMigrationFrom`). Never widen it: it wipes every
   sale and product. A database newer than the app stops the app instead.
