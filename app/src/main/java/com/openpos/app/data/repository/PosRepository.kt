@@ -267,7 +267,9 @@ class PosRepository(private val db: AppDatabase) {
         bankName: String? = null,
         /** The part of [amountPaid] that is returned goods (an exchange). */
         exchangeCredit: Double? = null,
-        exchangeForInvoice: String? = null
+        exchangeForInvoice: String? = null,
+        /** The customer is leaving the goods to collect later. */
+        pickupLater: Boolean = false
     ): Long = db.withTransaction {
         val subTotal = lines.sumOf { it.lineSubtotal }
         val taxAmount = lines.sumOf { it.lineTax }
@@ -300,7 +302,8 @@ class PosRepository(private val db: AppDatabase) {
             dueAmount = dueAmount,
             isPaid = dueAmount <= 0.009,
             exchangeCredit = exchangeCredit,
-            exchangeForInvoice = exchangeForInvoice
+            exchangeForInvoice = exchangeForInvoice,
+            pickupPending = if (pickupLater) true else null
         )
         val saleId = db.saleDao().insert(sale)
 
@@ -607,7 +610,8 @@ class PosRepository(private val db: AppDatabase) {
         staffId: Long?,
         staffName: String?,
         extraCharges: List<ResolvedCharge>,
-        roundOffAdjustment: Double
+        roundOffAdjustment: Double,
+        pickupLater: Boolean = false
     ): Long? = db.withTransaction {
         val quote = quoteReturn(request) ?: return@withTransaction null
         val total = saleTotal(lines, discountAmount, extraCharges, roundOffAdjustment)
@@ -628,7 +632,8 @@ class PosRepository(private val db: AppDatabase) {
             roundOffAdjustment = roundOffAdjustment,
             bankName = if (customerPays) bankName else null,
             exchangeCredit = split.exchangeCredit,
-            exchangeForInvoice = quote.sale.invoiceNo
+            exchangeForInvoice = quote.sale.invoiceNo,
+            pickupLater = pickupLater
         )
         recordReturn(
             quote, split, request.note, paymentMethod, bankName, staffName,
@@ -701,8 +706,12 @@ class PosRepository(private val db: AppDatabase) {
 
         val remainingDue = sale.dueAmount - split.dueCancelled
         val newDue = if (remainingDue <= 0.009) 0.0 else remainingDue
+        // Once everything has come back there is nothing left to collect.
+        val returned = returnedQuantities(quote.items)
+        val nothingLeft = quote.items.all { it.quantity - (returned[it.id] ?: 0.0) <= ReturnMath.QTY_EPSILON }
         db.saleDao().update(
             sale.copy(
+                pickupPending = if (nothingLeft && sale.pickedUpAt == null) null else sale.pickupPending,
                 refundedAmount = sale.refundedAmount + quote.credit,
                 dueAmount = newDue,
                 isPaid = newDue <= 0.009
@@ -756,6 +765,13 @@ class PosRepository(private val db: AppDatabase) {
         )
         VoidResult.VOIDED
     }
+
+    // ---- Goods left in the shop ----
+    suspend fun markLeftInShop(saleId: Long) = db.saleDao().setPickupPending(saleId, true)
+    suspend fun unmarkLeftInShop(saleId: Long) = db.saleDao().setPickupPending(saleId, null)
+    suspend fun confirmPickup(saleId: Long, by: String?, note: String) =
+        db.saleDao().confirmPickup(saleId, System.currentTimeMillis(), by, note.trim().ifBlank { null })
+    suspend fun undoPickup(saleId: Long) = db.saleDao().undoPickup(saleId)
 
     // ---- Staff (local PIN accounts only — never an internet login) ----
     fun observeStaff(): Flow<List<StaffUser>> = db.staffUserDao().observeAll()

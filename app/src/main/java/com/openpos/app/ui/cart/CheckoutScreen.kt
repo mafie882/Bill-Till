@@ -12,6 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +43,7 @@ fun CheckoutScreen(
     var selectedMethod by remember { mutableStateOf(paymentMethods.first()) }
     var bankName by remember { mutableStateOf("") }
     var isDueSale by remember { mutableStateOf(false) }
+    var pickupLater by rememberSaveable { mutableStateOf(false) }
 
     val discount = discountText.toAmountOrNull() ?: 0.0
     LaunchedEffect(discount) { cartViewModel.orderDiscount = discount }
@@ -256,6 +259,15 @@ fun CheckoutScreen(
                 }
             }
 
+            Spacer(Modifier.height(16.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(str(R.string.pickup_later), style = MaterialTheme.typography.titleMedium)
+                    Text(str(R.string.pickup_later_hint), style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = pickupLater, onCheckedChange = { pickupLater = it })
+            }
+
             cartViewModel.errorMessage?.let {
                 Spacer(Modifier.height(8.dp))
                 Text(it, color = MaterialTheme.colorScheme.error)
@@ -279,7 +291,8 @@ fun CheckoutScreen(
                         amountPaid = paid,
                         paymentMethod = selectedMethod,
                         allowDue = takingPayment && isDueSale,
-                        bankName = if (selectedMethod == "Bank transfer") bankName else null
+                        bankName = if (selectedMethod == "Bank transfer") bankName else null,
+                        pickupLater = pickupLater
                     )
                 },
                 enabled = !cartViewModel.isSaving,

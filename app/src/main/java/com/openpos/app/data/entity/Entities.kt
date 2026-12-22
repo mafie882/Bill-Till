@@ -64,7 +64,7 @@ data class Product(
      */
     val isFavorite: Boolean? = null,
     /**
-     * Weight and size details for the Quote calculator, as JSON (see
+     * Weight and size details, as JSON (see
      * com.openpos.app.data.ProductSpec). Null when none are filled in.
      */
     val specJson: String? = null
@@ -121,7 +121,18 @@ data class Sale(
     /** Why it was voided, as typed. Shown in the app, never on the customer's bill. */
     val voidReason: String? = null,
     /** Who voided it; null when the PIN lock was off. */
-    val voidedBy: String? = null
+    val voidedBy: String? = null,
+    /**
+     * True when the customer paid and left the goods in the shop. Null means
+     * they were taken at the sale (and every bill made before version 16).
+     */
+    val pickupPending: Boolean? = null,
+    /** When the customer received goods that had been left; see PickupState. */
+    val pickedUpAt: Long? = null,
+    /** Which staff member handed them over; null when the PIN lock was off. */
+    val pickedUpBy: String? = null,
+    /** Who collected them, or anything else typed at handover. Never printed. */
+    val pickupNote: String? = null
 )
 
 @Entity(

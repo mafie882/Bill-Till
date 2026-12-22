@@ -40,8 +40,8 @@ data class CartLineUi(
     /** What we owe that shop for this line, if a price is agreed. */
     var sourcedCost: Double? = null,
     /**
-     * Added by the Quote calculator: its quantity and note describe one size,
-     * so tapping the product again must not add to it.
+     * Set on lines the former Quote calculator made (kept for quotations and
+     * held orders saved with it): the quantity and note describe one size.
      */
     val measured: Boolean = false
 ) {
@@ -266,21 +266,6 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         lines.value = existing
     }
 
-    /** A line worked out by the Quote calculator; always a line of its own. */
-    fun addMeasured(product: Product, quantity: Double, note: String) {
-        lines.value = lines.value + CartLineUi(
-            product = product,
-            name = product.name,
-            quantity = quantity,
-            unitPrice = product.sellPrice,
-            unitCost = product.costPrice,
-            taxPercent = product.taxPercent,
-            unit = product.unit,
-            note = note,
-            measured = true
-        )
-    }
-
     fun setQuantity(index: Int, quantity: Double) {
         val existing = lines.value.toMutableList()
         if (index in existing.indices) {
@@ -500,7 +485,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         amountPaid: Double,
         paymentMethod: String,
         allowDue: Boolean = false,
-        bankName: String? = null
+        bankName: String? = null,
+        pickupLater: Boolean = false
     ) {
         if (isSaving) return
         if (lines.value.isEmpty()) {
@@ -555,7 +541,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         staffName = loggedInStaffName,
                         extraCharges = resolvedCharges,
                         roundOffAdjustment = roundOffAdjustment,
-                        bankName = bankName?.ifBlank { null }
+                        bankName = bankName?.ifBlank { null },
+                        pickupLater = pickupLater
                     )
                 } else {
                     repository.completeExchange(
@@ -572,7 +559,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         staffId = loggedInStaffId,
                         staffName = loggedInStaffName,
                         extraCharges = resolvedCharges,
-                        roundOffAdjustment = roundOffAdjustment
+                        roundOffAdjustment = roundOffAdjustment,
+                        pickupLater = pickupLater
                     )
                 }
                 if (saleId == null) {

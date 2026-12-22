@@ -22,7 +22,7 @@ data class HeldLineDto(
     /** The shop this line was taken from, and what is owed for it. Never printed. */
     val sourcedFromShop: String? = null,
     val sourcedCost: Double? = null,
-    /** Added by the Quote calculator for one size; see CartLineUi.measured. */
+    /** A line for one size, made by the former Quote calculator; see CartLineUi.measured. */
     val measured: Boolean = false
 )
 

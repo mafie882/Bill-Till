@@ -50,6 +50,22 @@ class SalesViewModel(private val repository: PosRepository) : ViewModel() {
         }
     }
 
+    fun markLeftInShop(saleId: Long, onDone: () -> Unit) {
+        viewModelScope.launch { repository.markLeftInShop(saleId); onDone() }
+    }
+
+    fun unmarkLeftInShop(saleId: Long, onDone: () -> Unit) {
+        viewModelScope.launch { repository.unmarkLeftInShop(saleId); onDone() }
+    }
+
+    fun confirmPickup(saleId: Long, by: String?, note: String, onDone: () -> Unit) {
+        viewModelScope.launch { repository.confirmPickup(saleId, by, note); onDone() }
+    }
+
+    fun undoPickup(saleId: Long, onDone: () -> Unit) {
+        viewModelScope.launch { repository.undoPickup(saleId); onDone() }
+    }
+
     /** Saves a return with no new purchase. [onDone] gets false if it no longer fitted the bill. */
     fun processReturn(
         request: ReturnRequest,

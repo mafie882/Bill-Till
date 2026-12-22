@@ -1,4 +1,4 @@
-package com.openpos.app.ui.quote
+package com.openpos.app.ui.products
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.openpos.app.R
 import com.openpos.app.data.Gauges
 import com.openpos.app.data.LengthUnit
+import com.openpos.app.data.METRES_PER_FOOT
 import com.openpos.app.data.Material
 import com.openpos.app.data.Shape
 import com.openpos.app.data.SpecCodec
@@ -78,6 +79,8 @@ internal fun NumberField(value: String, label: String, onChange: (String) -> Uni
 internal fun SizeField(value: String, label: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
     OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true, modifier = modifier)
 }
+
+private fun threeDecimals(value: Double) = (Math.round(value * 1000) / 1000.0).qtyText()
 
 /** The "Weight and size" part of the product edit screen. */
 @Composable
@@ -156,7 +159,7 @@ fun SpecEditor(form: SpecForm, onChange: (SpecForm) -> Unit) {
         val calculated = SpecCodec.decode(form.toJson())?.let { sizeKgPerMetre(it) }
         if (calculated != null) {
             Text(
-                str(R.string.calculated_weight, (calculated * 0.3048).qtyShort(), calculated.qtyShort()),
+                str(R.string.calculated_weight, threeDecimals(calculated * METRES_PER_FOOT), threeDecimals(calculated)),
                 style = MaterialTheme.typography.bodySmall
             )
         }
