@@ -157,6 +157,10 @@ def checkout_survives_turning():
     type_in('bank_name', 'TestBank')
     tap('^Due / credit$')
     type_in('received_now_optional', '-50')
+    for _ in range(4): swipe(True)
+    shot('04a-after-typing-minus-50')
+    texts = [n.get('text') for n in nodes() if n.get('class') == 'android.widget.EditText']
+    report.append('INFO  fields after typing -50: ' + repr(texts))
     find('^50$')
     assert not matches('^-50$'), 'minus sign was accepted'
     shot('04-before-turning')
@@ -171,6 +175,9 @@ def checkout_survives_turning():
     find(rx('proceed_checkout'), scroll=False)
 
 def held_order_delete_asks():
+    restart()
+    add_to_cart()
+    open_cart()
     tap('^Hold$', scroll=False)
     find(rx('hold_order_title'), scroll=False)
     tap('^Hold$', scroll=False, last=True)
