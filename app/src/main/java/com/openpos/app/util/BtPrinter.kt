@@ -30,6 +30,10 @@ object BtPrinter {
 
     data class PairedPrinter(val name: String, val address: String)
 
+    /** Bluetooth is there but switched off, so no paired printer can be listed or reached. */
+    @SuppressLint("MissingPermission") // caller checks BLUETOOTH_CONNECT first
+    fun isOff(): Boolean = BluetoothAdapter.getDefaultAdapter()?.isEnabled == false
+
     @SuppressLint("MissingPermission") // caller checks BLUETOOTH_CONNECT first
     fun pairedDevices(context: Context): List<PairedPrinter> {
         val adapter = BluetoothAdapter.getDefaultAdapter() ?: return emptyList()

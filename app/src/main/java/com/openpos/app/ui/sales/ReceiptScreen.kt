@@ -39,6 +39,7 @@ import com.openpos.app.ui.common.LocalProductImage
 import com.openpos.app.ui.common.appViewModel
 import com.openpos.app.util.A4Printer
 import com.openpos.app.util.BtPrinter
+import com.openpos.app.util.ThermalPrint
 import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
 import com.openpos.app.util.MoneyReceipt
@@ -161,15 +162,9 @@ fun ReceiptScreen(
                 onDismiss = { showPrinterPicker = false },
                 onPrinterChosen = { address ->
                     showPrinterPicker = false
-                    scope.launch {
-                        val bytes = runCatching { BillOutput.thermal(context, s, items, duePayments) }.getOrNull()
-                        val msg = when {
-                            bytes == null -> str(R.string.couldnt_draw_bill)
-                            BtPrinter.print(context, address, bytes).isSuccess -> str(R.string.sent_to_printer)
-                            else -> str(R.string.printer_unreachable)
-                        }
-                        android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-                    }
+                    val lines = items
+                    val payments = duePayments
+                    ThermalPrint.send(context, address) { BillOutput.thermal(it, s, lines, payments) }
                 }
             )
         }
@@ -605,6 +600,8 @@ internal fun PrinterPickerDialog(
             Column {
                 if (!hasPermission) {
                     Text(str(R.string.bt_permission_needed))
+                } else if (BtPrinter.isOff()) {
+                    Text(str(R.string.bt_is_off))
                 } else if (printers.isEmpty()) {
                     Text(str(R.string.no_paired_printers))
                 } else {

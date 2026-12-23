@@ -11,6 +11,9 @@ import com.openpos.app.i18n.Lang
 import com.openpos.app.ui.theme.ThemeState
 import com.openpos.app.util.Money
 import com.openpos.app.util.ShareCache
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /**
  * Simple hand-rolled DI container — no account/session state of any kind.
@@ -20,6 +23,9 @@ class OpenPosApp : Application() {
         private set
     lateinit var backupManager: BackupManager
         private set
+
+    /** For work that must finish even if the screen that started it is left or turned (printing, taking a catalog). */
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     override fun onCreate() {
         super.onCreate()

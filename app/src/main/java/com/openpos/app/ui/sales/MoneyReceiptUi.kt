@@ -6,7 +6,6 @@ import com.openpos.app.i18n.StoredText
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -28,10 +27,10 @@ import com.openpos.app.data.entity.DuePayment
 import com.openpos.app.data.entity.Sale
 import com.openpos.app.ui.cart.paymentMethods
 import com.openpos.app.ui.common.openPosApp
-import com.openpos.app.util.BtPrinter
 import com.openpos.app.util.Money
 import com.openpos.app.util.MoneyReceipt
 import com.openpos.app.util.MoneyReceiptRender
+import com.openpos.app.util.ThermalPrint
 import com.openpos.app.util.trimZeros
 import kotlinx.coroutines.launch
 
@@ -57,15 +56,7 @@ fun MoneyReceiptDialog(
             onDismiss = { showPrinterPicker = false },
             onPrinterChosen = { address ->
                 showPrinterPicker = false
-                scope.launch {
-                    val bytes = runCatching { MoneyReceiptRender.thermal(context, receipt) }.getOrNull()
-                    val msg = when {
-                        bytes == null -> str(R.string.couldnt_draw_bill)
-                        BtPrinter.print(context, address, bytes).isSuccess -> str(R.string.sent_to_printer)
-                        else -> str(R.string.printer_unreachable)
-                    }
-                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-                }
+                ThermalPrint.send(context, address) { MoneyReceiptRender.thermal(it, receipt) }
             }
         )
     }
