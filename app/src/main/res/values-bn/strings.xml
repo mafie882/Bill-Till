@@ -315,6 +315,8 @@
     <string name="mark_fulfilled">সরবরাহ হয়েছে</string>
     <string name="add_advance_order">অগ্রিম অর্ডার যোগ করুন</string>
     <string name="sent_to_printer">প্রিন্টারে পাঠানো হয়েছে</string>
+    <string name="printing">প্রিন্ট হচ্ছে…</string>
+    <string name="bt_is_off">ব্লুটুথ বন্ধ আছে। চালু করে আবার চেষ্টা করুন।</string>
     <string name="printer_unreachable">প্রিন্টারে সংযোগ হয়নি</string>
     <string name="thermal">থার্মাল</string>
     <string name="share_as_text">লেখা হিসেবে শেয়ার করুন</string>
@@ -911,7 +913,7 @@
     <string name="void_give_back">ক্রেতাকে %1$s ফেরত দিন।</string>
     <string name="void_nothing_to_give">এই বিলের জন্য কোনো টাকা নেওয়া হয়নি, তাই ফেরত দেওয়ার কিছু নেই।</string>
     <string name="void_sourced_note">এই বিলের জন্য অন্য দোকান থেকে আনা পণ্য টাকা &gt; ধার-এ থাকবে, যতক্ষণ না সেখানে মিটিয়ে দেন বা মুছে ফেলেন।</string>
-    <string name="void_outlet_note">এই বিলের দিনটি যদি আগেই প্রধান দোকানে পাঠিয়ে থাকেন, দিনটি আবার পাঠান, যাতে প্রধান দোকানেও বিলটি বাদ যায়।</string>
+    <string name="void_outlet_note">এই বিলের দিনটি যদি আগেই প্রধান দোকানে পাঠিয়ে থাকেন, দিনটি আবার পাঠান, যাতে প্রধান দোকানেও বিলটি বাদ যায়। বিলটি আগের কোনো দিনের হলে আজকের ফাইলটিও পাঠান, যাতে প্রধান দোকানের স্টকে মাল ফেরত যোগ হয়।</string>
     <string name="void_reason">কারণ (লিখতেই হবে)</string>
     <string name="void_confirm">বিক্রি বাতিল করুন</string>
     <string name="void_done">বিক্রি বাতিল হয়েছে</string>

@@ -318,6 +318,8 @@
     <string name="mark_fulfilled">Fulfilled</string>
     <string name="add_advance_order">Add advance order</string>
     <string name="sent_to_printer">Sent to printer</string>
+    <string name="printing">Printing…</string>
+    <string name="bt_is_off">Bluetooth is off. Turn it on, then try again.</string>
     <string name="printer_unreachable">Couldn\'t reach printer</string>
     <string name="thermal">Thermal</string>
     <string name="fixed_a4" translatable="false">A4</string>
@@ -923,7 +925,7 @@
     <string name="void_give_back">Give the customer back %1$s.</string>
     <string name="void_nothing_to_give">No money was taken for this bill, so there\'s nothing to give back.</string>
     <string name="void_sourced_note">Items taken from another shop for this bill stay under Money &gt; Borrow until you settle or delete them there.</string>
-    <string name="void_outlet_note">If you already sent this bill\'s day to the main shop, send that day again so the main shop drops the bill too.</string>
+    <string name="void_outlet_note">If you already sent this bill\'s day to the main shop, send that day again so the main shop drops the bill too. If the bill is from an earlier day, send today\'s file as well, so the main shop\'s stock gets the goods back.</string>
     <string name="void_reason">Reason (required)</string>
     <string name="void_confirm">Void sale</string>
     <string name="void_done">Sale voided</string>

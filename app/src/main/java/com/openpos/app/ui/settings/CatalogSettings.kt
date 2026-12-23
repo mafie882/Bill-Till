@@ -119,7 +119,6 @@ fun CatalogSendSection() {
 fun CatalogReceiveSection() {
     val context = LocalContext.current
     val app = openPosApp()
-    val scope = rememberCoroutineScope()
 
     var busy by remember { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
@@ -136,6 +135,7 @@ fun CatalogReceiveSection() {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             status = null
+            CatalogApply.clear()
             preview = null
             previewUri = uri.toString()
         }
@@ -190,19 +190,7 @@ fun CatalogReceiveSection() {
                     enabled = report.changesAnything,
                     onClick = {
                         closePreview()
-                        busy = true
-                        scope.launch {
-                            try {
-                                val done = CatalogSync.apply(context, app.repository, report.file)
-                                failed = false
-                                status = str(R.string.cat_applied) + "\n" + reportLines(done).joinToString("\n")
-                            } catch (e: Exception) {
-                                failed = true
-                                status = str(R.string.cat_apply_failed, e.message ?: e.javaClass.simpleName)
-                            } finally {
-                                busy = false
-                            }
-                        }
+                        CatalogApply.start(app, report.file)
                     }
                 ) { Text(str(R.string.cat_apply)) }
             },
@@ -216,20 +204,27 @@ fun CatalogReceiveSection() {
     Text(str(R.string.cat_receive_explain), style = MaterialTheme.typography.bodySmall)
     Spacer(Modifier.height(8.dp))
     Button(
-        enabled = !busy,
+        enabled = !busy && !CatalogApply.busy,
         modifier = Modifier.fillMaxWidth(),
         onClick = { picker.launch(arrayOf("*/*")) }
     ) { Text(str(R.string.cat_choose_file)) }
-    if (busy) {
+    if (busy || CatalogApply.busy) {
         Spacer(Modifier.height(8.dp))
         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     }
-    status?.let {
+    val done = CatalogApply.done
+    val applyError = CatalogApply.error
+    val outcome = when {
+        done != null -> str(R.string.cat_applied) + "\n" + reportLines(done).joinToString("\n")
+        applyError != null -> str(R.string.cat_apply_failed, applyError)
+        else -> status
+    }
+    outcome?.let {
         Spacer(Modifier.height(4.dp))
         Text(
             it,
             style = MaterialTheme.typography.bodySmall,
-            color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            color = if (applyError != null || (done == null && failed)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
         )
     }
 }
