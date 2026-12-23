@@ -82,9 +82,12 @@ fun ProductListScreen(
             TopAppBar(
                 title = { Text("OpenPOS") },
                 actions = {
+                    // Scanning is used while selling, so it stays one tap away.
+                    IconButton(onClick = scanToSell) {
+                        Icon(Icons.Default.QrCodeScanner, contentDescription = str(R.string.scan_barcode))
+                    }
                     SellMenu(
                         canManageProducts = canManageProducts,
-                        onScan = scanToSell,
                         onNewQuotation = {
                             if (cartViewModel.exchange != null) {
                                 Toast.makeText(context, str(R.string.finish_exchange_first), Toast.LENGTH_SHORT).show()
@@ -197,11 +200,10 @@ fun ProductListScreen(
     }
 }
 
-/** The Sell screen's actions, behind the three dots in the top bar. */
+/** The Sell screen's less frequent actions, behind the three dots in the top bar. */
 @Composable
 private fun SellMenu(
     canManageProducts: Boolean,
-    onScan: () -> Unit,
     onNewQuotation: () -> Unit,
     onOpenQuotations: () -> Unit,
     onOpenSalesHistory: () -> Unit,
@@ -227,8 +229,6 @@ private fun SellMenu(
             Icon(Icons.Default.MoreVert, contentDescription = str(R.string.more_options))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            entry(str(R.string.scan_barcode), Icons.Default.QrCodeScanner, onScan)
-            HorizontalDivider()
             entry(str(R.string.new_quotation), Icons.Default.RequestQuote, onNewQuotation)
             entry(str(R.string.saved_quotations), Icons.Default.Description, onOpenQuotations)
             HorizontalDivider()

@@ -18,7 +18,7 @@ reach a receipt printer you paired yourself).
 
 - **Sell screen** — product grid with photo, price per unit and stock;
   category filter chips; search by name / SKU / barcode; scan a barcode with
-  the camera (in the ⋮ menu at the top right) to add the item; tap a product to add it, long-press to edit it
+  the camera (the icon at the top right) to add the item; tap a product to add it, long-press to edit it
 - **Favourites** — long-press a product to open it, then tap the star at the
   top of its edit screen (beside the copy button) to make it a favourite. It
   takes effect at once, without tapping Save. Favourites are listed first on the
