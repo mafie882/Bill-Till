@@ -156,13 +156,23 @@ def checkout_survives_turning():
     tap('^Bank transfer$')
     type_in('bank_name', 'TestBank')
     tap('^Due / credit$')
-    type_in('received_now_optional', '-50')
-    for _ in range(4): swipe(True)
-    shot('04a-after-typing-minus-50')
-    texts = [n.get('text') for n in nodes() if n.get('class') == 'android.widget.EditText']
-    report.append('INFO  fields after typing -50: ' + repr(texts))
-    find('^50$')
-    assert not matches('^-50$'), 'minus sign was accepted'
+    def amount():
+        for _ in range(4): swipe(True)
+        return [n.get('text') for n in nodes() if n.get('class') == 'android.widget.EditText'][-1]
+    def key(c):
+        adb('shell', 'input', 'text', c)
+        time.sleep(2)
+    type_in('received_now_optional', '-')             # minus first, on an empty field
+    time.sleep(2)
+    seen = [amount()]
+    tap_node([n for n in nodes() if n.get('class') == 'android.widget.EditText'][-1])
+    for c in ('5', '0', '-'):                         # digits after it, then minus again
+        key(c)
+        seen.append([n.get('text') for n in nodes() if n.get('class') == 'android.widget.EditText'][-1])
+    report.append('INFO  amount after keys - 5 0 - : ' + repr(seen))
+    if 'mInputShown=true' in adb('shell', 'dumpsys', 'input_method'):
+        back()
+    assert seen == ['', '5', '50', '50'], 'typing one key at a time gave ' + repr(seen)
     shot('04-before-turning')
     rotate(1)
     shot('05-turned')
