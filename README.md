@@ -18,7 +18,7 @@ reach a receipt printer you paired yourself).
 
 - **Sell screen** — product grid with photo, price per unit and stock;
   category filter chips; search by name / SKU / barcode; scan a barcode with
-  the camera to add the item; tap a product to add it, long-press to edit it
+  the camera (in the ⋮ menu at the top right) to add the item; tap a product to add it, long-press to edit it
 - **Favourites** — long-press a product to open it, then tap the star at the
   top of its edit screen (beside the copy button) to make it a favourite. It
   takes effect at once, without tapping Save. Favourites are listed first on the
@@ -62,7 +62,7 @@ reach a receipt printer you paired yourself).
 
 ### Quotations
 
-- Start one from the quote icon on the Sell screen, save it for a customer,
+- Start one from *New quotation* in the Sell screen's ⋮ menu, save it for a customer,
   share it as text, load it into the cart to turn it into a real sale, or
   delete it. Loading one over a cart that has items, or deleting one, asks
   first. *Sell instead* at the top of the cart leaves quotation mode and keeps
@@ -167,7 +167,7 @@ reach a receipt printer you paired yourself).
   marked VOID (search "void" to find them) and prints and shares with a VOID
   mark. A bill with returns on it, or one part-paid with exchanged goods, is
   returned instead
-- **Sales history** (history icon on the Sell screen) — every past sale, tap
+- **Sales history** (in the Sell screen's ⋮ menu) — every past sale, tap
   through to its receipt. Search bills by invoice number, customer name, phone
   number or date, or filter by a date range. Saved quotations can be searched
   the same way
@@ -193,8 +193,8 @@ reach a receipt printer you paired yourself).
   (same price, cost, tax, unit, category and photo) instead of retyping them.
   SKU and barcode are left empty on the copies, and stock starts at 0 unless
   you switch on "also copy the stock quantity"
-- **Categories** — create and delete product categories (tag icon on the
-  Sell screen)
+- **Categories** — create and delete product categories (in the Sell
+  screen's ⋮ menu)
 - **Inventory** — stock-on-hand per product, an *All stock* and a *Low stock*
   tab, and restock entries with a note that are logged as stock movements
 - **Correct a stock count** — *Count* on an Inventory row sets the quantity

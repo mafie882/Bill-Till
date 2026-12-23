@@ -102,7 +102,7 @@
     <string name="discard">বাদ দিন</string>
     <string name="quotations">কোটেশন</string>
     <string name="quote_search_hint">কোটেশন নম্বর, ক্রেতা, ফোন বা তারিখ</string>
-    <string name="no_quotations">এখনো কোনো কোটেশন সেভ করা নেই। নতুন করতে বিক্রি স্ক্রিনের কোটেশন আইকন চাপুন।</string>
+    <string name="no_quotations">এখনো কোনো কোটেশন সেভ করা নেই। নতুন করতে বিক্রি স্ক্রিনে ⋮ চেপে \'নতুন কোটেশন\' চাপুন।</string>
     <string name="no_quotations_match">অনুসন্ধানের সাথে কোনো কোটেশন মেলেনি।</string>
     <string name="quotes_shown">%2$sটি কোটেশনের মধ্যে %1$sটি</string>
     <string name="for_customer_phone">যাঁর জন্য: %1$s · %2$s</string>
@@ -189,6 +189,7 @@
     <string name="no_product_for_barcode">এই বারকোডের কোনো পণ্য পাওয়া যায়নি</string>
     <string name="saved_quotations">সেভ করা কোটেশন</string>
     <string name="new_quotation">নতুন কোটেশন</string>
+    <string name="more_options">আরও অপশন</string>
     <string name="add_product">পণ্য যোগ করুন</string>
     <string name="items_in_quotation">কোটেশনে %1$sটি পণ্য</string>
     <string name="items_in_cart">কার্টে %1$sটি পণ্য</string>
