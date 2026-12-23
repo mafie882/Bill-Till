@@ -40,7 +40,7 @@ reach a receipt printer you paired yourself).
   with it
 - **Hold orders** — park a cart with a label and customer (type a name, or
   search saved customers by name or phone number), then resume it
-  later or delete it. Search held orders by label, customer name or phone
+  later or delete it (deleting asks first). Search held orders by label, customer name or phone
   number, an item in the order, or the date, or filter by a date range
 - **Checkout** — order-level discount, an editable amount due with
   *Round to 5 / Round to 10 / Exact* (the round-off is recorded), customer,
@@ -64,7 +64,9 @@ reach a receipt printer you paired yourself).
 
 - Start one from the quote icon on the Sell screen, save it for a customer,
   share it as text, load it into the cart to turn it into a real sale, or
-  delete it. Quotations never touch stock, payments or reports
+  delete it. Loading one over a cart that has items, or deleting one, asks
+  first. *Sell instead* at the top of the cart leaves quotation mode and keeps
+  the items. Quotations never touch stock, payments or reports
 
 ### Bills & receipts
 

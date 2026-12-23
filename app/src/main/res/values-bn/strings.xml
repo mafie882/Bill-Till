@@ -1151,4 +1151,8 @@
     <string name="undo_received_explain">ক্রেতা মাল পেয়েছেন — এই রেকর্ড মুছে যাবে। মাল দোকানে আছে দেখাবে।</string>
     <string name="undo_left_explain">মাল দোকানে রাখা হয়েছে — এই চিহ্ন মুছে যাবে।</string>
     <string name="waiting_pickup_count">নেওয়া বাকি (%1$s)</string>
+    <string name="switch_to_sale">বিক্রি করুন</string>
+    <string name="replace_cart_quote_text">বর্তমান কার্ট খালি নয়। \"%1$s\" লোড করলে এটি বদলে যাবে।</string>
+    <string name="delete_quote_explain">এই কোটেশনটি স্থায়ীভাবে মুছে যাবে।</string>
+    <string name="delete_held_explain">হোল্ড করা এই অর্ডারটি স্থায়ীভাবে মুছে যাবে।</string>
 </resources>

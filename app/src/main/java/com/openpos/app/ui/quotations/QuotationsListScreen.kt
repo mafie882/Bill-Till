@@ -37,6 +37,7 @@ import com.openpos.app.util.DateFmt
 import com.openpos.app.util.Money
 import com.openpos.app.util.SearchUtil
 import com.openpos.app.util.qtyText
+import com.openpos.app.ui.common.ConfirmDeleteDialog
 import kotlinx.coroutines.launch
 
 /**
@@ -74,6 +75,35 @@ fun QuotationsListScreen(
                     millis = q.createdAt
                 )
         }
+    }
+
+    var pendingLoad by remember { mutableStateOf<Quotation?>(null) }
+    var pendingDelete by remember { mutableStateOf<Quotation?>(null) }
+
+    pendingLoad?.let { q ->
+        AlertDialog(
+            onDismissRequest = { pendingLoad = null },
+            title = { Text(str(R.string.replace_cart_title)) },
+            text = { Text(str(R.string.replace_cart_quote_text, q.quoteNo)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingLoad = null
+                    cartViewModel.loadQuotationIntoCart(q, onDone = onConvertToSale)
+                }) { Text(str(R.string.replace)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingLoad = null }) { Text(str(R.string.cancel)) }
+            }
+        )
+    }
+
+    pendingDelete?.let { q ->
+        ConfirmDeleteDialog(
+            title = str(R.string.delete_item_q, q.quoteNo),
+            message = str(R.string.delete_quote_explain),
+            onDismiss = { pendingDelete = null },
+            onConfirm = { scope.launch { repository.deleteQuotation(q) } }
+        )
     }
 
     Scaffold(
@@ -153,11 +183,13 @@ fun QuotationsListScreen(
                                             )
                                         }) { Icon(Icons.Default.Print, contentDescription = str(R.string.fixed_a4)) }
                                         IconButton(onClick = {
-                                            cartViewModel.loadQuotationIntoCart(q, onDone = onConvertToSale)
+                                            if (cartViewModel.lines.value.isNotEmpty()) {
+                                                pendingLoad = q
+                                            } else {
+                                                cartViewModel.loadQuotationIntoCart(q, onDone = onConvertToSale)
+                                            }
                                         }) { Icon(Icons.Default.ShoppingCart, contentDescription = str(R.string.load_into_cart)) }
-                                        IconButton(onClick = {
-                                            scope.launch { repository.deleteQuotation(q) }
-                                        }) { Icon(Icons.Default.Delete, contentDescription = str(R.string.delete)) }
+                                        IconButton(onClick = { pendingDelete = q }) { Icon(Icons.Default.Delete, contentDescription = str(R.string.delete)) }
                                     }
                                 }
                             )

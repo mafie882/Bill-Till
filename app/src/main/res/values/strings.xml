@@ -1164,4 +1164,8 @@
     <string name="undo_received_explain">This removes the record that the customer received the goods. They will show as still in the shop.</string>
     <string name="undo_left_explain">This removes the mark that the goods were left in the shop.</string>
     <string name="waiting_pickup_count">Waiting for pickup (%1$s)</string>
+    <string name="switch_to_sale">Sell instead</string>
+    <string name="replace_cart_quote_text">Your current cart isn\'t empty. Loading \"%1$s\" will replace it.</string>
+    <string name="delete_quote_explain">This quotation is removed for good.</string>
+    <string name="delete_held_explain">This held order is removed for good.</string>
 </resources>
