@@ -39,10 +39,10 @@ fun CheckoutScreen(
     // Round to 5 / 10 stays open to everyone: it's a small, recorded round-off.
     val canGiveDiscounts = cartViewModel.can(com.openpos.app.data.Permission.GIVE_DISCOUNTS)
     var discountText by remember { mutableStateOf(if (cartViewModel.orderDiscount == 0.0) "" else cartViewModel.orderDiscount.toString()) }
-    var amountPaidText by remember { mutableStateOf("") }
-    var selectedMethod by remember { mutableStateOf(paymentMethods.first()) }
-    var bankName by remember { mutableStateOf("") }
-    var isDueSale by remember { mutableStateOf(false) }
+    var amountPaidText by rememberSaveable { mutableStateOf("") }
+    var selectedMethod by rememberSaveable { mutableStateOf(paymentMethods.first()) }
+    var bankName by rememberSaveable { mutableStateOf("") }
+    var isDueSale by rememberSaveable { mutableStateOf(false) }
     var pickupLater by rememberSaveable { mutableStateOf(false) }
 
     val discount = discountText.toAmountOrNull() ?: 0.0
@@ -128,7 +128,7 @@ fun CheckoutScreen(
 
             OutlinedTextField(
                 value = discountText,
-                onValueChange = { if (canGiveDiscounts) discountText = it },
+                onValueChange = { if (canGiveDiscounts && '-' !in it) discountText = it },
                 label = { Text(if (canGiveDiscounts) str(R.string.order_discount) else str(R.string.order_discount_locked)) },
                 enabled = canGiveDiscounts,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -140,7 +140,7 @@ fun CheckoutScreen(
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = amountDueText,
-                onValueChange = { if (canGiveDiscounts) applyAmountDue(it) },
+                onValueChange = { if (canGiveDiscounts && '-' !in it) applyAmountDue(it) },
                 enabled = canGiveDiscounts,
                 label = {
                     Text(
@@ -241,7 +241,7 @@ fun CheckoutScreen(
 
                 OutlinedTextField(
                     value = amountPaidText,
-                    onValueChange = { amountPaidText = it },
+                    onValueChange = { if ('-' !in it) amountPaidText = it },
                     label = { Text(if (isDueSale) str(R.string.received_now_optional) else str(R.string.amount_received)) },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
