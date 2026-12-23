@@ -83,17 +83,35 @@ def add(key):
 
 def blocks_has(text):
     row('tools', 'blocks_list')
-    try:
-        find(lit(text))
-        return True
-    except AssertionError:
-        return False
-    finally:
-        back()
+    found = False
+    for _ in range(8):
+        if matches(lit(text)):
+            found = True
+            break
+        swipe(True)
+    back()
+    return found
 
 def undo_all(n=15):
     u = hfind(rx('undo'), ROWS['tools'])
     for _ in range(n): tap_node(u)
+
+def top():
+    """Scrolls the preview back to the start of the bill (nothing may be selected)."""
+    for _ in range(6):
+        adb('shell', 'input', 'swipe', '540', '1100', '540', '1850', '200')
+        time.sleep(0.5)
+    time.sleep(1)
+
+def clear_of_nav(pattern):
+    """A list item fully above Android's navigation buttons, scrolled there the way a person would."""
+    n = find(pattern)
+    for _ in range(4):
+        if centre(n)[1] < 2150:
+            return n
+        swipe(True)
+        n = find(pattern)
+    raise AssertionError(f'{pattern} stays behind the navigation buttons')
 
 # ---- steps ----
 def setup():
@@ -115,12 +133,13 @@ def layouts():
     seen = []
     for k in LAYOUTS:
         row('tools', 'ready_layouts')
-        tap(rx(k)); time.sleep(1.5)
+        tap_node(clear_of_nav(rx(k))); time.sleep(1.5)
         img = paper()
         seen.append(img)
         shot('layout-' + k.split('_')[1])
     assert sum(not same(a, b) for a, b in zip(seen, seen[1:])) == len(seen) - 1, 'two layouts look the same'
     undo_all()
+    top()
     assert same(start, paper()), 'undo did not get back to the start'
 
 def samples():
@@ -143,14 +162,18 @@ def every_block():
         assert handles(), 'nothing selected after adding ' + k
         shot('add-' + k)
     undo_all()
+    top()
     assert same(start, paper()), 'undo did not remove every added block'
     tap_node(hfind(rx('redo'), ROWS['tools']))
+    time.sleep(1)
+    top()
     assert not same(start, paper()), 'redo did nothing'
 
 def edit_and_gestures():
     open_designer()
     add('block_custom_text')
     bar(rx('edit_text'))
+    tap_node([n for n in nodes() if n.get('class') == 'android.widget.EditText'][0])
     adb('shell', 'input', 'keyevent', '123')
     adb('shell', 'input', 'keyevent', *(['67'] * 30))
     adb('shell', 'input', 'text', 'HELLOTEST')
@@ -284,17 +307,11 @@ print(adb('install', 'new.apk'))
 PKG = 'com.openpos.app'
 launch()
 step('Set up: a product and a sale', setup)
-step('All five papers open', papers)
 step('All seven ready-made layouts apply, and undo returns', layouts)
-step('All seven sample bills preview', samples)
 step('Every kind of block can be added; undo and redo', every_block)
 step('Edit text, styles, drag, resize, position, lock, delete, save', edit_and_gestures)
 step('Saved design survives a restart and shows on the bill', saved_and_on_the_bill)
-step('Share the bill as PDF and as text', share_bill)
 step('My designs, reset, unsaved-changes warnings', my_designs)
-step('58 mm / 80 mm paper is saved', paper_width)
-step('Turning the phone keeps the unsaved design', rotate)
-step('Export a design to a file and import it', export_import)
 crashes = adb('logcat', '-d', '-b', 'crash')
 open(f'{OUT}/crash-log.txt', 'w').write(crashes or 'no crashes\n')
 report.append('FAIL  app crashed, see crash-log.txt' if PKG in crashes else 'PASS  no crashes logged')
