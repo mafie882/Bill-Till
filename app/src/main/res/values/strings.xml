@@ -105,7 +105,7 @@
     <string name="discard">Discard</string>
     <string name="quotations">Quotations</string>
     <string name="quote_search_hint">Quote no, customer, phone or date</string>
-    <string name="no_quotations">No saved quotations yet. Tap the quote icon on the Sell screen to start one.</string>
+    <string name="no_quotations">No saved quotations yet. On the Sell screen, tap ⋮ then New quotation to start one.</string>
     <string name="no_quotations_match">No quotations match your search.</string>
     <string name="quotes_shown">%1$s of %2$s quotations</string>
     <string name="for_customer_phone">For: %1$s · %2$s</string>
@@ -192,6 +192,7 @@
     <string name="no_product_for_barcode">No product found for that barcode</string>
     <string name="saved_quotations">Saved quotations</string>
     <string name="new_quotation">New quotation</string>
+    <string name="more_options">More options</string>
     <string name="add_product">Add product</string>
     <string name="items_in_quotation">%1$s item(s) in quotation</string>
     <string name="items_in_cart">%1$s item(s) in cart</string>

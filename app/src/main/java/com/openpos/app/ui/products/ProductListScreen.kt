@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.RequestQuote
 import androidx.compose.material.icons.filled.Sell
@@ -26,6 +27,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -80,30 +82,21 @@ fun ProductListScreen(
             TopAppBar(
                 title = { Text("OpenPOS") },
                 actions = {
-                    IconButton(onClick = scanToSell) {
-                        Icon(Icons.Default.QrCodeScanner, contentDescription = str(R.string.scan_barcode))
-                    }
-                    IconButton(onClick = onOpenSalesHistory) {
-                        Icon(Icons.Default.History, contentDescription = str(R.string.sales_history))
-                    }
-                    if (canManageProducts) {
-                        IconButton(onClick = onOpenCategories) {
-                            Icon(Icons.Default.Sell, contentDescription = str(R.string.categories))
-                        }
-                    }
-                    IconButton(onClick = onOpenQuotations) {
-                        Icon(Icons.Default.Description, contentDescription = str(R.string.saved_quotations))
-                    }
-                    IconButton(onClick = {
-                        if (cartViewModel.exchange != null) {
-                            Toast.makeText(context, str(R.string.finish_exchange_first), Toast.LENGTH_SHORT).show()
-                        } else {
-                            cartViewModel.isQuotationMode = true
-                            onOpenCart()
-                        }
-                    }) {
-                        Icon(Icons.Default.RequestQuote, contentDescription = str(R.string.new_quotation))
-                    }
+                    SellMenu(
+                        canManageProducts = canManageProducts,
+                        onScan = scanToSell,
+                        onNewQuotation = {
+                            if (cartViewModel.exchange != null) {
+                                Toast.makeText(context, str(R.string.finish_exchange_first), Toast.LENGTH_SHORT).show()
+                            } else {
+                                cartViewModel.isQuotationMode = true
+                                onOpenCart()
+                            }
+                        },
+                        onOpenQuotations = onOpenQuotations,
+                        onOpenSalesHistory = onOpenSalesHistory,
+                        onOpenCategories = onOpenCategories
+                    )
                 }
             )
         },
@@ -199,6 +192,49 @@ fun ProductListScreen(
                     }
                     productTiles(others, addToCart, edit)
                 }
+            }
+        }
+    }
+}
+
+/** The Sell screen's actions, behind the three dots in the top bar. */
+@Composable
+private fun SellMenu(
+    canManageProducts: Boolean,
+    onScan: () -> Unit,
+    onNewQuotation: () -> Unit,
+    onOpenQuotations: () -> Unit,
+    onOpenSalesHistory: () -> Unit,
+    onOpenCategories: () -> Unit
+) {
+    var open by remember { mutableStateOf(false) }
+
+    @Composable
+    fun entry(label: String, icon: ImageVector, action: () -> Unit) {
+        DropdownMenuItem(
+            text = { Text(label) },
+            leadingIcon = { Icon(icon, contentDescription = null) },
+            onClick = {
+                open = false
+                action()
+            }
+        )
+    }
+
+    // The box anchors the menu to the button.
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = str(R.string.more_options))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            entry(str(R.string.scan_barcode), Icons.Default.QrCodeScanner, onScan)
+            HorizontalDivider()
+            entry(str(R.string.new_quotation), Icons.Default.RequestQuote, onNewQuotation)
+            entry(str(R.string.saved_quotations), Icons.Default.Description, onOpenQuotations)
+            HorizontalDivider()
+            entry(str(R.string.sales_history), Icons.Default.History, onOpenSalesHistory)
+            if (canManageProducts) {
+                entry(str(R.string.categories), Icons.Default.Sell, onOpenCategories)
             }
         }
     }
