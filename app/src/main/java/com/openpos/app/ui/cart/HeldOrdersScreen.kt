@@ -1,5 +1,6 @@
 package com.openpos.app.ui.cart
 
+import com.openpos.app.ui.common.ConfirmDeleteDialog
 import com.openpos.app.util.DateFmt
 import com.openpos.app.R
 import com.openpos.app.i18n.str
@@ -51,6 +52,7 @@ fun HeldOrdersScreen(
     val customers by remember { repository.observeCustomers() }.collectAsState(initial = emptyList())
     val search = rememberSaveable(saver = HistorySearchState.Saver) { HistorySearchState() }
     var pendingResume by remember { mutableStateOf<HeldOrder?>(null) }
+    var pendingDelete by remember { mutableStateOf<HeldOrder?>(null) }
     val cartHasItems = cartViewModel.lines.value.isNotEmpty()
 
     val customersById = remember(customers) { customers.associateBy { it.id } }
@@ -86,6 +88,15 @@ fun HeldOrdersScreen(
             dismissButton = {
                 TextButton(onClick = { pendingResume = null }) { Text(str(R.string.cancel)) }
             }
+        )
+    }
+
+    pendingDelete?.let { order ->
+        ConfirmDeleteDialog(
+            title = str(R.string.delete_item_q, order.label),
+            message = str(R.string.delete_held_explain),
+            onDismiss = { pendingDelete = null },
+            onConfirm = { vm.delete(order) }
         )
     }
 
@@ -150,7 +161,7 @@ fun HeldOrdersScreen(
                                 trailingContent = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text(Money.format(summary.total), fontWeight = FontWeight.Bold)
-                                        IconButton(onClick = { vm.delete(order) }) {
+                                        IconButton(onClick = { pendingDelete = order }) {
                                             Icon(Icons.Default.Delete, contentDescription = str(R.string.discard))
                                         }
                                     }

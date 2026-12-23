@@ -224,6 +224,13 @@ fun CartScreen(
                     IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 },
                 actions = {
+                    // The way out of quotation mode that keeps what's in the cart,
+                    // and works with an empty cart too.
+                    if (quotationMode) {
+                        TextButton(onClick = { cartViewModel.isQuotationMode = false }) {
+                            Text(str(R.string.switch_to_sale))
+                        }
+                    }
                     if (!quotationMode) {
                         IconButton(onClick = onOpenHeldOrders) {
                             Icon(Icons.Default.PauseCircle, contentDescription = str(R.string.held_orders))
