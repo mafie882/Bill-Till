@@ -227,7 +227,7 @@
     <string name="low_stock_alert_at">Low stock alert at</string>
     <string name="none">None</string>
     <string name="save_product">Save product</string>
-    <string name="duplicate_explain">Makes copies of \"%1$s\" with the same price, cost, tax, unit, category and photo, so you don\'t have to type them again. SKU and barcode are left empty on the copies, so scanning never finds two products.</string>
+    <string name="duplicate_explain">Makes copies of \"%1$s\" with the same price, cost, tax, unit, category and photo, so you don\'t have to type them again. Each copy gets its own new SKU and barcode.</string>
     <string name="number_of_copies">Number of copies (1–%1$s)</string>
     <string name="also_copy_stock">Also copy the stock quantity</string>
     <string name="copies_from_saved">Copies are made from the saved product — save any edits first. Without the switch, copies start with 0 stock.</string>
@@ -1181,4 +1181,23 @@
     <string name="replace_cart_quote_text">Your current cart isn\'t empty. Loading \"%1$s\" will replace it.</string>
     <string name="delete_quote_explain">This quotation is removed for good.</string>
     <string name="delete_held_explain">This held order is removed for good.</string>
+    <string name="print_labels">Print barcodes / QR codes</string>
+    <string name="label_barcode">Barcode</string>
+    <string name="label_qr">QR code</string>
+    <string name="label_show_name">Product name</string>
+    <string name="label_show_price">Price</string>
+    <string name="label_no_code">No barcode yet: one is made when you print</string>
+    <string name="label_bad_barcode">Can\'t print as a barcode. Choose QR code.</string>
+    <string name="label_bad_qr">Can\'t print as a QR code</string>
+    <string name="label_count">Labels</string>
+    <string name="label_fewer">One label fewer</string>
+    <string name="label_more">One label more</string>
+    <string name="label_total">Labels to print: %1$s</string>
+    <string name="label_too_many">Print at most %1$s labels at a time</string>
+    <string name="label_clear">Clear</string>
+    <string name="label_assign_title">Make new barcodes?</string>
+    <string name="label_assign_message">Products without a barcode: %1$s. A new barcode will be saved to each, so scanning its label finds it.</string>
+    <string name="label_assign_confirm">Save and print</string>
+    <string name="couldnt_draw_labels">Couldn\'t prepare the labels</string>
+    <string name="blank_is_automatic">Blank: automatic</string>
 </resources>

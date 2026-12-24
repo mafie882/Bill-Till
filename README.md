@@ -60,6 +60,19 @@ reach a receipt printer you paired yourself).
   the till only: it isn't printed on the bill. A whole bill is received at once,
   not item by item, and stock is still deducted at the sale
 
+### Barcode and QR code labels
+
+- *Print barcodes / QR codes* in the Sell screen's ⋮ menu (needs the permission
+  to add and edit products). Choose barcode (Code 128) or QR code, whether to
+  show the name and price, and how many labels of each product, up to 200 at once
+- Print them on the Bluetooth receipt printer (one under another, with a dashed
+  line to cut along) or in rows on A4 pages / "Save as PDF". Labels are 48 mm wide
+- A product without a barcode is given a new one, after asking, so that scanning
+  its label on the Sell screen adds it to the cart. Long or non-English codes
+  print as QR codes only
+- Made for ESC/POS receipt printers; sticker label printers that use another
+  language aren't supported over Bluetooth
+
 ### Quotations
 
 - Start one from *New quotation* in the Sell screen's ⋮ menu, save it for a customer,
@@ -182,7 +195,8 @@ reach a receipt printer you paired yourself).
 
 ### Products & inventory
 
-- **Products** — name, SKU, barcode (typed or scanned), sell and cost price,
+- **Products** — name, SKU and barcode (made automatically when left blank, or
+  typed or scanned), sell and cost price,
   tax %, photo from the gallery, category, a unit (pcs, kg, g, l, … or your
   own), and optional stock tracking with a low-stock alert level. A product
   can't take a barcode another product already has. Deleting a product,
@@ -192,7 +206,7 @@ reach a receipt printer you paired yourself).
   works out the weight per foot and metre from them
 - **Duplicate product** — on a product's edit screen, make 1 to 50 copies
   (same price, cost, tax, unit, category and photo) instead of retyping them.
-  SKU and barcode are left empty on the copies, and stock starts at 0 unless
+  Each copy gets its own new SKU and barcode, and stock starts at 0 unless
   you switch on "also copy the stock quantity"
 - **Categories** — create and delete product categories (in the Sell
   screen's ⋮ menu)

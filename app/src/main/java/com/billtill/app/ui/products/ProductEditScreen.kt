@@ -291,9 +291,14 @@ fun ProductEditScreen(
                 if (code != null) barcode = code
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(sku, { sku = it }, label = { Text(str(R.string.sku)) }, modifier = Modifier.weight(1f))
+                OutlinedTextField(
+                    sku, { sku = it }, label = { Text(str(R.string.sku)) },
+                    supportingText = { if (sku.isBlank()) Text(str(R.string.blank_is_automatic)) },
+                    modifier = Modifier.weight(1f)
+                )
                 OutlinedTextField(
                     barcode, { barcode = it }, label = { Text(str(R.string.barcode)) },
+                    supportingText = { if (barcode.isBlank()) Text(str(R.string.blank_is_automatic)) },
                     trailingIcon = {
                         IconButton(onClick = scanForBarcode) {
                             Icon(Icons.Default.QrCodeScanner, contentDescription = str(R.string.scan_barcode))
