@@ -27,7 +27,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.BillTill"
-        android:name=".OpenPosApp">
+        android:name=".BillTillApp">
 
         <activity
             android:name=".MainActivity"

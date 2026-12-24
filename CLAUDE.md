@@ -116,7 +116,7 @@ on it.
   count, so a cashier's own PIN can't reset it. A new place that checks a PIN
   must use it (turning the lock on doesn't: with it off, everything is open).
 - `BackupHistory` (the export/import log) lives in its own prefs file,
-  `openpos_backup_history`, on purpose: outside `SettingsPrefs` (a restore
+  `billtill_backup_history`, on purpose: outside `SettingsPrefs` (a restore
   replaces every setting) and outside backups (it describes this phone).
   Don't move it into `SettingsPrefs`.
 - Outlet day files the main shop imports are plain files under
@@ -150,7 +150,7 @@ on it.
   `BtPrinter` must keep working without `BLUETOOTH_SCAN` (declared in the
   manifest as `neverForLocation`, but never requested at runtime), or
   every print fails on Android 12+.
-- Don't touch the signing config or `keystore/openpos-debug.keystore`. The fixed
+- Don't touch the signing config or `keystore/billtill-debug.keystore`. The fixed
   key is what lets a new APK install over the old one without losing data.
 
 ## Behaviours decided with the owner
@@ -405,8 +405,8 @@ on it.
 - Keep the README "Features" and "What's not included" sections in step with any
   feature change. The README's License section is the owner's own wording —
   leave it alone.
-- The app is called **Bill Till** (renamed from OpenPOS, 24 Dec). The old name
-  stays on purpose in `applicationId` / package `com.openpos.app`, the keystore,
-  the database and prefs names, `openpos-backup.json`, the `kind` values of
-  catalog and day files, and the repo name. Don't rename these: installed
-  phones and existing files depend on them.
+- The app is called **Bill Till** (renamed from OpenPOS on 24 Dec, hidden names
+  and signing key included, while the owner said nobody was using it). It can't
+  install over an OpenPOS build. `BackupManager` still reads `openpos-backup.json`
+  so an old backup imports; keep that. The GitHub repo is still `openpos-app`
+  until the owner renames it.

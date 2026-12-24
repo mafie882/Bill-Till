@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.openpos.app"
+    namespace = "com.billtill.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.openpos.app"
+        applicationId = "com.billtill.app"
         minSdk = 24
         targetSdk = 34
         // Android won't install a lower versionCode over a higher one, which
@@ -37,10 +37,10 @@ android {
             // than what's already on the phone ("package conflicts with
             // an existing package") — forcing a full uninstall/reinstall
             // (and data loss) on every single update.
-            storeFile = file("../keystore/openpos-debug.keystore")
-            storePassword = "openpos123"
-            keyAlias = "openpos"
-            keyPassword = "openpos123"
+            storeFile = file("../keystore/billtill-debug.keystore")
+            storePassword = "billtill123"
+            keyAlias = "billtill"
+            keyPassword = "billtill123"
         }
     }
 
