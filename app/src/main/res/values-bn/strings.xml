@@ -588,14 +588,14 @@
     <string name="no_recovery_yet">এখনো কোনো রিকভারি কোড নেই। সব অ্যাডমিন পিন ভুলে গেলে লক খোলা যাবে না। এখনই একটি বানিয়ে লিখে রাখুন।</string>
     <string name="make_recovery">রিকভারি কোড বানান</string>
     <string name="backup_restore">ব্যাকআপ ও রিস্টোর</string>
-    <string name="backup_explain">এই অ্যাপে কোনো অ্যাকাউন্ট বা ক্লাউড সিঙ্ক নেই। সবকিছু শুধু এই ফোনেই থাকে। ব্যাকআপে সব — বিক্রি, পণ্য ও ছবি, ক্রেতা, কর্মী, টাকার হিসাব ও সব সেটিংস — একটি .zip ফাইলে সেভ হয়, যা নিরাপদ জায়গায় রাখবেন (কম্পিউটার, মেমরি কার্ড, ক্লাউড ফোল্ডার)। ফোন হারালে বা নষ্ট হলে অন্য ফোনে OpenPOS ইনস্টল করে ফাইলটি ইমপোর্ট করলেই সব ফিরে পাবেন।</string>
+    <string name="backup_explain">এই অ্যাপে কোনো অ্যাকাউন্ট বা ক্লাউড সিঙ্ক নেই। সবকিছু শুধু এই ফোনেই থাকে। ব্যাকআপে সব — বিক্রি, পণ্য ও ছবি, ক্রেতা, কর্মী, টাকার হিসাব ও সব সেটিংস — একটি .zip ফাইলে সেভ হয়, যা নিরাপদ জায়গায় রাখবেন (কম্পিউটার, মেমরি কার্ড, ক্লাউড ফোল্ডার)। ফোন হারালে বা নষ্ট হলে অন্য ফোনে Bill Till ইনস্টল করে ফাইলটি ইমপোর্ট করলেই সব ফিরে পাবেন।</string>
     <string name="last_backup">শেষ ব্যাকআপ: %1$s (%2$s)</string>
     <string name="no_backup_yet">এই ফোন থেকে এখনো কোনো ব্যাকআপ নেওয়া হয়নি।</string>
     <string name="export_backup">ব্যাকআপ ফাইল এক্সপোর্ট করুন</string>
     <string name="import_backup">ব্যাকআপ ফাইল ইমপোর্ট করুন</string>
     <string name="backup_history">ব্যাকআপের ইতিহাস</string>
     <string name="backup_history_count">ব্যাকআপের ইতিহাস (%1$s)</string>
-    <string name="about_line">OpenPOS বিনামূল্যের ওপেন-সোর্স পয়েন্ট-অফ-সেল সফটওয়্যার। কোনো লগইন নেই, সাবস্ক্রিপশন নেই, কোনো সুবিধা টাকা দিয়ে খুলতে হয় না।</string>
+    <string name="about_line">Bill Till বিনামূল্যের ওপেন-সোর্স পয়েন্ট-অফ-সেল সফটওয়্যার। কোনো লগইন নেই, সাবস্ক্রিপশন নেই, কোনো সুবিধা টাকা দিয়ে খুলতে হয় না।</string>
     <string name="backup_what_q">ব্যাকআপে কী কী থাকবে?</string>
     <string name="everything_recommended">সবকিছু (প্রস্তাবিত)</string>
     <string name="partial_restore_note">এই ফাইল রিস্টোর করলে শুধু টিক দেওয়া অংশ বদলাবে, বাকিটা আগের মতো থাকবে।</string>
@@ -740,9 +740,9 @@
     <string name="couldnt_open">%1$s: খোলা যায়নি।</string>
     <string name="couldnt_read">%1$s: পড়া যায়নি।</string>
     <string name="import_read_error">%1$s: পড়া যায়নি (%2$s)।</string>
-    <string name="import_too_big">%1$s: OpenPOS-এর দিনের ফাইলের তুলনায় অনেক বড়।</string>
-    <string name="import_not_day_file">%1$s: OpenPOS-এর দিনের ফাইল নয়।</string>
-    <string name="import_newer_version">%1$s: অ্যাপের নতুন সংস্করণে তৈরি। আগে এই ফোনের OpenPOS আপডেট করুন।</string>
+    <string name="import_too_big">%1$s: Bill Till-এর দিনের ফাইলের তুলনায় অনেক বড়।</string>
+    <string name="import_not_day_file">%1$s: Bill Till-এর দিনের ফাইল নয়।</string>
+    <string name="import_newer_version">%1$s: অ্যাপের নতুন সংস্করণে তৈরি। আগে এই ফোনের Bill Till আপডেট করুন।</string>
     <string name="import_no_code">%1$s: ফাইলে সঠিক দোকান কোড নেই।</string>
     <string name="import_no_day">%1$s: ফাইলে সঠিক তারিখ নেই।</string>
     <string name="import_own_shop">%1$s: ফাইলটি এই ফোনের নিজের দোকানের (%2$s)।</string>
@@ -835,7 +835,7 @@
     <string name="pin_lock_switched_off">কর্মীর পিন লক বন্ধ করে দেওয়া হয়েছে, কারণ এটি খোলার মতো কোনো সক্রিয় অ্যাডমিন অ্যাকাউন্ট নেই। অ্যাডমিন অ্যাকাউন্ট তৈরি হলে সেটিংস থেকে আবার চালু করুন।</string>
     <string name="cant_open_file">ফাইলটি খোলা যায়নি।</string>
     <string name="cant_read_file">ফাইলটি পড়া যায়নি (%1$s)।</string>
-    <string name="not_a_backup">এটি OpenPOS-এর ব্যাকআপ ফাইল নয়।</string>
+    <string name="not_a_backup">এটি Bill Till-এর ব্যাকআপ ফাইল নয়।</string>
     <string name="part_sales">বিক্রি ও বিল</string>
     <string name="part_sales_detail">প্রতিটি বিল ও তার পণ্য, রিফান্ড ও আদায় করা বাকি; সঙ্গে বাকি, ব্যাংক ট্রান্সফার ও রাউন্ড অফের তথ্য</string>
     <string name="part_products">পণ্য ও স্টক</string>
@@ -957,7 +957,7 @@
     <string name="cat_skip_pin_taken">স্টাফ বাদ, পিনটি এখানে আর কারও: %1$s</string>
     <string name="cat_skip_last_admin">স্টাফ বাদ, এতে পিন লক চালু থাকা অবস্থায় কোনো অ্যাডমিন থাকত না: %1$s</string>
     <string name="cat_line_nothing">এই ক্যাটালগে এখানে কিছুই বদলাবে না।</string>
-    <string name="cat_err_not_catalog">%1$s: এটি OpenPOS ক্যাটালগ ফাইল নয়।</string>
+    <string name="cat_err_not_catalog">%1$s: এটি Bill Till ক্যাটালগ ফাইল নয়।</string>
     <string name="cat_err_not_outlet">এই ফোন আউটলেট হিসেবে সেট করা নেই। আগে সেটিংস → দোকান থেকে সেট করুন।</string>
     <string name="cat_err_empty">%1$s: ক্যাটালগে কোনো পণ্য, গ্রাহক বা স্টাফ নেই।</string>
     <string name="cat_err_old">এই ক্যাটালগ (তৈরি %1$s) এখানে আগে নেওয়া ক্যাটালগের (তৈরি %2$s) চেয়ে পুরনো। প্রধান দোকানের কাছ থেকে নতুন ক্যাটালগ চেয়ে নিন।</string>

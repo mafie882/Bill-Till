@@ -1,4 +1,4 @@
-# OpenPOS
+# Bill Till
 
 A free, open-source, offline point-of-sale app for Android — built as an
 alternative to proprietary POS apps like Nexchar that lock features behind
@@ -447,7 +447,7 @@ over a newer one.
 **To build it yourself:**
 
 1. Install [Android Studio](https://developer.android.com/studio) (free).
-2. Open this folder (`OpenPOS/`) as a project — **File → Open**.
+2. Open this folder (`billtill-app/`) as a project — **File → Open**.
 3. Let Android Studio sync Gradle (first sync downloads dependencies and
    can take a few minutes). If it asks about the Gradle wrapper, let it
    regenerate `gradle-wrapper.jar` automatically — that one small binary
@@ -461,7 +461,7 @@ over a newer one.
 ## Project layout
 
 ```
-app/src/main/java/com/openpos/app/
+app/src/main/java/com/billtill/app/
   data/
     entity/          Room entities (Product, Sale, Customer, Quotation, ...)
     dao/             Room DAOs
@@ -505,7 +505,7 @@ app/src/main/java/com/openpos/app/
   util/              Printing (ESC/POS, Bluetooth, A4, money receipts),
                      barcode scanner, report export, search, formatters
   MainActivity.kt
-  OpenPosApp.kt      Tiny manual DI container (repository + backup manager)
+  BillTillApp.kt      Tiny manual DI container (repository + backup manager)
 ```
 
 ## License

@@ -1,4 +1,4 @@
-# OpenPOS — notes for Claude
+# Bill Till — notes for Claude
 
 Offline Android POS app (Kotlin, Jetpack Compose, Room). `README.md` says what
 it does and shows the project layout; this file holds the rules for working
@@ -48,7 +48,7 @@ on it.
 - To hand the owner the app, download the merged branch's release APK and send
   it as a file. `gh release` needs GraphQL, which the sandbox blocks; use the
   REST API: `id=$(gh api repos/mafie882/openpos-app/releases/tags/latest-<branch> --jq '.assets[0].id')`
-  then `gh api -H "Accept: application/octet-stream" repos/mafie882/openpos-app/releases/assets/$id > OpenPOS-debug.apk`
+  then `gh api -H "Accept: application/octet-stream" repos/mafie882/openpos-app/releases/assets/$id > BillTill-debug.apk`
   (checked: the full file comes down). Check its size against the asset's
   `size` and that `file` calls it an Android package. Don't rename `build.yml`
   without reading the versionCode note below.
@@ -116,7 +116,7 @@ on it.
   count, so a cashier's own PIN can't reset it. A new place that checks a PIN
   must use it (turning the lock on doesn't: with it off, everything is open).
 - `BackupHistory` (the export/import log) lives in its own prefs file,
-  `openpos_backup_history`, on purpose: outside `SettingsPrefs` (a restore
+  `billtill_backup_history`, on purpose: outside `SettingsPrefs` (a restore
   replaces every setting) and outside backups (it describes this phone).
   Don't move it into `SettingsPrefs`.
 - Outlet day files the main shop imports are plain files under
@@ -150,7 +150,7 @@ on it.
   `BtPrinter` must keep working without `BLUETOOTH_SCAN` (declared in the
   manifest as `neverForLocation`, but never requested at runtime), or
   every print fails on Android 12+.
-- Don't touch the signing config or `keystore/openpos-debug.keystore`. The fixed
+- Don't touch the signing config or `keystore/billtill-debug.keystore`. The fixed
   key is what lets a new APK install over the old one without losing data.
 
 ## Behaviours decided with the owner
@@ -362,7 +362,7 @@ on it.
   wider than the paper in to the side margins (`ReceiptTemplate.resizedTo`).
   The grid lines and the snapping share `GRID_STEP` (ReceiptCanvas.kt).
 - Thermal printing goes through `ThermalPrint.send`, and taking a catalog through
-  `CatalogApply`: both run on `OpenPosApp.appScope`, because a screen's scope is
+  `CatalogApply`: both run on `BillTillApp.appScope`, because a screen's scope is
   cancelled when it is left or turned, which cut bills off half-way.
 - Template units are printer dots: 58 mm paper is 384 wide, 80 mm is 576, 8
   dots to the millimetre. *Extra paper after the bill* (`feedMm`) is added by
@@ -405,3 +405,8 @@ on it.
 - Keep the README "Features" and "What's not included" sections in step with any
   feature change. The README's License section is the owner's own wording —
   leave it alone.
+- The app is called **Bill Till** (renamed from OpenPOS on 24 Dec, hidden names
+  and signing key included, while the owner said nobody was using it). It can't
+  install over an OpenPOS build. `BackupManager` still reads `openpos-backup.json`
+  so an old backup imports; keep that. The GitHub repo is still `openpos-app`
+  until the owner renames it.

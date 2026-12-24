@@ -50,7 +50,7 @@ jobs:
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v7
         with:
-          name: openpos-debug-apk
+          name: billtill-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
 
       - name: Publish APK as a GitHub Release
@@ -62,9 +62,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="latest-${GITHUB_REF_NAME//\//-}"
-          cp app/build/outputs/apk/debug/app-debug.apk OpenPOS-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk BillTill-debug.apk
           gh release delete "$tag" --cleanup-tag --yes || true
-          gh release create "$tag" OpenPOS-debug.apk \
+          gh release create "$tag" BillTill-debug.apk \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "Debug APK from ${GITHUB_REF_NAME} (run ${GITHUB_RUN_NUMBER})" \
