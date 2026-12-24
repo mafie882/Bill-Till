@@ -12,13 +12,19 @@ object SaleTotal {
      * extra charges, plus the round-off (negative when the shop took less).
      * Never below zero.
      */
+    fun discount(entered: Double, subTotal: Double): Double =
+        entered.coerceIn(0.0, subTotal.coerceAtLeast(0.0))
+
     fun of(
         lines: List<PosRepository.CartLine>,
         discountAmount: Double,
         extraCharges: List<ResolvedCharge>,
         roundOffAdjustment: Double
-    ): Double = (
-        lines.sumOf { it.lineSubtotal } - discountAmount + lines.sumOf { it.lineTax } +
-            extraCharges.sumOf { it.amount } + roundOffAdjustment
-        ).coerceAtLeast(0.0)
+    ): Double {
+        val subTotal = lines.sumOf { it.lineSubtotal }
+        return (
+            subTotal - discount(discountAmount, subTotal) + lines.sumOf { it.lineTax } +
+                extraCharges.sumOf { it.amount } + roundOffAdjustment
+            ).coerceAtLeast(0.0)
+    }
 }

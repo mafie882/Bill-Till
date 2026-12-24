@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -28,10 +29,21 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
     val categories by vm.categories.collectAsState()
     val existing = remember(expenseId, expenses) { expenses.find { it.id == expenseId } }
 
-    var categoryName by remember(existing) { mutableStateOf(existing?.categoryName ?: categories.firstOrNull()?.name ?: "") }
-    var amountText by remember(existing) { mutableStateOf(existing?.amount?.toString() ?: "") }
-    var note by remember(existing) { mutableStateOf(existing?.note ?: "") }
-    var newCategoryText by remember { mutableStateOf("") }
+    // Saveable, so turning the phone doesn't lose what was typed. A saved
+    // expense fills the fields once, when it has loaded.
+    var categoryName by rememberSaveable(expenseId) { mutableStateOf("") }
+    var amountText by rememberSaveable(expenseId) { mutableStateOf("") }
+    var note by rememberSaveable(expenseId) { mutableStateOf("") }
+    var formFilled by rememberSaveable(expenseId) { mutableStateOf(false) }
+    LaunchedEffect(existing) {
+        if (!formFilled && existing != null) {
+            categoryName = existing.categoryName
+            amountText = existing.amount.toString()
+            note = existing.note ?: ""
+            formFilled = true
+        }
+    }
+    var newCategoryText by rememberSaveable { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
     var deletingCategory by remember { mutableStateOf<ExpenseCategory?>(null) }
 

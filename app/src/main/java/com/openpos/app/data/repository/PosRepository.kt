@@ -285,7 +285,8 @@ class PosRepository(private val db: AppDatabase) {
             invoiceNo = invoiceNo,
             createdAt = System.currentTimeMillis(),
             subTotal = subTotal,
-            discountAmount = discountAmount,
+            // Never more than the goods come to, or reports would overstate discounts.
+            discountAmount = SaleTotal.discount(discountAmount, subTotal),
             taxAmount = taxAmount,
             total = total,
             amountPaid = amountPaid,
