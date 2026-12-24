@@ -21,7 +21,11 @@ enum class BillAlign { LEFT, CENTER, RIGHT }
 
 /** The typeface family of a text block (the style, bold or italic, is separate). */
 @Serializable
-enum class BillFontFamily { DEFAULT, SERIF, CONDENSED, CURSIVE }
+enum class BillFontFamily { DEFAULT, SERIF, CONDENSED, CURSIVE, CASUAL, TYPEWRITER, SMALL_CAPS, HEAVY }
+
+/** How wide the letters are drawn. Unlike most typefaces, this changes Bangla too. */
+@Serializable
+enum class LetterWidth { NARROW, NORMAL, WIDE }
 
 /** Where a text sits inside a block that is taller than it needs. */
 @Serializable
@@ -84,7 +88,10 @@ data class BillElement(
     val serialNumbers: Boolean = false,
     val tableHeader: Boolean = true,
     /** A barcode's text under the bars. */
-    val caption: Boolean = true
+    val caption: Boolean = true,
+    val letterWidth: LetterWidth = LetterWidth.NORMAL,
+    /** Thickens every stroke, for printers that print faintly. */
+    val extraDark: Boolean = false
 ) {
     val isText: Boolean get() = type == ElementType.TEXT || type == ElementType.DYNAMIC_FIELD
 
@@ -132,7 +139,8 @@ data class ReceiptTemplate(
             x = table.x, y = 0f, width = table.width, height = ceil(table.fontSize * 1.3f) + 4f,
             fontSize = table.fontSize, fontStyle = table.fontStyle, fontFamily = table.fontFamily,
             textAlign = table.textAlign, textCase = table.textCase,
-            lineSpacing = table.lineSpacing, letterSpacing = table.letterSpacing
+            lineSpacing = table.lineSpacing, letterSpacing = table.letterSpacing,
+            letterWidth = table.letterWidth, extraDark = table.extraDark
         )
         val footer = elements.firstOrNull { "{{footer}}" in it.content && it.y >= table.y + table.height - 4f }
         val placed = if (footer == null) {

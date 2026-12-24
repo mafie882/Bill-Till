@@ -7,6 +7,7 @@ import com.openpos.app.receipt.BillData
 import com.openpos.app.receipt.BillElement
 import com.openpos.app.receipt.BillFontFamily
 import com.openpos.app.receipt.ElementType
+import com.openpos.app.receipt.LetterWidth
 import com.openpos.app.receipt.ReceiptRenderer
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -26,5 +27,20 @@ class FontTest {
         for ((a, first) in drawn) for ((b, second) in drawn) {
             if (a < b) assertFalse("$a and $b look the same", first.sameAs(second))
         }
+    }
+
+    @Test fun letterWidthAndExtraDarkChangeBanglaToo() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val renderer = ReceiptRenderer(BillData.sample(context, null))
+        val plain = BillElement(
+            type = ElementType.TEXT, content = "মোট টাকা",
+            x = 0f, y = 0f, width = 384f, height = 60f, fontSize = 30f
+        )
+        fun draw(e: BillElement) =
+            Bitmap.createBitmap(384, 60, Bitmap.Config.ARGB_8888).also { renderer.draw(Canvas(it), e) }
+        val before = draw(plain)
+        assertFalse("narrow", before.sameAs(draw(plain.copy(letterWidth = LetterWidth.NARROW))))
+        assertFalse("wide", before.sameAs(draw(plain.copy(letterWidth = LetterWidth.WIDE))))
+        assertFalse("extra dark", before.sameAs(draw(plain.copy(extraDark = true))))
     }
 }

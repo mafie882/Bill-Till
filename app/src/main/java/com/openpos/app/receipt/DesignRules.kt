@@ -89,7 +89,9 @@ object BlockStyles {
                 strikethrough = source.strikethrough,
                 letterSpacing = source.letterSpacing,
                 lineSpacing = source.lineSpacing,
-                textCase = source.textCase
+                textCase = source.textCase,
+                letterWidth = source.letterWidth,
+                extraDark = source.extraDark
             )
             if (source.isText && target.isText) out = out.copy(verticalAlign = source.verticalAlign)
         }

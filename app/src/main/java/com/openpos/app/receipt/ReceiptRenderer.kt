@@ -181,18 +181,15 @@ class ReceiptRenderer(private val data: BillData) {
             isUnderlineText = e.underline
             isStrikeThruText = e.strikethrough
             letterSpacing = e.letterSpacing
-            val style = when (e.fontStyle) {
-                BillFontStyle.BOLD -> Typeface.BOLD
-                BillFontStyle.ITALIC -> if (bold) Typeface.BOLD_ITALIC else Typeface.ITALIC
-                BillFontStyle.BOLD_ITALIC -> Typeface.BOLD_ITALIC
-                else -> if (bold) Typeface.BOLD else Typeface.NORMAL
+            typeface = billTypeface(e, bold)
+            textScaleX = when (e.letterWidth) {
+                LetterWidth.NARROW -> 0.8f
+                LetterWidth.NORMAL -> 1f
+                LetterWidth.WIDE -> 1.25f
             }
-            typeface = when {
-                e.fontStyle == BillFontStyle.MONOSPACE -> Typeface.create(Typeface.MONOSPACE, style)
-                e.fontFamily == BillFontFamily.SERIF -> Typeface.create("serif", style)
-                e.fontFamily == BillFontFamily.CONDENSED -> Typeface.create("sans-serif-condensed", style)
-                e.fontFamily == BillFontFamily.CURSIVE -> Typeface.create("cursive", style)
-                else -> Typeface.create(Typeface.DEFAULT, style)
+            if (e.extraDark) {
+                style = Paint.Style.FILL_AND_STROKE
+                strokeWidth = size * 0.035f
             }
         }
 
@@ -569,4 +566,27 @@ class ReceiptRenderer(private val data: BillData) {
         const val FRAME = 2f
         const val COLUMN_GAP = 8f
     }
+}
+
+/** The typeface a text block prints in. The Style sheet's sample line uses it too. */
+internal fun billTypeface(e: BillElement, bold: Boolean = false): Typeface {
+    val style = when (e.fontStyle) {
+        BillFontStyle.BOLD -> Typeface.BOLD
+        BillFontStyle.ITALIC -> if (bold) Typeface.BOLD_ITALIC else Typeface.ITALIC
+        BillFontStyle.BOLD_ITALIC -> Typeface.BOLD_ITALIC
+        else -> if (bold) Typeface.BOLD else Typeface.NORMAL
+    }
+    if (e.fontStyle == BillFontStyle.MONOSPACE) return Typeface.create(Typeface.MONOSPACE, style)
+    // Names of fonts Android ships with; a phone without one falls back to its standard font.
+    val family = when (e.fontFamily) {
+        BillFontFamily.DEFAULT -> return Typeface.create(Typeface.DEFAULT, style)
+        BillFontFamily.SERIF -> "serif"
+        BillFontFamily.CONDENSED -> "sans-serif-condensed"
+        BillFontFamily.CURSIVE -> "cursive"
+        BillFontFamily.CASUAL -> "casual"
+        BillFontFamily.TYPEWRITER -> "serif-monospace"
+        BillFontFamily.SMALL_CAPS -> "sans-serif-smallcaps"
+        BillFontFamily.HEAVY -> "sans-serif-black"
+    }
+    return Typeface.create(family, style)
 }

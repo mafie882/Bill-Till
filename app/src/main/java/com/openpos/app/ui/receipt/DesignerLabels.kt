@@ -4,6 +4,7 @@ import com.openpos.app.R
 import com.openpos.app.i18n.str
 import com.openpos.app.receipt.BillAlign
 import com.openpos.app.receipt.BillFontFamily
+import com.openpos.app.receipt.LetterWidth
 import com.openpos.app.receipt.BillFontStyle
 import com.openpos.app.receipt.BillVAlign
 import com.openpos.app.receipt.ElementShape
@@ -63,6 +64,18 @@ internal fun BillFontFamily.label() = str(
         BillFontFamily.SERIF -> R.string.family_serif
         BillFontFamily.CONDENSED -> R.string.family_condensed
         BillFontFamily.CURSIVE -> R.string.family_cursive
+        BillFontFamily.CASUAL -> R.string.family_casual
+        BillFontFamily.TYPEWRITER -> R.string.family_typewriter
+        BillFontFamily.SMALL_CAPS -> R.string.family_small_caps
+        BillFontFamily.HEAVY -> R.string.family_heavy
+    }
+)
+
+internal fun LetterWidth.label() = str(
+    when (this) {
+        LetterWidth.NARROW -> R.string.width_narrow
+        LetterWidth.NORMAL -> R.string.width_normal
+        LetterWidth.WIDE -> R.string.width_wide
     }
 )
 

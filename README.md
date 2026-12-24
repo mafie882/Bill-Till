@@ -95,7 +95,8 @@ reach a receipt printer you paired yourself).
     scanned; it needs a plain English invoice number), a *spacer* for blank
     space, and an *item count* line
   - **Text styling** (*Style* on a selected block) — typeface (standard, serif,
-    condensed, handwriting), underline, strikethrough, letter spacing, line
+    condensed, handwriting, casual, typewriter, small capitals, heavy), narrow,
+    normal or wide letters, extra-dark printing, underline, strikethrough, letter spacing, line
     spacing, UPPERCASE / lowercase / Title Case, and top / middle / bottom
     position inside the block. Dividers can be solid, dashed, dotted, double or
     a cut line with scissors

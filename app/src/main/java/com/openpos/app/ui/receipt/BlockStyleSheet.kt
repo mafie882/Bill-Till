@@ -1,6 +1,5 @@
 package com.openpos.app.ui.receipt
 
-import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -30,7 +29,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openpos.app.receipt.BillElement
-import com.openpos.app.receipt.BillFontStyle
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import com.openpos.app.receipt.BillFontFamily
@@ -39,6 +37,8 @@ import com.openpos.app.receipt.ReceiptRenderer
 import com.openpos.app.receipt.withFamily
 import com.openpos.app.receipt.ElementShape
 import com.openpos.app.receipt.ElementType
+import com.openpos.app.receipt.LetterWidth
+import com.openpos.app.receipt.billTypeface
 import com.openpos.app.receipt.LineStyle
 import com.openpos.app.receipt.ShowWhen
 import com.openpos.app.receipt.TableLayout
@@ -69,7 +69,7 @@ fun BlockStyleSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
                     Text(
                         str(R.string.font_sample),
                         fontSize = 22.sp,
-                        fontFamily = FontFamily(sampleTypeface(e)),
+                        fontFamily = FontFamily(billTypeface(e)),
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
                     Text(str(R.string.style_family_note), style = MaterialTheme.typography.bodySmall)
@@ -79,6 +79,10 @@ fun BlockStyleSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
                     ChoiceRow(str(R.string.style_case), TextCase.entries, e.textCase, { it.label() }) {
                         vm.update(e.copy(textCase = it))
                     }
+                    ChoiceRow(str(R.string.style_letter_width), LetterWidth.entries, e.letterWidth, { it.label() }) {
+                        vm.update(e.copy(letterWidth = it))
+                    }
+                    SwitchRow(str(R.string.style_extra_dark), e.extraDark) { vm.update(e.copy(extraDark = it)) }
                     SectionTitle(str(R.string.style_decoration))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
@@ -209,21 +213,4 @@ private fun SliderRow(
         },
         valueRange = range
     )
-}
-
-/** The same typeface the renderer picks for this block (see `ReceiptRenderer.paint`). */
-private fun sampleTypeface(e: BillElement): Typeface {
-    val style = when (e.fontStyle) {
-        BillFontStyle.BOLD -> Typeface.BOLD
-        BillFontStyle.ITALIC -> Typeface.ITALIC
-        BillFontStyle.BOLD_ITALIC -> Typeface.BOLD_ITALIC
-        else -> Typeface.NORMAL
-    }
-    return when {
-        e.fontStyle == BillFontStyle.MONOSPACE -> Typeface.create(Typeface.MONOSPACE, style)
-        e.fontFamily == BillFontFamily.SERIF -> Typeface.create("serif", style)
-        e.fontFamily == BillFontFamily.CONDENSED -> Typeface.create("sans-serif-condensed", style)
-        e.fontFamily == BillFontFamily.CURSIVE -> Typeface.create("cursive", style)
-        else -> Typeface.create(Typeface.DEFAULT, style)
-    }
 }
