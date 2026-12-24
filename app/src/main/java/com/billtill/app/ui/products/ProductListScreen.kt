@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.RequestQuote
 import androidx.compose.material.icons.filled.Sell
@@ -52,6 +53,7 @@ fun ProductListScreen(
     onAddProduct: () -> Unit,
     onEditProduct: (Long) -> Unit,
     onOpenCategories: () -> Unit = {},
+    onOpenLabels: () -> Unit = {},
     onOpenSalesHistory: () -> Unit = {},
     onOpenQuotations: () -> Unit = {}
 ) {
@@ -98,7 +100,8 @@ fun ProductListScreen(
                         },
                         onOpenQuotations = onOpenQuotations,
                         onOpenSalesHistory = onOpenSalesHistory,
-                        onOpenCategories = onOpenCategories
+                        onOpenCategories = onOpenCategories,
+                        onOpenLabels = onOpenLabels
                     )
                 }
             )
@@ -207,7 +210,8 @@ private fun SellMenu(
     onNewQuotation: () -> Unit,
     onOpenQuotations: () -> Unit,
     onOpenSalesHistory: () -> Unit,
-    onOpenCategories: () -> Unit
+    onOpenCategories: () -> Unit,
+    onOpenLabels: () -> Unit
 ) {
     var open by remember { mutableStateOf(false) }
 
@@ -235,6 +239,7 @@ private fun SellMenu(
             entry(str(R.string.sales_history), Icons.Default.History, onOpenSalesHistory)
             if (canManageProducts) {
                 entry(str(R.string.categories), Icons.Default.Sell, onOpenCategories)
+                entry(str(R.string.print_labels), Icons.Default.QrCode2, onOpenLabels)
             }
         }
     }

@@ -12,7 +12,7 @@ on it.
   tests in `app/src/test` (the catalog rules in `CatalogLogic.kt`; the bill
   designer's `ReceiptTemplate`, `DesignRules.kt` and `DesignLibrary.kt`; the
   money sums: `ReturnMath`, `SaleMoney`, `SaleTotal`, `ShopFigures`; and
-  `DocumentNumbers`), run by
+  `DocumentNumbers`; and `LabelRules`), run by
   the separate `test` job in the same workflow: it never blocks the APK, so
   check BOTH jobs before merging. Say plainly what was NOT run on a real device.
   Keep new money rules in plain Kotlin like these (no `PosRepository`, no
@@ -380,6 +380,10 @@ on it.
   `ReceiptTemplate.sanitized()` first (it caps the number of blocks, the text
   and the sizes), and a file is read with a 1 MB limit. Design files are plain
   JSON; there is no network.
+- Product labels (`ui/labels/`, `util/LabelPrint.kt`, rules in
+  `data/LabelRules.kt`, tested) encode `Product.barcode`, which is what the Sell
+  scanner looks up. A missing one is made and saved only after the owner agrees
+  (`PosRepository.assignBarcodes`).
 - The barcode block is Code 128 (`Code128Writer`): plain ASCII only, other
   text draws nothing rather than failing the bill.
 - Show stored photos with `LocalProductImage`, which decodes them at the size

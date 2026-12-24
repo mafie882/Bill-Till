@@ -5,6 +5,7 @@ import com.billtill.app.data.AppDatabase
 import com.billtill.app.data.ChargeCodec
 import com.billtill.app.data.CreditSplit
 import com.billtill.app.data.DocumentNumbers
+import com.billtill.app.data.LabelRules
 import com.billtill.app.data.ResolvedCharge
 import com.billtill.app.data.ReturnMath
 import com.billtill.app.data.ReturnRequest
@@ -101,6 +102,18 @@ class PosRepository(private val db: AppDatabase) {
      */
     suspend fun setFavorite(productId: Long, favorite: Boolean) =
         db.productDao().setFavorite(productId, favorite)
+
+    /** Gives each of [productIds] that has no barcode a new one of its own, for printing labels. */
+    suspend fun assignBarcodes(productIds: List<Long>) = db.withTransaction {
+        val dao = db.productDao()
+        for (id in productIds) {
+            val product = dao.getById(id) ?: continue
+            if (!product.barcode.isNullOrBlank()) continue
+            var code = LabelRules.newCode()
+            while (dao.countWithBarcode(code) > 0) code = LabelRules.newCode()
+            dao.setBarcodeIfBlank(id, code)
+        }
+    }
 
     suspend fun deleteProduct(product: Product) = db.productDao().delete(product)
 

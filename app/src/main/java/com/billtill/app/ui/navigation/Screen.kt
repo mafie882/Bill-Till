@@ -7,6 +7,7 @@ sealed class Screen(val route: String) {
         fun create(productId: Long) = "product_edit/$productId"
     }
     data object Categories : Screen("categories")
+    data object Labels : Screen("labels")
     data object Checkout : Screen("checkout")
     data object Receipt : Screen("receipt/{saleId}") {
         fun create(saleId: Long) = "receipt/$saleId"

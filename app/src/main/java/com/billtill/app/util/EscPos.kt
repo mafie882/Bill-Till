@@ -47,10 +47,33 @@ object EscPos {
      * print this way, so the logo, ৳ and Bangla text come out as drawn.
      */
     fun buildRaster(bitmap: Bitmap): ByteArray {
-        val width = bitmap.width
-        val rowBytes = (width + 7) / 8
         val out = ByteArrayOutputStream()
         out.write(ESC); out.write('@'.code) // init
+        out.raster(bitmap)
+        out.feedAndCut()
+        return out.toByteArray()
+    }
+
+    /**
+     * Product labels, one after another with a single cut at the end. Each
+     * picture is sent as many times as its count; they are taken one at a time,
+     * so only one is in memory.
+     */
+    fun buildLabels(pictures: Sequence<Pair<Bitmap, Int>>): ByteArray {
+        val out = ByteArrayOutputStream()
+        out.write(ESC); out.write('@'.code) // init
+        for ((bitmap, copies) in pictures) {
+            val bytes = ByteArrayOutputStream().also { it.raster(bitmap) }.toByteArray()
+            bitmap.recycle()
+            repeat(copies) { out.write(bytes) }
+        }
+        out.feedAndCut()
+        return out.toByteArray()
+    }
+
+    private fun ByteArrayOutputStream.raster(bitmap: Bitmap) {
+        val width = bitmap.width
+        val rowBytes = (width + 7) / 8
         var top = 0
         while (top < bitmap.height) {
             // Short bands, so printers with small buffers keep up.
@@ -66,14 +89,12 @@ object EscPos {
                     band[i] = (band[i].toInt() or (0x80 shr (x % 8))).toByte()
                 }
             }
-            out.write(GS); out.write('v'.code); out.write('0'.code); out.write(0)
-            out.write(rowBytes and 0xFF); out.write(rowBytes shr 8)
-            out.write(rows and 0xFF); out.write(rows shr 8)
-            out.write(band)
+            write(GS); write('v'.code); write('0'.code); write(0)
+            write(rowBytes and 0xFF); write(rowBytes shr 8)
+            write(rows and 0xFF); write(rows shr 8)
+            write(band)
             top += rows
         }
-        out.feedAndCut()
-        return out.toByteArray()
     }
 
     private fun totalRow(label: String, value: String, lineWidth: Int): String =

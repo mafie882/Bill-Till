@@ -1168,4 +1168,22 @@
     <string name="replace_cart_quote_text">বর্তমান কার্ট খালি নয়। \"%1$s\" লোড করলে এটি বদলে যাবে।</string>
     <string name="delete_quote_explain">এই কোটেশনটি স্থায়ীভাবে মুছে যাবে।</string>
     <string name="delete_held_explain">হোল্ড করা এই অর্ডারটি স্থায়ীভাবে মুছে যাবে।</string>
+    <string name="print_labels">বারকোড / QR কোড প্রিন্ট</string>
+    <string name="label_barcode">বারকোড</string>
+    <string name="label_qr">QR কোড</string>
+    <string name="label_show_name">পণ্যের নাম</string>
+    <string name="label_show_price">দাম</string>
+    <string name="label_no_code">এখনো বারকোড নেই: প্রিন্ট করার সময় তৈরি হবে</string>
+    <string name="label_bad_barcode">বারকোড হিসেবে প্রিন্ট করা যাবে না। QR কোড বেছে নিন।</string>
+    <string name="label_bad_qr">QR কোড হিসেবে প্রিন্ট করা যাবে না</string>
+    <string name="label_count">লেবেল</string>
+    <string name="label_fewer">একটি লেবেল কমান</string>
+    <string name="label_more">একটি লেবেল বাড়ান</string>
+    <string name="label_total">প্রিন্ট হবে %1$sটি লেবেল</string>
+    <string name="label_too_many">একবারে সর্বোচ্চ %1$sটি লেবেল প্রিন্ট করুন</string>
+    <string name="label_clear">মুছুন</string>
+    <string name="label_assign_title">নতুন বারকোড তৈরি করবেন?</string>
+    <string name="label_assign_message">%1$sটি পণ্যের বারকোড নেই। প্রতিটিতে একটি নতুন বারকোড সেভ হবে, যাতে লেবেল স্ক্যান করলে পণ্যটি পাওয়া যায়।</string>
+    <string name="label_assign_confirm">সেভ করে প্রিন্ট</string>
+    <string name="couldnt_draw_labels">লেবেল তৈরি করা যায়নি</string>
 </resources>

@@ -60,6 +60,19 @@ reach a receipt printer you paired yourself).
   the till only: it isn't printed on the bill. A whole bill is received at once,
   not item by item, and stock is still deducted at the sale
 
+### Barcode and QR code labels
+
+- *Print barcodes / QR codes* in the Sell screen's ⋮ menu (needs the permission
+  to add and edit products). Choose barcode (Code 128) or QR code, whether to
+  show the name and price, and how many labels of each product, up to 200 at once
+- Print them on the Bluetooth receipt printer (one under another, with a dashed
+  line to cut along) or in rows on A4 pages / "Save as PDF". Labels are 48 mm wide
+- A product without a barcode is given a new one, after asking, so that scanning
+  its label on the Sell screen adds it to the cart. Long or non-English codes
+  print as QR codes only
+- Made for ESC/POS receipt printers; sticker label printers that use another
+  language aren't supported over Bluetooth
+
 ### Quotations
 
 - Start one from *New quotation* in the Sell screen's ⋮ menu, save it for a customer,

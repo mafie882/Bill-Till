@@ -39,6 +39,7 @@ import com.billtill.app.ui.customers.CustomerDetailScreen
 import com.billtill.app.ui.customers.CustomerListScreen
 import com.billtill.app.ui.expenses.ExpenseEditScreen
 import com.billtill.app.ui.inventory.InventoryScreen
+import com.billtill.app.ui.labels.LabelsScreen
 import com.billtill.app.ui.money.MoneyScreen
 import com.billtill.app.ui.products.ProductEditScreen
 import com.billtill.app.ui.products.ProductListScreen
@@ -141,6 +142,7 @@ fun BillTillNavGraph() {
                     onAddProduct = { navController.navigate(Screen.ProductEdit.create(0)) },
                     onEditProduct = { id -> navController.navigate(Screen.ProductEdit.create(id)) },
                     onOpenCategories = { navController.navigate(Screen.Categories.route) },
+                    onOpenLabels = { navController.navigate(Screen.Labels.route) },
                     onOpenSalesHistory = { navController.navigate(Screen.SalesHistory.route) },
                     onOpenQuotations = { navController.navigate(Screen.Quotations.route) }
                 )
@@ -165,6 +167,12 @@ fun BillTillNavGraph() {
             composable(Screen.Categories.route) {
                 RequiresPermission(cartViewModel, Permission.MANAGE_PRODUCTS) {
                     CategoryScreen(onBack = { navController.popBackStack() })
+                }
+            }
+            composable(Screen.Labels.route) {
+                // It can give a product a new barcode, which is editing the product.
+                RequiresPermission(cartViewModel, Permission.MANAGE_PRODUCTS) {
+                    LabelsScreen(onBack = { navController.popBackStack() })
                 }
             }
             composable(Screen.Cart.route) {

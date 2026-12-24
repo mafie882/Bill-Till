@@ -18,14 +18,19 @@ object ThermalPrint {
     private val mutex = Mutex()
 
     /** [draw] is given the app's context; it must not hold on to a screen. */
-    fun send(context: Context, address: String, draw: suspend (Context) -> ByteArray) {
+    fun send(
+        context: Context,
+        address: String,
+        drawFailed: Int = R.string.couldnt_draw_bill,
+        draw: suspend (Context) -> ByteArray
+    ) {
         val app = context.applicationContext as BillTillApp
         Toast.makeText(app, str(R.string.printing), Toast.LENGTH_SHORT).show()
         app.appScope.launch {
             val message = mutex.withLock {
                 val bytes = runCatching { draw(app) }.getOrNull()
                 when {
-                    bytes == null -> str(R.string.couldnt_draw_bill)
+                    bytes == null -> str(drawFailed)
                     BtPrinter.print(app, address, bytes).isSuccess -> str(R.string.sent_to_printer)
                     else -> str(R.string.printer_unreachable)
                 }
