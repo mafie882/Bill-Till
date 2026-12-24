@@ -362,7 +362,7 @@ on it.
   wider than the paper in to the side margins (`ReceiptTemplate.resizedTo`).
   The grid lines and the snapping share `GRID_STEP` (ReceiptCanvas.kt).
 - Thermal printing goes through `ThermalPrint.send`, and taking a catalog through
-  `CatalogApply`: both run on `OpenPosApp.appScope`, because a screen's scope is
+  `CatalogApply`: both run on `BillTillApp.appScope`, because a screen's scope is
   cancelled when it is left or turned, which cut bills off half-way.
 - Template units are printer dots: 58 mm paper is 384 wide, 80 mm is 576, 8
   dots to the millimetre. *Extra paper after the bill* (`feedMm`) is added by
