@@ -34,8 +34,13 @@ on it.
   owner's agreement). Fetch before merging, merge with
   `git merge --no-ff <branch>`, then check `git diff --quiet HEAD <branch>` so
   the merged tree is identical to what CI built. Put `[skip ci]` in the merge
-  message, so `master` is not built again: the release of the branch you just
-  merged is the build of `master`. A deleted branch leaves its release behind.
+  message, so the push itself doesn't build. A deleted branch leaves its
+  release behind.
+- After every merge that changes the app, rebuild `master` so that
+  `latest-master` (the link the owner shares with users) is current:
+  `gh api -X POST repos/mafie882/openpos-app/actions/workflows/build.yml/dispatches -f ref=master`,
+  then watch that run until both jobs are green, and check that the
+  `latest-master` release points at the merge commit.
 - Put `[skip ci]` in the message of docs-only commits to avoid a pointless rebuild.
 - `git merge` has no `-F`; use several `-m` paragraphs. The clone is shallow and
   single-branch, so fetch another branch with an explicit refspec
