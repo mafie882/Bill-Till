@@ -21,6 +21,7 @@ import com.openpos.app.data.entity.Product
 import com.openpos.app.data.entity.Sale
 import com.openpos.app.data.entity.StaffUser
 import com.openpos.app.data.permissionSet
+import com.openpos.app.data.SaleTotal
 import com.openpos.app.data.repository.PosRepository
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -239,8 +240,11 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     val taxTotal get() = lines.value.sumOf { it.tax }
     val extraChargesTotal get() = extraCharges.sumOf { it.resolve(subTotal) }
 
+    /** The order discount as it applies to the cart now: never more than the goods come to. */
+    val appliedDiscount get() = SaleTotal.discount(orderDiscount, subTotal)
+
     /** Total before any manual round-off / "accept a bit less" adjustment. */
-    val rawTotal get() = (subTotal - orderDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0)
+    val rawTotal get() = (subTotal - appliedDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0)
     val grandTotal get() = (rawTotal + roundOffAdjustment).coerceAtLeast(0.0)
     val itemCount get() = lines.value.sumOf { it.quantity }
 
@@ -275,7 +279,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 existing[index] = existing[index].copy(quantity = quantity)
             }
             lines.value = existing
-            if (existing.isEmpty()) clearRoundOff()
+            if (existing.isEmpty()) onCartEmptied()
         }
     }
 
@@ -306,8 +310,14 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         if (index in existing.indices) {
             existing.removeAt(index)
             lines.value = existing
-            if (existing.isEmpty()) clearRoundOff()
+            if (existing.isEmpty()) onCartEmptied()
         }
+    }
+
+    /** A discount and a round-off were agreed for these goods, not for whatever comes next. */
+    private fun onCartEmptied() {
+        orderDiscount = 0.0
+        clearRoundOff()
     }
 
     fun clearCart() {
@@ -354,7 +364,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 com.openpos.app.data.entity.Quotation(
                     quoteNo = quoteNo,
                     linesJson = HeldOrderCodec.encode(dtoLines),
-                    orderDiscount = orderDiscount,
+                    orderDiscount = appliedDiscount,
                     customerName = customerName.ifBlank { null },
                     note = note.trim().ifBlank { null },
                     createdAt = System.currentTimeMillis(),
@@ -422,7 +432,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         val order = HeldOrder(
             label = label.ifBlank { str(R.string.parked_order) },
             linesJson = HeldOrderCodec.encode(dtoLines),
-            orderDiscount = orderDiscount,
+            orderDiscount = appliedDiscount,
             customerName = customerName.ifBlank { null },
             note = note.trim().ifBlank { null },
             createdAt = System.currentTimeMillis(),
@@ -531,7 +541,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 val saleId = if (pending == null) {
                     repository.completeSale(
                         lines = repoLines,
-                        discountAmount = orderDiscount,
+                        discountAmount = appliedDiscount,
                         amountPaid = amountPaid,
                         paymentMethod = paymentMethod,
                         customerName = customerName.ifBlank { null },
@@ -548,7 +558,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     repository.completeExchange(
                         request = pending.request,
                         lines = repoLines,
-                        discountAmount = orderDiscount,
+                        discountAmount = appliedDiscount,
                         moneyReceived = amountPaid,
                         allowDue = allowDue,
                         paymentMethod = paymentMethod,

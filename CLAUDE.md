@@ -18,6 +18,10 @@ on it.
   Keep new money rules in plain Kotlin like these (no `PosRepository`, no
   `str()`) so they can be tested: `PosRepository.saleTotal` only calls
   `SaleTotal.of`.
+- `.github/workflows/emulator.yml` runs the app on an Android emulator
+  (`app/src/androidTest`, `SmokeTest`): cash sale, order discount, and an expense
+  form across a screen restart. It publishes nothing. The tests write to the
+  app's database, so never run them on the shop's phone.
 - Make changes on a branch, push it, watch the run
   (`gh run list` / `gh run watch <id> --exit-status`), and merge to `master`
   only when it is green (both jobs). A failed build publishes no APK,

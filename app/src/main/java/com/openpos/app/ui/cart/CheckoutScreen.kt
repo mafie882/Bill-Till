@@ -38,7 +38,7 @@ fun CheckoutScreen(
     // Typing a lower amount due is a discount too, so it needs the same permission.
     // Round to 5 / 10 stays open to everyone: it's a small, recorded round-off.
     val canGiveDiscounts = cartViewModel.can(com.openpos.app.data.Permission.GIVE_DISCOUNTS)
-    var discountText by remember { mutableStateOf(if (cartViewModel.orderDiscount == 0.0) "" else cartViewModel.orderDiscount.toString()) }
+    var discountText by remember { mutableStateOf(if (cartViewModel.appliedDiscount == 0.0) "" else cartViewModel.appliedDiscount.toString()) }
     var amountPaidText by rememberSaveable { mutableStateOf("") }
     var selectedMethod by rememberSaveable { mutableStateOf(paymentMethods.first()) }
     var bankName by rememberSaveable { mutableStateOf("") }
@@ -128,7 +128,12 @@ fun CheckoutScreen(
 
             OutlinedTextField(
                 value = discountText,
-                onValueChange = { if (canGiveDiscounts && '-' !in it) discountText = it },
+                // A discount bigger than the goods is a typo: the keystroke is refused.
+                onValueChange = {
+                    if (canGiveDiscounts && '-' !in it && (it.toAmountOrNull() ?: 0.0) <= cartViewModel.subTotal) {
+                        discountText = it
+                    }
+                },
                 label = { Text(if (canGiveDiscounts) str(R.string.order_discount) else str(R.string.order_discount_locked)) },
                 enabled = canGiveDiscounts,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),

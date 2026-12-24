@@ -252,7 +252,7 @@ fun CartScreen(
                     Column(Modifier.padding(16.dp)) {
                         TotalsRow(str(R.string.subtotal), cartViewModel.subTotal)
                         TotalsRow(str(R.string.tax), cartViewModel.taxTotal)
-                        TotalsRow(str(R.string.discount), -cartViewModel.orderDiscount)
+                        TotalsRow(str(R.string.discount), -cartViewModel.appliedDiscount)
                         if (cartViewModel.extraCharges.isNotEmpty()) {
                             TotalsRow(str(R.string.extra_charges), cartViewModel.extraChargesTotal)
                         }
