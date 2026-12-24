@@ -312,7 +312,9 @@ on it.
   design saved for one paper never applies to another. Fonts are the system's
   (`ReceiptRenderer.paint`, nothing bundled): Bangla relies on the phone's Bangla
   font, and cursive/condensed/monospace may not have Bangla letters. The Style
-  sheet shows a sample line (`font_sample`) in the block's typeface to check that.
+  sheet covers the bill, so it shows the selected block drawn by the renderer
+  (`BlockPreview`) and a sample line (`font_sample`). Monospace is a *Font*
+  choice that overrides the typeface, so picking a typeface clears it (`withFamily`).
 - Sale bills: the in-app receipt (`DesignedBill`, shown after checkout and from
   Sales history), thermal, PDF and the full-page A4 print (`BillOutput.printA4`)
   all come from the bill designer (`receipt/`), drawn by `ReceiptRenderer.draw`;

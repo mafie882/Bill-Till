@@ -126,8 +126,8 @@ reach a receipt printer you paired yourself).
     sale bill, advance receipt, due payment receipt, money in receipt and
     quotation. Each has its own design, its own fields and its own sample data
     (including a Bangla sample), and every line is a block you can edit. A
-    block's Style sheet shows a sample line in its typeface so you can check
-    fonts and Bangla letters on your phone. Money receipts always print on the
+    block's Style sheet shows the block itself and a sample line in its typeface
+    so you can check fonts and Bangla letters on your phone. Money receipts always print on the
     thermal printer as a picture
   - **Additional information** — what was typed in the cart is a block of its
     own, apart from the items table, so it can be moved and styled like any

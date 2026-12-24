@@ -130,3 +130,12 @@ object BillRules {
     fun shows(condition: ShowWhen, tags: Set<ShowWhen>): Boolean =
         condition == ShowWhen.ALWAYS || condition in tags
 }
+
+/**
+ * The block with [family] picked as its typeface. Monospace (a *Font* choice)
+ * draws its own letters whatever the typeface is, so picking a typeface leaves it.
+ */
+fun BillElement.withFamily(family: BillFontFamily): BillElement = copy(
+    fontFamily = family,
+    fontStyle = if (fontStyle == BillFontStyle.MONOSPACE) BillFontStyle.NORMAL else fontStyle
+)

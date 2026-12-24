@@ -1053,6 +1053,7 @@
     <string name="style_header">Header row</string>
     <string name="style_line">Line style</string>
     <string name="style_show_when">Print this block</string>
+    <string name="style_family_note">Typeface changes English letters and numbers most. Bangla letters may look the same, depending on the phone.</string>
     <string name="style_show_when_note">A block waiting for its condition shows faded here. Pick a sample bill above to see the design as it prints.</string>
     <string name="designs_full">You can keep up to %1$s designs. Delete one first.</string>
     <string name="design_saved_as">Saved as %1$s</string>
