@@ -40,6 +40,14 @@ class LabelsViewModel(private val repository: PosRepository) : ViewModel() {
         else copies[productId] = count.coerceAtMost(LabelRules.MAX_LABELS)
     }
 
+    /** One label for each of [productIds] that has none. False if the limit left some out. */
+    fun selectAll(productIds: List<Long>): Boolean {
+        val wanted = productIds.count { (copies[it] ?: 0) == 0 }
+        val added = LabelRules.toSelect(productIds, copies)
+        added.forEach { copies[it] = 1 }
+        return added.size == wanted
+    }
+
     /** Saves a barcode to each of [productIds] that lacks one, then lets the print go ahead. */
     fun assignThenPrint(productIds: List<Long>, target: LabelTarget) {
         viewModelScope.launch {

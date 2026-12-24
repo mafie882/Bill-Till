@@ -1200,4 +1200,5 @@
     <string name="label_assign_confirm">Save and print</string>
     <string name="couldnt_draw_labels">Couldn\'t prepare the labels</string>
     <string name="blank_is_automatic">Blank: automatic</string>
+    <string name="label_select_all">Select all</string>
 </resources>

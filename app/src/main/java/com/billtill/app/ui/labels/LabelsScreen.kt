@@ -1,5 +1,6 @@
 package com.billtill.app.ui.labels
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -58,6 +59,10 @@ fun LabelsScreen(onBack: () -> Unit) {
     }
     val tooMany = total > LabelRules.MAX_LABELS
     val canPrint = total > 0 && !tooMany && !unprintable
+    // "Select all" takes what the list shows, leaving out codes this kind can't print.
+    val selectable = visible.filter { p ->
+        p.barcode.isNullOrBlank() || LabelRules.canPrint(p.barcode, vm.type)
+    }.map { it.id }
 
     var confirmFor by rememberSaveable { mutableStateOf<LabelTarget?>(null) }
     var showPrinterPicker by rememberSaveable { mutableStateOf(false) }
@@ -143,6 +148,20 @@ fun LabelsScreen(onBack: () -> Unit) {
                             color = if (tooMany) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f)
                         )
+                        TextButton(
+                            onClick = {
+                                if (!vm.selectAll(selectable)) {
+                                    Toast.makeText(
+                                        context,
+                                        str(R.string.label_too_many, LabelRules.MAX_LABELS.toString()),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }
+                            },
+                            enabled = selectable.any { (vm.copies[it] ?: 0) == 0 }
+                        ) {
+                            Text(str(R.string.label_select_all))
+                        }
                         TextButton(onClick = { vm.copies.clear() }, enabled = total > 0) {
                             Text(str(R.string.label_clear))
                         }

@@ -24,6 +24,15 @@ object LabelRules {
     /** Narrowest bar, in printer dots, that scans reliably. */
     private const val MIN_BAR_DOTS = 2
 
+    /**
+     * Which of [ids] "Select all" gives one label each: those with none yet,
+     * in order, only as far as [MAX_LABELS] allows. Counts already set stay.
+     */
+    fun toSelect(ids: List<Long>, copies: Map<Long, Int>): List<Long> {
+        val room = (MAX_LABELS - copies.values.sum()).coerceAtLeast(0)
+        return ids.filter { (copies[it] ?: 0) == 0 }.take(room)
+    }
+
     /** The bars of [text] as Code 128, or null if it can't be printed so that it scans. */
     fun barcodeBars(text: String): BooleanArray? {
         // Printable ASCII only: that is what Code 128 and the scanner agree on.
