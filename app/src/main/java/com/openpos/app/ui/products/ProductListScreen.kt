@@ -80,7 +80,7 @@ fun ProductListScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("OpenPOS") },
+                title = { Text("Bill Till") },
                 actions = {
                     // Scanning is used while selling, so it stays one tap away.
                     IconButton(onClick = scanToSell) {

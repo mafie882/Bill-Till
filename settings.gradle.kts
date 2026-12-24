@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "OpenPOS"
+rootProject.name = "BillTill"
 include(":app")

@@ -1,4 +1,4 @@
-# OpenPOS
+# Bill Till
 
 A free, open-source, offline point-of-sale app for Android — built as an
 alternative to proprietary POS apps like Nexchar that lock features behind
@@ -447,7 +447,7 @@ over a newer one.
 **To build it yourself:**
 
 1. Install [Android Studio](https://developer.android.com/studio) (free).
-2. Open this folder (`OpenPOS/`) as a project — **File → Open**.
+2. Open this folder (`openpos-app/`) as a project — **File → Open**.
 3. Let Android Studio sync Gradle (first sync downloads dependencies and
    can take a few minutes). If it asks about the Gradle wrapper, let it
    regenerate `gradle-wrapper.jar` automatically — that one small binary

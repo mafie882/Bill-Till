@@ -181,7 +181,7 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
         DesignsSheet(
             vm,
             onDismiss = { showDesigns = false },
-            onExport = { exporter.launch("OpenPOS-bill-design.json") },
+            onExport = { exporter.launch("BillTill-bill-design.json") },
             onImport = { importer.launch(arrayOf("*/*")) }
         )
     }

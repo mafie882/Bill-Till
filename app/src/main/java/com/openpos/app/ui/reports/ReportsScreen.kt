@@ -148,7 +148,7 @@ fun ReportsScreen() {
                                 val isExcel = format == "xlsx"
                                 val zipPassword = password
                                 val usePassword = zipPassword.isNotBlank()
-                                val baseName = "openpos-sales-${System.currentTimeMillis()}"
+                                val baseName = "billtill-sales-${System.currentTimeMillis()}"
                                 val innerName = if (isExcel) "$baseName.xlsx" else "$baseName.docx"
                                 // Building and zipping can take a moment on a big report: keep it
                                 // off the screen's own thread so the progress bar keeps moving.

@@ -923,7 +923,7 @@ fun SettingsScreen(
                         pendingExportParts = selectedBackupParts
                         showBackupPartsDialog = false
                         val stamp = SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date())
-                        exportLauncher.launch("OpenPOS-backup-$stamp.zip")
+                        exportLauncher.launch("BillTill-backup-$stamp.zip")
                     }
                 ) { Text(str(R.string.export)) }
             },

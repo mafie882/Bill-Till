@@ -1,4 +1,4 @@
-# OpenPOS — notes for Claude
+# Bill Till — notes for Claude
 
 Offline Android POS app (Kotlin, Jetpack Compose, Room). `README.md` says what
 it does and shows the project layout; this file holds the rules for working
@@ -48,7 +48,7 @@ on it.
 - To hand the owner the app, download the merged branch's release APK and send
   it as a file. `gh release` needs GraphQL, which the sandbox blocks; use the
   REST API: `id=$(gh api repos/mafie882/openpos-app/releases/tags/latest-<branch> --jq '.assets[0].id')`
-  then `gh api -H "Accept: application/octet-stream" repos/mafie882/openpos-app/releases/assets/$id > OpenPOS-debug.apk`
+  then `gh api -H "Accept: application/octet-stream" repos/mafie882/openpos-app/releases/assets/$id > BillTill-debug.apk`
   (checked: the full file comes down). Check its size against the asset's
   `size` and that `file` calls it an Android package. Don't rename `build.yml`
   without reading the versionCode note below.
@@ -405,3 +405,8 @@ on it.
 - Keep the README "Features" and "What's not included" sections in step with any
   feature change. The README's License section is the owner's own wording —
   leave it alone.
+- The app is called **Bill Till** (renamed from OpenPOS, 24 Dec). The old name
+  stays on purpose in `applicationId` / package `com.openpos.app`, the keystore,
+  the database and prefs names, `openpos-backup.json`, the `kind` values of
+  catalog and day files, and the repo name. Don't rename these: installed
+  phones and existing files depend on them.

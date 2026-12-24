@@ -32,7 +32,7 @@ object DocData {
 
     /** The shop's own lines, which every paper has. */
     private fun shop(context: Context): Map<String, String> = mapOf(
-        "shop_name" to clean(SettingsPrefs.businessName(context)).ifBlank { "OpenPOS" },
+        "shop_name" to clean(SettingsPrefs.businessName(context)).ifBlank { "Bill Till" },
         "address" to shown(SettingsPrefs.showBusinessAddressOnBill(context), SettingsPrefs.businessAddress(context)),
         "phone" to shown(SettingsPrefs.showBusinessPhoneOnBill(context), SettingsPrefs.businessPhone(context)),
         "footer" to clean(SettingsPrefs.footerMessage(context))

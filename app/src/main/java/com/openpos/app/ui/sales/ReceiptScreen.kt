@@ -134,7 +134,7 @@ fun ReceiptScreen(
                         // The older plain invoice page, for anyone who prefers it to the bill design.
                         TextButton(onClick = {
                             showPrintMethodDialog = false
-                            val businessName = SettingsPrefs.businessName(context).ifBlank { "OpenPOS" }
+                            val businessName = SettingsPrefs.businessName(context).ifBlank { "Bill Till" }
                             val html = buildReceiptHtml(context, businessName, s, items, duePayments)
                             A4Printer.printHtml(context, s.invoiceNo, html)
                         }) { Text(str(R.string.a4_classic_invoice)) }

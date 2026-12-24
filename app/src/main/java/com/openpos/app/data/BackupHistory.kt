@@ -68,7 +68,7 @@ object BackupHistory {
         prefs(context).edit().remove(KEY_ENTRIES).apply()
     }
 
-    /** The file's name as the file picker shows it (e.g. "OpenPOS-backup-2026-12-11-1502.zip"), if it can be read. */
+    /** The file's name as the file picker shows it (e.g. "BillTill-backup-2026-12-11-1502.zip"), if it can be read. */
     fun displayName(context: Context, uri: Uri): String? = try {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null

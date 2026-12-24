@@ -6,7 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * All data in OpenPOS lives in this local Room database only.
+ * All data in Bill Till lives in this local Room database only.
  * There is no server, no account and no license/subscription check —
  * every feature here is unlocked by default.
  */

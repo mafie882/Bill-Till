@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">OpenPOS</string>
+    <string name="app_name" translatable="false">Bill Till</string>
     <string name="lang_code">en</string>
     <string name="fixed_english" translatable="false">English</string>
     <string name="fixed_bangla" translatable="false">বাংলা</string>
@@ -593,14 +593,14 @@
     <string name="no_recovery_yet">No recovery code yet. If every admin PIN is forgotten, the lock can\'t be opened. Make one now and write it down.</string>
     <string name="make_recovery">Make a recovery code</string>
     <string name="backup_restore">Backup &amp; restore</string>
-    <string name="backup_explain">This app has no account and no cloud sync. Everything is stored only on this device. A backup saves all of it — sales, products and their photos, customers, staff, money records and every setting — into one .zip file you keep somewhere safe (a computer, a memory card, a cloud folder). If this phone is lost or broken, install OpenPOS on another phone and import that file to get everything back.</string>
+    <string name="backup_explain">This app has no account and no cloud sync. Everything is stored only on this device. A backup saves all of it — sales, products and their photos, customers, staff, money records and every setting — into one .zip file you keep somewhere safe (a computer, a memory card, a cloud folder). If this phone is lost or broken, install Bill Till on another phone and import that file to get everything back.</string>
     <string name="last_backup">Last backup exported: %1$s (%2$s)</string>
     <string name="no_backup_yet">No backup has been exported from this phone yet.</string>
     <string name="export_backup">Export backup file</string>
     <string name="import_backup">Import backup file</string>
     <string name="backup_history">Backup history</string>
     <string name="backup_history_count">Backup history (%1$s)</string>
-    <string name="about_line">OpenPOS is free, open-source point-of-sale software. No login, no subscription, no feature is ever locked behind payment.</string>
+    <string name="about_line">Bill Till is free, open-source point-of-sale software. No login, no subscription, no feature is ever locked behind payment.</string>
     <string name="backup_what_q">What to include in this backup?</string>
     <string name="everything_recommended">Everything (recommended)</string>
     <string name="partial_restore_note">Restoring this file will replace only the ticked parts and leave the rest alone.</string>
@@ -747,9 +747,9 @@
     <string name="couldnt_open">%1$s: couldn\'t be opened.</string>
     <string name="couldnt_read">%1$s: couldn\'t be read.</string>
     <string name="import_read_error">%1$s: couldn\'t be read (%2$s).</string>
-    <string name="import_too_big">%1$s: too big to be an OpenPOS day file.</string>
-    <string name="import_not_day_file">%1$s: not an OpenPOS day file.</string>
-    <string name="import_newer_version">%1$s: made by a newer version of the app. Update OpenPOS here first.</string>
+    <string name="import_too_big">%1$s: too big to be a Bill Till day file.</string>
+    <string name="import_not_day_file">%1$s: not a Bill Till day file.</string>
+    <string name="import_newer_version">%1$s: made by a newer version of the app. Update Bill Till here first.</string>
     <string name="import_no_code">%1$s: the file has no valid shop code.</string>
     <string name="import_no_day">%1$s: the file has no valid day.</string>
     <string name="import_own_shop">%1$s: this file is from this phone\'s own shop (%2$s).</string>
@@ -842,7 +842,7 @@
     <string name="pin_lock_switched_off">The staff PIN lock was switched off, because there\'s no active admin account to unlock it. Turn it back on in Settings once an admin account exists.</string>
     <string name="cant_open_file">Couldn\'t open that file.</string>
     <string name="cant_read_file">Couldn\'t read that file (%1$s).</string>
-    <string name="not_a_backup">That file isn\'t an OpenPOS backup.</string>
+    <string name="not_a_backup">That file isn\'t a Bill Till backup.</string>
     <string name="part_sales">Sales &amp; bills</string>
     <string name="part_sales_detail">Every bill with its items, refunds and due payments received, incl. credit/due, bank transfer and round-off details</string>
     <string name="part_products">Products &amp; stock</string>
@@ -969,7 +969,7 @@
     <string name="cat_skip_pin_taken">Staff skipped, the PIN already belongs to someone else here: %1$s</string>
     <string name="cat_skip_last_admin">Staff skipped, it would leave the PIN lock on with no admin: %1$s</string>
     <string name="cat_line_nothing">Nothing in this catalog would change anything here.</string>
-    <string name="cat_err_not_catalog">%1$s: not an OpenPOS catalog file.</string>
+    <string name="cat_err_not_catalog">%1$s: not a Bill Till catalog file.</string>
     <string name="cat_err_not_outlet">This phone isn\'t set up as an outlet. Set it under Settings → Shops first.</string>
     <string name="cat_err_empty">%1$s: the catalog has no products, customers or staff in it.</string>
     <string name="cat_err_old">This catalog (made %1$s) is older than the one already taken here (made %2$s). Ask the main shop for a new one.</string>

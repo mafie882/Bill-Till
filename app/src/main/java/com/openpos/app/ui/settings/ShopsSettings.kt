@@ -224,7 +224,7 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "application/json"
                                 putExtra(Intent.EXTRA_STREAM, uri)
-                                putExtra(Intent.EXTRA_SUBJECT, "OpenPOS ${built.shopCode} ${built.day}")
+                                putExtra(Intent.EXTRA_SUBJECT, "Bill Till ${built.shopCode} ${built.day}")
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             }
                             context.startActivity(Intent.createChooser(intent, str(R.string.send_day_title)))

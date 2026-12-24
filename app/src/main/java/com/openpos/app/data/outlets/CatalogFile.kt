@@ -140,7 +140,7 @@ object Catalogs {
     /** Writes [file] where the app's file provider can share it, and returns it. */
     fun writeToCache(context: Context, file: CatalogFile, day: String): File {
         val dir = ShareCache.freshDir(context.cacheDir)
-        val out = File(dir, "OpenPOS-catalog-${file.shopCode}-$day.json")
+        val out = File(dir, "BillTill-catalog-${file.shopCode}-$day.json")
         out.writeText(gson.toJson(file), Charsets.UTF_8)
         return out
     }

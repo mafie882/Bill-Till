@@ -88,7 +88,7 @@ class BillData(
 
             val method = clean(paymentLabel(sale.paymentMethod, sale.bankName, onBill = true))
             val showNotes = SettingsPrefs.showItemNotesOnBill(context)
-            val shopName = clean(SettingsPrefs.businessName(context)).ifBlank { "OpenPOS" }
+            val shopName = clean(SettingsPrefs.businessName(context)).ifBlank { "Bill Till" }
 
             val exchanged = sale.exchangeCredit ?: 0.0
             val atSale = sale.moneyAtSale(duePayments)
