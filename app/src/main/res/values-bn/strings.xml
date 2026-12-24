@@ -224,7 +224,7 @@
     <string name="low_stock_alert_at">স্টক কম ধরা হবে</string>
     <string name="none">কোনোটি নয়</string>
     <string name="save_product">পণ্য সেভ করুন</string>
-    <string name="duplicate_explain">\"%1$s\"-এর একই মূল্য, ক্রয় মূল্য, ট্যাক্স, একক, ক্যাটাগরি ও ছবিসহ কপি তৈরি হবে, তাই আবার লিখতে হবে না। কপিগুলোর SKU ও বারকোড খালি থাকবে, যাতে স্ক্যান করলে কখনো দুটি পণ্য না আসে।</string>
+    <string name="duplicate_explain">\"%1$s\"-এর একই মূল্য, ক্রয় মূল্য, ট্যাক্স, একক, ক্যাটাগরি ও ছবিসহ কপি তৈরি হবে, তাই আবার লিখতে হবে না। প্রতিটি কপি নিজের নতুন SKU ও বারকোড পাবে।</string>
     <string name="number_of_copies">কপির সংখ্যা (1–%1$s)</string>
     <string name="also_copy_stock">স্টকের পরিমাণও কপি করুন</string>
     <string name="copies_from_saved">সেভ করা পণ্য থেকে কপি হয় — কিছু বদলে থাকলে আগে সেভ করুন। সুইচ বন্ধ থাকলে কপিগুলোর স্টক 0 থেকে শুরু হবে।</string>
@@ -1186,4 +1186,5 @@
     <string name="label_assign_message">%1$sটি পণ্যের বারকোড নেই। প্রতিটিতে একটি নতুন বারকোড সেভ হবে, যাতে লেবেল স্ক্যান করলে পণ্যটি পাওয়া যায়।</string>
     <string name="label_assign_confirm">সেভ করে প্রিন্ট</string>
     <string name="couldnt_draw_labels">লেবেল তৈরি করা যায়নি</string>
+    <string name="blank_is_automatic">খালি রাখলে স্বয়ংক্রিয়</string>
 </resources>

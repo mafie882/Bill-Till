@@ -6,6 +6,7 @@ import com.billtill.app.data.ChargeCodec
 import com.billtill.app.data.CreditSplit
 import com.billtill.app.data.DocumentNumbers
 import com.billtill.app.data.LabelRules
+import com.billtill.app.data.ProductCodes
 import com.billtill.app.data.ResolvedCharge
 import com.billtill.app.data.ReturnMath
 import com.billtill.app.data.ReturnRequest
@@ -71,11 +72,11 @@ class PosRepository(private val db: AppDatabase) {
      * Saves a product from the edit screen. A saved product's stock count only
      * changes through [newStock] (null leaves it as it is now, so a sale made
      * while the screen was open stands), and the change goes into the stock
-     * history like any other correction.
+     * history like any other correction. A blank SKU or barcode is filled in.
      */
     suspend fun saveProduct(product: Product, newStock: Double?): Long = db.withTransaction {
         if (product.id == 0L) {
-            val added = product.copy(stockQty = newStock ?: 0.0, uid = product.uid ?: newProductUid())
+            val added = fillCodes(product.copy(stockQty = newStock ?: 0.0, uid = product.uid ?: newProductUid()))
             val id = db.productDao().insert(added)
             logOpeningStock(added.copy(id = id))
             id
@@ -83,10 +84,12 @@ class PosRepository(private val db: AppDatabase) {
             val current = db.productDao().getById(product.id) ?: return@withTransaction product.id
             // The edit screen doesn't know the permanent id or the star: keep the saved ones.
             db.productDao().update(
-                product.copy(
-                    stockQty = current.stockQty,
-                    uid = current.uid ?: newProductUid(),
-                    isFavorite = current.isFavorite
+                fillCodes(
+                    product.copy(
+                        stockQty = current.stockQty,
+                        uid = current.uid ?: newProductUid(),
+                        isFavorite = current.isFavorite
+                    )
                 )
             )
             if (newStock != null) adjustStock(product, newStock, STOCK_NOTE_PRODUCT_EDIT)
@@ -109,10 +112,21 @@ class PosRepository(private val db: AppDatabase) {
         for (id in productIds) {
             val product = dao.getById(id) ?: continue
             if (!product.barcode.isNullOrBlank()) continue
-            var code = LabelRules.newCode()
-            while (dao.countWithBarcode(code) > 0) code = LabelRules.newCode()
-            dao.setBarcodeIfBlank(id, code)
+            dao.setBarcodeIfBlank(id, unusedBarcode())
         }
+    }
+
+    /** [product] with a new SKU and barcode wherever it has none. Call inside a transaction. */
+    private suspend fun fillCodes(product: Product): Product = product.copy(
+        sku = product.sku?.takeIf { it.isNotBlank() }
+            ?: ProductCodes.nextSku(db.productDao().allSkus(), ProductCodes.skuPrefix(invoicePrefix())),
+        barcode = product.barcode?.takeIf { it.isNotBlank() } ?: unusedBarcode()
+    )
+
+    private suspend fun unusedBarcode(): String {
+        var code = LabelRules.newCode()
+        while (db.productDao().countWithBarcode(code) > 0) code = LabelRules.newCode()
+        return code
     }
 
     suspend fun deleteProduct(product: Product) = db.productDao().delete(product)
@@ -124,8 +138,8 @@ class PosRepository(private val db: AppDatabase) {
      *
      * - Names are "<name> (copy)", "<name> (copy 2)", … skipping any already
      *   in use, so copies are easy to tell apart and to search for.
-     * - SKU and barcode are left blank: they identify ONE product, and two
-     *   products with the same barcode would make scanning ambiguous.
+     * - Each copy gets its own new SKU and barcode: they identify ONE product,
+     *   and two products with the same barcode would make scanning ambiguous.
      * - Stock starts at 0 unless [copyStock], so copying never silently
      *   inflates what the shop thinks it has.
      * - [copyImage] gives each copy its own photo file (see ImageStore.duplicate),
@@ -144,7 +158,7 @@ class PosRepository(private val db: AppDatabase) {
             repeat(copies.coerceIn(1, MAX_PRODUCT_COPIES)) {
                 val name = nextCopyName(baseName, takenNames)
                 takenNames.add(name.lowercase())
-                val copy = source.copy(
+                val copy = fillCodes(source.copy(
                     id = 0,
                     name = name,
                     sku = null,
@@ -155,7 +169,7 @@ class PosRepository(private val db: AppDatabase) {
                     // and it starts un-starred.
                     uid = newProductUid(),
                     isFavorite = null
-                )
+                ))
                 val id = db.productDao().insert(copy)
                 logOpeningStock(copy.copy(id = id))
                 ids += id

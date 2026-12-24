@@ -63,6 +63,9 @@ interface ProductDao {
     @Query("UPDATE products SET isFavorite = :favorite WHERE id = :productId")
     suspend fun setFavorite(productId: Long, favorite: Boolean)
 
+    @Query("SELECT sku FROM products")
+    suspend fun allSkus(): List<String?>
+
     /** Hidden products count too: a new code must never repeat one. */
     @Query("SELECT COUNT(*) FROM products WHERE barcode = :barcode")
     suspend fun countWithBarcode(barcode: String): Int

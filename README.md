@@ -195,7 +195,8 @@ reach a receipt printer you paired yourself).
 
 ### Products & inventory
 
-- **Products** — name, SKU, barcode (typed or scanned), sell and cost price,
+- **Products** — name, SKU and barcode (made automatically when left blank, or
+  typed or scanned), sell and cost price,
   tax %, photo from the gallery, category, a unit (pcs, kg, g, l, … or your
   own), and optional stock tracking with a low-stock alert level. A product
   can't take a barcode another product already has. Deleting a product,
@@ -205,7 +206,7 @@ reach a receipt printer you paired yourself).
   works out the weight per foot and metre from them
 - **Duplicate product** — on a product's edit screen, make 1 to 50 copies
   (same price, cost, tax, unit, category and photo) instead of retyping them.
-  SKU and barcode are left empty on the copies, and stock starts at 0 unless
+  Each copy gets its own new SKU and barcode, and stock starts at 0 unless
   you switch on "also copy the stock quantity"
 - **Categories** — create and delete product categories (in the Sell
   screen's ⋮ menu)

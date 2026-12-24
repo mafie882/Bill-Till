@@ -12,7 +12,7 @@ on it.
   tests in `app/src/test` (the catalog rules in `CatalogLogic.kt`; the bill
   designer's `ReceiptTemplate`, `DesignRules.kt` and `DesignLibrary.kt`; the
   money sums: `ReturnMath`, `SaleMoney`, `SaleTotal`, `ShopFigures`; and
-  `DocumentNumbers`; and `LabelRules`), run by
+  `DocumentNumbers`; `LabelRules` and `ProductCodes`), run by
   the separate `test` job in the same workflow: it never blocks the APK, so
   check BOTH jobs before merging. Say plainly what was NOT run on a real device.
   Keep new money rules in plain Kotlin like these (no `PosRepository`, no
@@ -155,8 +155,11 @@ on it.
 
 ## Behaviours decided with the owner
 
-- Duplicating a product leaves SKU and barcode empty (a barcode scan must stay
-  unambiguous), starts stock at 0 unless asked, and copies the photo file
+- A blank SKU or barcode is filled in when a product is saved or duplicated
+  (owner asked, 24 Dec; `PosRepository.fillCodes`, SKU rules in
+  `data/ProductCodes.kt`, tested). A typed or scanned code is never replaced.
+- Duplicating a product gives each copy its own SKU and barcode (a barcode
+  scan must stay unambiguous), starts stock at 0 unless asked, and copies the photo file
   (`ImageStore.duplicate`). Replacing one product's photo deletes the old file,
   so two products must never share one.
 - Favourite products (`Product.isFavorite`, schema 14, nullable: null means not

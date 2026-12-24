@@ -62,6 +62,13 @@ class SmokeTest {
 
     private fun saleCount() = runBlocking { repository.allSales().size }
 
+    @Test fun blankSkuAndBarcodeAreFilledIn() = runBlocking {
+        val saved = repository.getProduct(productId)!!
+        assertEquals(10, saved.barcode?.length)
+        assertEquals(productId, repository.getProductByBarcode(saved.barcode!!)?.id)
+        assertEquals(true, saved.sku?.startsWith("P-"))
+    }
+
     @Test fun cashSaleIsSavedAndTakesStock() {
         val before = saleCount()
         addToCartAndOpenIt()
