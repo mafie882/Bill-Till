@@ -243,4 +243,13 @@ class DesignRulesTest {
         assertEquals(BillAlign.CENTER, out.textAlign)
         assertEquals(1.5f, out.lineSpacing, 0f)
     }
+
+    @Test fun pickingATypefaceLeavesMonospace() {
+        val block = BillElement(type = ElementType.TEXT, x = 0f, y = 0f, width = 100f, height = 30f)
+        val mono = block.copy(fontStyle = BillFontStyle.MONOSPACE).withFamily(BillFontFamily.SERIF)
+        org.junit.Assert.assertEquals(BillFontStyle.NORMAL, mono.fontStyle)
+        org.junit.Assert.assertEquals(BillFontFamily.SERIF, mono.fontFamily)
+        val bold = block.copy(fontStyle = BillFontStyle.BOLD).withFamily(BillFontFamily.CURSIVE)
+        org.junit.Assert.assertEquals(BillFontStyle.BOLD, bold.fontStyle)
+    }
 }

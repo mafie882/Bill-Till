@@ -1,7 +1,9 @@
 package com.openpos.app.ui.receipt
 
-import android.graphics.Typeface
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,17 +21,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openpos.app.receipt.BillElement
-import com.openpos.app.receipt.BillFontStyle
 import com.openpos.app.R
 import com.openpos.app.i18n.str
 import com.openpos.app.receipt.BillFontFamily
 import com.openpos.app.receipt.BillVAlign
+import com.openpos.app.receipt.ReceiptRenderer
+import com.openpos.app.receipt.withFamily
 import com.openpos.app.receipt.ElementShape
 import com.openpos.app.receipt.ElementType
+import com.openpos.app.receipt.LetterWidth
+import com.openpos.app.receipt.billTypeface
 import com.openpos.app.receipt.LineStyle
 import com.openpos.app.receipt.ShowWhen
 import com.openpos.app.receipt.TableLayout
@@ -50,23 +59,30 @@ fun BlockStyleSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
                 Text(str(R.string.style_title, e.type.label()), style = MaterialTheme.typography.titleMedium)
 
                 if (e.isText || e.type == ElementType.ITEMS_TABLE) {
+                    // This sheet covers the bill, so the block is shown here as it prints.
+                    vm.renderer?.let { BlockPreview(it, e) }
                     ChoiceRow(str(R.string.style_family), BillFontFamily.entries, e.fontFamily, { it.label() }) {
-                        vm.update(e.copy(fontFamily = it))
+                        vm.update(e.withFamily(it))
                     }
                     // A line in this block's own typeface (built the way the printer builds it), so the
                     // owner can see on this phone whether the font and the Bangla letters are drawn.
                     Text(
                         str(R.string.font_sample),
                         fontSize = 22.sp,
-                        fontFamily = FontFamily(sampleTypeface(e)),
+                        fontFamily = FontFamily(billTypeface(e)),
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
+                    Text(str(R.string.style_family_note), style = MaterialTheme.typography.bodySmall)
                 }
 
                 if (e.isText || e.type == ElementType.ITEMS_TABLE) {
                     ChoiceRow(str(R.string.style_case), TextCase.entries, e.textCase, { it.label() }) {
                         vm.update(e.copy(textCase = it))
                     }
+                    ChoiceRow(str(R.string.style_letter_width), LetterWidth.entries, e.letterWidth, { it.label() }) {
+                        vm.update(e.copy(letterWidth = it))
+                    }
+                    SwitchRow(str(R.string.style_extra_dark), e.extraDark) { vm.update(e.copy(extraDark = it)) }
                     SectionTitle(str(R.string.style_decoration))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
@@ -126,6 +142,30 @@ fun BlockStyleSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
     }
 }
 
+/** The selected block alone, drawn by the bill's own renderer on white paper. */
+@Composable
+private fun BlockPreview(renderer: ReceiptRenderer, e: BillElement) {
+    if (e.width <= 0f || e.height <= 0f) return
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .aspectRatio((e.width / e.height).coerceAtLeast(1.5f))
+            .background(Color.White)
+            .clipToBounds()
+    ) {
+        val scale = minOf(size.width / e.width, size.height / e.height)
+        drawIntoCanvas { canvas ->
+            val paper = canvas.nativeCanvas
+            paper.save()
+            paper.scale(scale, scale)
+            paper.translate(-e.x, -e.y)
+            if (renderer.isHidden(e)) renderer.drawFaded(paper, e) else renderer.draw(paper, e)
+            paper.restore()
+        }
+    }
+}
+
 @Composable
 private fun SectionTitle(text: String) {
     Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
@@ -173,21 +213,4 @@ private fun SliderRow(
         },
         valueRange = range
     )
-}
-
-/** The same typeface the renderer picks for this block (see `ReceiptRenderer.paint`). */
-private fun sampleTypeface(e: BillElement): Typeface {
-    val style = when (e.fontStyle) {
-        BillFontStyle.BOLD -> Typeface.BOLD
-        BillFontStyle.ITALIC -> Typeface.ITALIC
-        BillFontStyle.BOLD_ITALIC -> Typeface.BOLD_ITALIC
-        else -> Typeface.NORMAL
-    }
-    return when {
-        e.fontStyle == BillFontStyle.MONOSPACE -> Typeface.create(Typeface.MONOSPACE, style)
-        e.fontFamily == BillFontFamily.SERIF -> Typeface.create("serif", style)
-        e.fontFamily == BillFontFamily.CONDENSED -> Typeface.create("sans-serif-condensed", style)
-        e.fontFamily == BillFontFamily.CURSIVE -> Typeface.create("cursive", style)
-        else -> Typeface.create(Typeface.DEFAULT, style)
-    }
 }
