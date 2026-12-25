@@ -137,7 +137,7 @@ fun CheckoutScreen(
             }
             if (advance != null) {
                 Text(str(R.string.bill_total_value, Money.format(total)))
-                Text(str(R.string.less_advance, advance.orderNo, Money.format(advanceApplied)))
+                Text(str(R.string.less_advance, "${advance.orderNo} (${advance.customerName})", Money.format(advanceApplied)))
                 if (advance.held - advanceApplied > 0.005) {
                     Text(
                         str(R.string.advance_left_over, Money.format(money(advance.held - advanceApplied))),
