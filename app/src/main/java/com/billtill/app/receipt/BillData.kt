@@ -92,9 +92,11 @@ class BillData(
 
             val exchanged = sale.exchangeCredit ?: 0.0
             val atSale = sale.moneyAtSale(duePayments)
-            val showAtSale = atSale > 0.009 || exchanged <= 0
+            val advance = sale.advanceCredit ?: 0.0
+            val showAtSale = atSale > 0.009 || (exchanged <= 0 && advance <= 0)
             val payments = buildList {
                 if (exchanged > 0) add(docStr(R.string.doc_exchange_credit, clean(sale.exchangeForInvoice)) + "||" + Money.format(exchanged))
+                if (advance > 0) add(docStr(R.string.doc_advance_used, clean(sale.advanceOrderNo)) + "||" + Money.format(advance))
                 if (duePayments.isEmpty()) {
                     if (showAtSale) add(docStr(R.string.paid_method, method) + "||" + Money.format(atSale))
                 } else {

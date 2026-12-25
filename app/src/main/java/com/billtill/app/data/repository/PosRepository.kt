@@ -1,5 +1,6 @@
 package com.billtill.app.data.repository
 
+import com.billtill.app.data.AdvanceMath
 import androidx.room.withTransaction
 import com.billtill.app.data.AppDatabase
 import com.billtill.app.data.ChargeCodec
@@ -13,6 +14,8 @@ import com.billtill.app.data.ReturnRequest
 import com.billtill.app.data.ReturnedLine
 import com.billtill.app.data.SaleTotal
 import com.billtill.app.data.chargesBackToDateOf
+import com.billtill.app.data.money
+import com.billtill.app.data.soldUnitCost
 import com.billtill.app.data.returnValueOf
 import com.billtill.app.data.entity.*
 import kotlinx.coroutines.Dispatchers
@@ -266,8 +269,8 @@ class PosRepository(private val db: AppDatabase) {
         /** What we owe that shop for it; only used with [sourcedFromShop]. */
         val sourcedCost: Double? = null
     ) {
-        val lineSubtotal get() = quantity * unitPrice
-        val lineTax get() = (lineSubtotal - lineDiscount) * (taxPercent / 100.0)
+        val lineSubtotal get() = money(quantity * unitPrice)
+        val lineTax get() = money((lineSubtotal - lineDiscount) * (taxPercent / 100.0))
         val lineTotal get() = lineSubtotal - lineDiscount + lineTax
     }
 
@@ -295,17 +298,20 @@ class PosRepository(private val db: AppDatabase) {
         /** The part of [amountPaid] that is returned goods (an exchange). */
         exchangeCredit: Double? = null,
         exchangeForInvoice: String? = null,
+        /** The part of [amountPaid] that is an advance already held; see [completeAdvanceSale]. */
+        advanceCredit: Double? = null,
+        advanceOrderNo: String? = null,
         /** The customer is leaving the goods to collect later. */
         pickupLater: Boolean = false
     ): Long = db.withTransaction {
-        val subTotal = lines.sumOf { it.lineSubtotal }
-        val taxAmount = lines.sumOf { it.lineTax }
+        val subTotal = money(lines.sumOf { it.lineSubtotal })
+        val taxAmount = money(lines.sumOf { it.lineTax })
         val total = saleTotal(lines, discountAmount, extraCharges, roundOffAdjustment)
         val invoiceNo = generateInvoiceNo()
         // Paying less than the total is allowed on purpose — that's a
         // credit/due sale, not an error. amountPaid is clamped so a typo
         // can never create a *negative* due amount.
-        val unpaid = total - amountPaid
+        val unpaid = money(total - amountPaid)
         val dueAmount = if (unpaid <= 0.009) 0.0 else unpaid
 
         val sale = Sale(
@@ -317,7 +323,7 @@ class PosRepository(private val db: AppDatabase) {
             taxAmount = taxAmount,
             total = total,
             amountPaid = amountPaid,
-            changeDue = (amountPaid - total).coerceAtLeast(0.0),
+            changeDue = money(amountPaid - total).coerceAtLeast(0.0),
             paymentMethod = paymentMethod,
             customerName = customerName,
             note = note,
@@ -331,6 +337,8 @@ class PosRepository(private val db: AppDatabase) {
             isPaid = dueAmount <= 0.009,
             exchangeCredit = exchangeCredit,
             exchangeForInvoice = exchangeForInvoice,
+            advanceCredit = advanceCredit,
+            advanceOrderNo = advanceOrderNo,
             pickupPending = if (pickupLater) true else null
         )
         val saleId = db.saleDao().insert(sale)
@@ -343,7 +351,7 @@ class PosRepository(private val db: AppDatabase) {
                     productName = line.name,
                     quantity = line.quantity,
                     unitPrice = line.unitPrice,
-                    unitCost = line.unitCost,
+                    unitCost = soldUnitCost(line.sourcedFromShop, line.sourcedCost, line.quantity, line.unitCost),
                     taxPercent = line.taxPercent,
                     lineDiscount = line.lineDiscount,
                     unit = line.unit,
@@ -383,6 +391,60 @@ class PosRepository(private val db: AppDatabase) {
                 )
             }
         }
+        saleId
+    }
+
+    /**
+     * The bill that fulfils an advance order: the advance held on it counts as
+     * already paid and [moneyReceived] is what the customer hands over now.
+     * Returns the new bill's id, or null if the advance is no longer what the
+     * cashier was shown, or the money doesn't cover the rest.
+     */
+    suspend fun completeAdvanceSale(
+        advanceOrderId: Long,
+        expectedApplied: Double,
+        lines: List<CartLine>,
+        discountAmount: Double,
+        moneyReceived: Double,
+        allowDue: Boolean,
+        paymentMethod: String,
+        bankName: String?,
+        customerName: String?,
+        note: String?,
+        customerId: Long?,
+        staffId: Long?,
+        staffName: String?,
+        extraCharges: List<ResolvedCharge>,
+        roundOffAdjustment: Double,
+        pickupLater: Boolean = false
+    ): Long? = db.withTransaction {
+        val order = db.advanceOrderDao().getById(advanceOrderId) ?: return@withTransaction null
+        val held = AdvanceMath.held(order, db.saleDao().getUsingAdvance())
+        if (!AdvanceMath.canApply(order, held)) return@withTransaction null
+        val total = saleTotal(lines, discountAmount, extraCharges, roundOffAdjustment)
+        val applied = AdvanceMath.applied(held, total)
+        if (applied <= 0.0 || abs(applied - expectedApplied) > 0.005) return@withTransaction null
+        val toPay = money(total - applied)
+        val received = if (toPay > 0.0) moneyReceived else 0.0
+        if (!allowDue && received < toPay - 0.005) return@withTransaction null
+        val saleId = completeSale(
+            lines = lines,
+            discountAmount = discountAmount,
+            amountPaid = money(applied + received),
+            paymentMethod = if (toPay > 0.0) paymentMethod else "Advance",
+            customerName = customerName,
+            note = note,
+            customerId = customerId,
+            staffId = staffId,
+            staffName = staffName,
+            extraCharges = extraCharges,
+            roundOffAdjustment = roundOffAdjustment,
+            bankName = if (toPay > 0.0) bankName else null,
+            advanceCredit = applied,
+            advanceOrderNo = order.orderNo,
+            pickupLater = pickupLater
+        )
+        db.advanceOrderDao().update(order.copy(status = "FULFILLED"))
         saleId
     }
 
@@ -433,12 +495,12 @@ class PosRepository(private val db: AppDatabase) {
         if (sale.isVoided) return@withTransaction null
         val applied = amount.coerceIn(0.0, sale.dueAmount)
         if (applied <= 0.0) return@withTransaction null
-        val remaining = sale.dueAmount - applied
+        val remaining = money(sale.dueAmount - applied)
         val newDue = if (remaining <= 0.009) 0.0 else remaining
         db.saleDao().update(
             sale.copy(
                 dueAmount = newDue,
-                amountPaid = sale.amountPaid + applied,
+                amountPaid = money(sale.amountPaid + applied),
                 isPaid = newDue <= 0.009
             )
         )
@@ -486,6 +548,7 @@ class PosRepository(private val db: AppDatabase) {
                 settledBy = if (done) BorrowedItem.SETTLED_PAID else null
             )
         )
+        if (owed > 0.0 && item.quantity > 0.0) recostSoldLine(item, owed / item.quantity)
     }
 
     /** Records money paid for an open item, settling it once fully paid. */
@@ -512,6 +575,44 @@ class PosRepository(private val db: AppDatabase) {
         db.borrowedItemDao().update(
             item.copy(settledAt = System.currentTimeMillis(), settledBy = BorrowedItem.SETTLED_RETURNED)
         )
+        // Given back in kind: nothing was paid, so it cost what our own does.
+        recostSoldLine(item, null)
+    }
+
+    /**
+     * Puts what an outside item cost on the bill line it was sold on, so profit
+     * uses it, and on the cost of any of it already returned to stock. A null
+     * [unitCost] means the product's own cost price. Call inside a transaction.
+     */
+    private suspend fun recostSoldLine(borrowed: BorrowedItem, unitCost: Double?) {
+        val invoiceNo = borrowed.invoiceNo ?: return
+        val sale = db.saleDao().getByInvoiceNo(invoiceNo) ?: return
+        fun same(a: Double, b: Double) = abs(a - b) <= ReturnMath.QTY_EPSILON
+        val lines = db.saleItemDao().getForSale(sale.id).filter {
+            it.sourcedFromShop?.trim() == borrowed.shopName && it.productName == borrowed.itemName &&
+                same(it.quantity, borrowed.quantity)
+        }.sortedBy { it.id }
+        // The same item twice on one bill: matched in the order they were made.
+        val twins = db.borrowedItemDao().getAll().filter {
+            it.invoiceNo == invoiceNo && it.shopName == borrowed.shopName && it.itemName == borrowed.itemName &&
+                same(it.quantity, borrowed.quantity)
+        }.sortedBy { it.id }
+        val line = lines.getOrNull(twins.indexOfFirst { it.id == borrowed.id }) ?: return
+        val product = line.productId?.let { db.productDao().getById(it) }
+        val cost = unitCost ?: product?.costPrice ?: return
+        val change = cost - line.unitCost
+        if (abs(change) < 0.000001) return
+        db.saleItemDao().update(line.copy(unitCost = cost))
+        val returnMoves = db.stockMovementDao().getByReason("Return")
+        for (refund in db.refundDao().getForSale(sale.id)) {
+            val costBack = refund.costBack ?: continue
+            val quantity = db.refundItemDao().getForRefund(refund.id).filter { it.saleItemId == line.id }.sumOf { it.quantity }
+            val putBack = product == null || !product.trackStock ||
+                returnMoves.any { it.productId == product.id && it.createdAt == refund.createdAt }
+            if (quantity > 0.0 && putBack) {
+                db.refundDao().update(refund.copy(costBack = money(costBack + change * quantity)))
+            }
+        }
     }
 
     // ---- Expenses ----
@@ -749,7 +850,7 @@ class PosRepository(private val db: AppDatabase) {
 
     // ---- Voiding a whole bill ----
 
-    enum class VoidResult { VOIDED, ALREADY_VOIDED, HAS_RETURNS, PAID_WITH_EXCHANGE, NOT_FOUND }
+    enum class VoidResult { VOIDED, ALREADY_VOIDED, HAS_RETURNS, PAID_WITH_EXCHANGE, ADVANCE_GIVEN_BACK, NOT_FOUND }
 
     /** Why [sale] can't be voided as it stands, or null if it can. */
     suspend fun voidBlocker(sale: Sale): VoidResult? = when {
@@ -758,7 +859,16 @@ class PosRepository(private val db: AppDatabase) {
         db.refundDao().getForSale(sale.id).isNotEmpty() -> VoidResult.HAS_RETURNS
         // Goods the customer brought back paid for part of it: voiding would lose that credit.
         (sale.exchangeCredit ?: 0.0) > 0.009 -> VoidResult.PAID_WITH_EXCHANGE
+        // The rest of its advance was handed back; a second hand-back couldn't be recorded.
+        advanceOrderOf(sale)?.givenBackAt != null -> VoidResult.ADVANCE_GIVEN_BACK
         else -> null
+    }
+
+    /** The advance order whose money [sale] used, or null. */
+    private suspend fun advanceOrderOf(sale: Sale): AdvanceOrder? {
+        val orderNo = sale.advanceOrderNo ?: return null
+        return db.advanceOrderDao().getAll()
+            .firstOrNull { it.orderNo == orderNo && sale.createdAt >= it.createdAt }
     }
 
     /**
@@ -773,6 +883,8 @@ class PosRepository(private val db: AppDatabase) {
         val blocker = voidBlocker(sale)
         if (blocker != null) return@withTransaction blocker
         val now = System.currentTimeMillis()
+        // An advance it used is held for the customer again, and can go on another bill.
+        advanceOrderOf(sale)?.let { db.advanceOrderDao().update(it.copy(status = "PENDING")) }
         for (item in db.saleItemDao().getForSale(sale.id)) {
             val product = item.productId?.let { db.productDao().getById(it) } ?: continue
             if (!product.trackStock) continue
@@ -848,7 +960,43 @@ class PosRepository(private val db: AppDatabase) {
         if (order.id == 0L) db.advanceOrderDao().insert(order) else {
             db.advanceOrderDao().update(order); order.id
         }
-    suspend fun deleteAdvanceOrder(order: AdvanceOrder) = db.advanceOrderDao().delete(order)
+    fun observeSalesUsingAdvance(): Flow<List<Sale>> = db.saleDao().observeUsingAdvance()
+
+    /** The orders an advance can be taken from now, each with what is held. */
+    suspend fun openAdvances(): List<Pair<AdvanceOrder, Double>> = db.withTransaction {
+        val used = db.saleDao().getUsingAdvance()
+        db.advanceOrderDao().getAll()
+            .map { it to AdvanceMath.held(it, used) }
+            .filter { (order, held) -> AdvanceMath.canApply(order, held) }
+    }
+
+    /** Removes an order, unless its money is on a bill or was handed back. */
+    suspend fun deleteAdvanceOrder(order: AdvanceOrder): Unit = db.withTransaction {
+        val current = db.advanceOrderDao().getById(order.id) ?: return@withTransaction
+        val used = AdvanceMath.billsUsing(current, db.saleDao().getUsingAdvance()).isNotEmpty()
+        if (AdvanceMath.canDelete(current, used)) db.advanceOrderDao().delete(current)
+    }
+
+    /**
+     * Hands back whatever is still held on an order and records when. An order
+     * no bill used is cancelled by this.
+     */
+    suspend fun giveBackAdvance(order: AdvanceOrder): Unit = db.withTransaction {
+        val current = db.advanceOrderDao().getById(order.id) ?: return@withTransaction
+        // One hand-back per order: a second would move the first one's date.
+        if (current.givenBackAt != null) return@withTransaction
+        val sales = db.saleDao().getUsingAdvance()
+        val held = AdvanceMath.held(current, sales)
+        val used = AdvanceMath.billsUsing(current, sales).isNotEmpty()
+        if (!AdvanceMath.canGiveBack(current, held, used)) return@withTransaction
+        db.advanceOrderDao().update(
+            current.copy(
+                status = if (used) current.status else "CANCELLED",
+                givenBackAmount = held,
+                givenBackAt = System.currentTimeMillis()
+            )
+        )
+    }
 
     /**
      * Saves a NEW advance order and returns it with its id and its "ADV-0001"

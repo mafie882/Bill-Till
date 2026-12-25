@@ -30,6 +30,7 @@ private fun voidMessage(result: VoidResult): String = str(
         VoidResult.ALREADY_VOIDED -> R.string.void_already
         VoidResult.HAS_RETURNS -> R.string.void_has_returns
         VoidResult.PAID_WITH_EXCHANGE -> R.string.void_has_exchange
+        VoidResult.ADVANCE_GIVEN_BACK -> R.string.void_advance_given_back
         VoidResult.NOT_FOUND -> R.string.void_not_found
     }
 )
@@ -89,7 +90,9 @@ internal fun VoidSaleDialog(
     var reason by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
     // Everything kept for this bill, later due payments included.
-    val giveBack = (sale.amountPaid - sale.changeDue).coerceAtLeast(0.0)
+    // An advance it used isn't handed back: it is held on the order again.
+    val advance = sale.advanceCredit ?: 0.0
+    val giveBack = (sale.amountPaid - sale.changeDue - advance).coerceAtLeast(0.0)
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(str(R.string.void_title, sale.invoiceNo)) },
@@ -102,6 +105,10 @@ internal fun VoidSaleDialog(
                     else str(R.string.void_nothing_to_give),
                     fontWeight = FontWeight.Bold
                 )
+                if (advance > 0.009) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(str(R.string.void_advance_note, Money.format(advance), sale.advanceOrderNo.orEmpty()))
+                }
                 if (items.any { !it.sourcedFromShop.isNullOrBlank() }) {
                     Spacer(Modifier.height(8.dp))
                     Text(str(R.string.void_sourced_note), style = MaterialTheme.typography.bodySmall)

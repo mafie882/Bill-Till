@@ -239,6 +239,11 @@ private fun ShopCard(
             FigureRow(str(R.string.gross_profit), Money.format(figures.grossProfit))
             FigureRow(str(R.string.expenses), Money.format(figures.expenses))
             FigureRow(str(R.string.net_profit), Money.format(figures.netProfit), bold = true)
+            if (figures.vat != 0.0 || figures.charges != 0.0) {
+                Text(str(R.string.collected_separately), style = MaterialTheme.typography.bodySmall)
+                if (figures.vat != 0.0) FigureRow(str(R.string.tax), Money.format(figures.vat))
+                if (figures.charges != 0.0) FigureRow(str(R.string.extra_charges), Money.format(figures.charges))
+            }
             Spacer(Modifier.height(4.dp))
             FigureRow(str(R.string.discounts_given), Money.format(figures.discounts))
             FigureRow(str(R.string.refunds_given), Money.format(figures.refunds))

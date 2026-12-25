@@ -22,6 +22,7 @@ object StoredText {
             "Bank transfer" -> R.string.pay_bank
             "Mobile payment" -> R.string.pay_mobile
             "Other" -> R.string.pay_other
+            "Advance" -> R.string.pay_advance
             else -> return stored
         }
         return if (onBill) docStr(id) else str(id)

@@ -214,12 +214,13 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
                             value = payText,
                             onValueChange = { payText = it },
                             label = { Text(str(R.string.paying_now_left, Money.format(item.remaining()))) },
+                            isError = (payText.toAmountOrNull() ?: 0.0) > item.remaining() + 0.009,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                         TextButton(
-                            enabled = (payText.toAmountOrNull() ?: 0.0) > 0.0,
+                            enabled = (payText.toAmountOrNull() ?: 0.0).let { it > 0.0 && it <= item.remaining() + 0.009 },
                             onClick = {
                                 val amount = payText.toAmountOrNull() ?: return@TextButton
                                 payText = ""

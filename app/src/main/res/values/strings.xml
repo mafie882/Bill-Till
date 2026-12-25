@@ -693,7 +693,7 @@
     <string name="money_in_count">Money in without a bill (%1$s)</string>
     <string name="not_in_sales">Not counted in sales or profit.</string>
     <string name="money_back_returns">Money given back for returns</string>
-    <string name="included_in_sales">Already included in this period\'s sales.</string>
+    <string name="included_in_sales">Not part of sales or profit.</string>
     <string name="top_products">Top products</string>
     <string name="discounts">Discounts</string>
     <string name="cost_of_goods_sold">Cost of goods sold</string>
@@ -1217,4 +1217,26 @@
     <string name="corners">Corners</string>
     <string name="corners_rounded">Rounded</string>
     <string name="corners_square">Square</string>
+    <string name="collected_separately">Collected separately (not in sales or profit)</string>
+    <string name="pay_advance">Advance</string>
+    <string name="use_advance">Use an advance</string>
+    <string name="remove_advance">Don\'t use the advance</string>
+    <string name="bill_total_value">Bill total: %1$s</string>
+    <string name="less_advance">Less advance %1$s: %2$s</string>
+    <string name="advance_left_over">%1$s of the advance stays held for the customer.</string>
+    <string name="advance_held">Held for the customer: %1$s</string>
+    <string name="advance_needs_permission">Using an advance needs permission to manage money.</string>
+    <string name="advance_changed">The advance has changed, or the amount received is too low. Check it and try again.</string>
+    <string name="advance_used_on">%1$s used on bill %2$s</string>
+    <string name="advance_given_back_on">%1$s given back on %2$s</string>
+    <string name="give_back_advance">Give money back</string>
+    <string name="give_back_advance_q">Give this advance back?</string>
+    <string name="give_back_advance_explain">Hand %1$s to %2$s now. It is recorded as given back today and can\'t be undone.</string>
+    <string name="mark_fulfilled_warning">The advance will no longer be offered at checkout. To take it off the bill, don\'t mark it here: make the sale and choose \"Use an advance\".</string>
+    <string name="advance_given_back">Advance money given back</string>
+    <string name="advance_used_on_sales">Advance used on these sales</string>
+    <string name="rep_advance_used">Of which advance</string>
+    <string name="doc_advance_used">Advance paid (%1$s)</string>
+    <string name="void_advance_note">%1$s was paid from advance %2$s. Don\'t hand that back now: it is held for the customer again.</string>
+    <string name="void_advance_given_back">The rest of this bill\'s advance was already given back, so it can\'t be voided. Use Return / Refund / Exchange instead.</string>
 </resources>

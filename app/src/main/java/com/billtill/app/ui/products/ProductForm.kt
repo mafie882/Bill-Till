@@ -20,13 +20,14 @@ internal fun productFormProblem(
 ): String? {
     fun notANumber(text: String) = text.isNotBlank() && text.toAmountOrNull()?.isFinite() != true
     fun needsNumber(label: String) = str(R.string.field_needs_number, label.removeSuffix("*"))
+    fun negative(text: String) = (text.toAmountOrNull() ?: 0.0) < 0.0
     val price = sellPrice.toAmountOrNull()
     return when {
         name.isBlank() -> str(R.string.product_needs_name)
         notANumber(sellPrice) -> needsNumber(str(R.string.sell_price))
         price == null || price <= 0.0 -> str(R.string.product_needs_price)
-        notANumber(costPrice) -> needsNumber(str(R.string.cost_price))
-        notANumber(taxPercent) -> needsNumber(str(R.string.tax_percent))
+        notANumber(costPrice) || negative(costPrice) -> needsNumber(str(R.string.cost_price))
+        notANumber(taxPercent) || negative(taxPercent) -> needsNumber(str(R.string.tax_percent))
         notANumber(stockQty) -> needsNumber(str(R.string.stock_on_hand))
         notANumber(lowStockThreshold) -> needsNumber(str(R.string.low_stock_alert_at))
         else -> null

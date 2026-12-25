@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.billtill.app.data.AdvanceMath
 import com.billtill.app.data.ChargeCodec
 import com.billtill.app.data.ChargeLine
 import com.billtill.app.data.ChargeType
@@ -16,12 +17,14 @@ import com.billtill.app.data.Permission
 import com.billtill.app.data.ResolvedCharge
 import com.billtill.app.data.ReturnMath
 import com.billtill.app.data.ReturnRequest
+import com.billtill.app.data.entity.AdvanceOrder
 import com.billtill.app.data.entity.HeldOrder
 import com.billtill.app.data.entity.Product
 import com.billtill.app.data.entity.Sale
 import com.billtill.app.data.entity.StaffUser
 import com.billtill.app.data.permissionSet
 import com.billtill.app.data.SaleTotal
+import com.billtill.app.data.money
 import com.billtill.app.data.repository.PosRepository
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -46,8 +49,8 @@ data class CartLineUi(
      */
     val measured: Boolean = false
 ) {
-    val subtotal get() = quantity * unitPrice
-    val tax get() = (subtotal - lineDiscount) * (taxPercent / 100.0)
+    val subtotal get() = money(quantity * unitPrice)
+    val tax get() = money((subtotal - lineDiscount) * (taxPercent / 100.0))
     val total get() = subtotal - lineDiscount + tax
 }
 
@@ -73,6 +76,14 @@ data class PendingExchange(
     fun giveBack(total: Double): Double = ReturnMath.split(credit, dueCancelled, total).cashBack
 }
 
+/** The advance picked at checkout: the order and what is held on it. */
+data class PickedAdvance(
+    val orderId: Long,
+    val orderNo: String,
+    val customerName: String,
+    val held: Double
+)
+
 /**
  * Lives at NavGraph scope so Products, Cart and Checkout all share one cart.
  */
@@ -91,6 +102,38 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     /** Set while the cart holds the new items of an exchange. */
     var exchange by mutableStateOf<PendingExchange?>(null)
         private set
+
+    /** Set when the customer's advance is to come off this bill. */
+    var advance by mutableStateOf<PickedAdvance?>(null)
+        private set
+
+    /** What could be picked, as last read for the checkout screen. */
+    var openAdvances by mutableStateOf<List<Pair<AdvanceOrder, Double>>>(emptyList())
+        private set
+
+    fun refreshAdvances() {
+        viewModelScope.launch {
+            openAdvances = repository.openAdvances()
+            val picked = advance ?: return@launch
+            val now = openAdvances.firstOrNull { it.first.id == picked.orderId }
+            advance = now?.let { picked.copy(held = it.second) }
+        }
+    }
+
+    fun pickAdvance(order: AdvanceOrder, held: Double) {
+        advance = PickedAdvance(order.id, order.orderNo, order.customerName, held)
+        if (customerName.isBlank()) {
+            customerName = order.customerName
+            customerId = order.customerId
+        }
+    }
+
+    fun removeAdvance() {
+        advance = null
+    }
+
+    /** What the picked advance takes off a bill of [total]. */
+    fun advanceOn(total: Double): Double = advance?.let { AdvanceMath.applied(it.held, total) } ?: 0.0
 
     /** True while a sale is being written, so a double tap can't save it twice. */
     var isSaving by mutableStateOf(false)
@@ -201,6 +244,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     fun logOutStaff() {
         // The next person to log in may not be allowed to refund.
         exchange = null
+        advance = null
         loggedInStaffId = null
         loggedInStaffName = null
         loggedInStaffRole = null
@@ -236,7 +280,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     fun hasPermission(requireStaffPin: Boolean, key: String): Boolean =
         !requireStaffPin || loggedInStaffRole == "ADMIN" || loggedInStaffPermissions.contains(key)
 
-    val subTotal get() = lines.value.sumOf { it.subtotal }
+    val subTotal get() = money(lines.value.sumOf { it.subtotal })
     val taxTotal get() = lines.value.sumOf { it.tax }
     val extraChargesTotal get() = extraCharges.sumOf { it.resolve(subTotal) }
 
@@ -244,8 +288,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     val appliedDiscount get() = SaleTotal.discount(orderDiscount, subTotal)
 
     /** Total before any manual round-off / "accept a bit less" adjustment. */
-    val rawTotal get() = (subTotal - appliedDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0)
-    val grandTotal get() = (rawTotal + roundOffAdjustment).coerceAtLeast(0.0)
+    val rawTotal get() = money((subTotal - appliedDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0))
+    val grandTotal get() = money((rawTotal + roundOffAdjustment).coerceAtLeast(0.0))
     val itemCount get() = lines.value.sumOf { it.quantity }
 
     fun addProduct(product: Product) {
@@ -316,6 +360,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
 
     /** A discount and a round-off were agreed for these goods, not for whatever comes next. */
     private fun onCartEmptied() {
+        advance = null
         orderDiscount = 0.0
         clearRoundOff()
     }
@@ -329,6 +374,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         extraCharges = emptyList()
         roundOffAdjustment = 0.0
         isQuotationMode = false
+        advance = null
     }
 
     /**
@@ -399,6 +445,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 )
             }
             lines.value = restored
+            advance = null
             orderDiscount = quotation.orderDiscount
             customerName = quotation.customerName ?: ""
             customerId = quotation.customerId
@@ -472,6 +519,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 )
             }
             lines.value = restored
+            advance = null
             orderDiscount = order.orderDiscount
             customerName = order.customerName ?: ""
             customerId = order.customerId
@@ -508,7 +556,13 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
             errorMessage = str(R.string.exchange_needs_permission)
             return
         }
-        val toPay = pending?.toPay(grandTotal) ?: grandTotal
+        val picked = advance.takeIf { pending == null }
+        if (picked != null && !can(Permission.MANAGE_CREDIT_DUE)) {
+            errorMessage = str(R.string.advance_needs_permission)
+            return
+        }
+        val applied = if (picked != null) advanceOn(grandTotal) else 0.0
+        val toPay = pending?.toPay(grandTotal) ?: money(grandTotal - applied)
         if (!allowDue && amountPaid < toPay - 0.005) {
             errorMessage = str(R.string.paid_less_than_due)
             return
@@ -538,7 +592,26 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     )
                 }
                 val resolvedCharges = extraCharges.map { ResolvedCharge(it.label, it.resolve(subTotal)) }
-                val saleId = if (pending == null) {
+                val saleId = if (picked != null) {
+                    repository.completeAdvanceSale(
+                        advanceOrderId = picked.orderId,
+                        expectedApplied = applied,
+                        lines = repoLines,
+                        discountAmount = appliedDiscount,
+                        moneyReceived = amountPaid,
+                        allowDue = allowDue,
+                        paymentMethod = paymentMethod,
+                        bankName = bankName?.ifBlank { null },
+                        customerName = customerName.ifBlank { null },
+                        note = note.trim().ifBlank { null },
+                        customerId = customerId,
+                        staffId = loggedInStaffId,
+                        staffName = loggedInStaffName,
+                        extraCharges = resolvedCharges,
+                        roundOffAdjustment = roundOffAdjustment,
+                        pickupLater = pickupLater
+                    )
+                } else if (pending == null) {
                     repository.completeSale(
                         lines = repoLines,
                         discountAmount = appliedDiscount,
@@ -574,7 +647,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     )
                 }
                 if (saleId == null) {
-                    errorMessage = EXCHANGE_CHANGED
+                    errorMessage = if (picked != null) str(R.string.advance_changed) else EXCHANGE_CHANGED
+                    if (picked != null) refreshAdvances()
                 } else {
                     exchange = null
                     lastCompletedSaleId = saleId

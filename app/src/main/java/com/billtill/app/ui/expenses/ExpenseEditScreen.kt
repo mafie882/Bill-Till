@@ -45,6 +45,7 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
     }
     var newCategoryText by rememberSaveable { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf(false) }
     var deletingCategory by remember { mutableStateOf<ExpenseCategory?>(null) }
 
     deletingCategory?.let { category ->
@@ -141,7 +142,8 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
             Button(
                 onClick = {
                     val amount = amountText.toAmountOrNull() ?: 0.0
-                    if (amount <= 0.0 || categoryName.isBlank()) return@Button
+                    if (amount <= 0.0 || categoryName.isBlank() || saved) return@Button
+                    saved = true
                     vm.save(
                         Expense(
                             id = expenseId,

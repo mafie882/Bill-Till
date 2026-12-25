@@ -457,9 +457,13 @@ private fun buildReceiptHtml(
         "<tr><td class=\"label\">${escapeHtml(docStr(R.string.doc_exchange_credit, sale.exchangeForInvoice.orEmpty()))}</td><td class=\"num\">${Money.format(exchanged)}</td></tr>"
     } else ""
     val atSale = sale.moneyAtSale(duePayments)
-    val showAtSale = atSale > 0.009 || exchanged <= 0
+    val advance = sale.advanceCredit ?: 0.0
+    val advanceRow = if (advance > 0) {
+        "<tr><td class=\"label\">${escapeHtml(docStr(R.string.doc_advance_used, sale.advanceOrderNo.orEmpty()))}</td><td class=\"num\">${Money.format(advance)}</td></tr>"
+    } else ""
+    val showAtSale = atSale > 0.009 || (exchanged <= 0 && advance <= 0)
 
-    val paidRows = exchangeRow + if (duePayments.isEmpty()) {
+    val paidRows = exchangeRow + advanceRow + if (duePayments.isEmpty()) {
         if (showAtSale) "<tr><td class=\"label\">${docStr(R.string.doc_paid)}</td><td class=\"num\">${Money.format(atSale)}</td></tr>" else ""
     } else {
         (if (showAtSale) "<tr><td class=\"label\">${escapeHtml(docStr(R.string.paid_at_sale, methodLabel))}</td><td class=\"num\">${Money.format(atSale)}</td></tr>" else "") +

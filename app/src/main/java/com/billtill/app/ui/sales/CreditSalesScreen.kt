@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.billtill.app.data.AdvanceMath
 import com.billtill.app.data.entity.AdvanceOrder
 import com.billtill.app.data.entity.Payable
 import com.billtill.app.data.entity.Sale
@@ -261,16 +262,14 @@ internal fun PayablesTab(canDelete: Boolean) {
                 TextButton(
                     enabled = payeeName.isNotBlank() && (amountText.toAmountOrNull() ?: 0.0) > 0,
                     onClick = {
-                        scope.launch {
-                            repository.savePayable(
-                                Payable(
-                                    payeeName = payeeName.trim(),
-                                    totalAmount = amountText.toAmountOrNull() ?: 0.0,
-                                    note = note.trim().ifBlank { null }
-                                )
-                            )
-                            showAddDialog = false
-                        }
+                        if (!showAddDialog) return@TextButton
+                        showAddDialog = false
+                        val payable = Payable(
+                            payeeName = payeeName.trim(),
+                            totalAmount = amountText.toAmountOrNull() ?: 0.0,
+                            note = note.trim().ifBlank { null }
+                        )
+                        scope.launch { repository.savePayable(payable) }
                     }
                 ) { Text(str(R.string.save)) }
             },
@@ -294,21 +293,23 @@ internal fun PayablesTab(canDelete: Boolean) {
                         value = amountText,
                         onValueChange = { amountText = it },
                         label = { Text(str(R.string.paid_now)) },
+                        isError = (amountText.toAmountOrNull() ?: 0.0) > remaining + 0.009,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    val amount = amountText.toAmountOrNull() ?: 0.0
-                    if (amount > 0) {
-                        scope.launch {
-                            repository.payTowardPayable(payable, amount)
-                            settlingPayable = null
-                        }
+                val amount = amountText.toAmountOrNull() ?: 0.0
+                TextButton(
+                    // More than is owed is a typo: don't quietly record a smaller sum.
+                    enabled = amount > 0 && amount <= remaining + 0.009,
+                    onClick = {
+                        if (settlingPayable == null) return@TextButton
+                        settlingPayable = null
+                        scope.launch { repository.payTowardPayable(payable, amount) }
                     }
-                }) { Text(str(R.string.save)) }
+                ) { Text(str(R.string.save)) }
             },
             dismissButton = {
                 TextButton(onClick = { settlingPayable = null }) { Text(str(R.string.cancel)) }
@@ -387,6 +388,39 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var receiptToShow by remember { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
     var deletingOrder by remember { mutableStateOf<AdvanceOrder?>(null) }
+    var givingBack by remember { mutableStateOf<Pair<AdvanceOrder, Double>?>(null) }
+    var fulfilling by remember { mutableStateOf<AdvanceOrder?>(null) }
+    val billsWithAdvance by remember { repository.observeSalesUsingAdvance() }.collectAsState(initial = emptyList())
+
+    givingBack?.let { (order, held) ->
+        AlertDialog(
+            onDismissRequest = { givingBack = null },
+            title = { Text(str(R.string.give_back_advance_q)) },
+            text = { Text(str(R.string.give_back_advance_explain, Money.format(held), order.customerName)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    givingBack = null
+                    scope.launch { repository.giveBackAdvance(order) }
+                }) { Text(str(R.string.give_back_advance)) }
+            },
+            dismissButton = { TextButton(onClick = { givingBack = null }) { Text(str(R.string.cancel)) } }
+        )
+    }
+
+    fulfilling?.let { order ->
+        AlertDialog(
+            onDismissRequest = { fulfilling = null },
+            title = { Text(str(R.string.mark_fulfilled)) },
+            text = { Text(str(R.string.mark_fulfilled_warning)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    fulfilling = null
+                    scope.launch { repository.updateAdvanceOrderStatus(order, "FULFILLED") }
+                }) { Text(str(R.string.mark_fulfilled)) }
+            },
+            dismissButton = { TextButton(onClick = { fulfilling = null }) { Text(str(R.string.cancel)) } }
+        )
+    }
 
     deletingOrder?.let { order ->
         ConfirmDeleteDialog(
@@ -401,6 +435,7 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
         MoneyReceiptDialog(receipt = receipt, heading = heading, onDismiss = { receiptToShow = null })
     }
 
+    var savingOrder by remember { mutableStateOf(false) }
     if (showAddDialog) {
         var customerName by rememberSaveable { mutableStateOf("") }
         var customerId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -463,6 +498,8 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
                 TextButton(
                     enabled = customerName.isNotBlank() && itemsDescription.isNotBlank() && (advanceText.toAmountOrNull() ?: 0.0) > 0,
                     onClick = {
+                        if (savingOrder) return@TextButton
+                        savingOrder = true
                         scope.launch {
                             // The repository gives the order its ADV- number, inside the
                             // transaction that saves it (orderNo here is a placeholder).
@@ -478,6 +515,7 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
                                 )
                             )
                             showAddDialog = false
+                            savingOrder = false
                             // Straight to its receipt, so it can be printed or shared for the customer.
                             receiptToShow = MoneyReceipts.advanceOrder(saved) to str(R.string.advance_saved)
                         }
@@ -510,6 +548,8 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
             LazyColumn {
                 items(orders, key = { it.id }) { order ->
                     val balance = (order.totalEstimate - order.advanceAmount).coerceAtLeast(0.0)
+                    val bills = AdvanceMath.billsUsing(order, billsWithAdvance)
+                    val held = AdvanceMath.held(order, billsWithAdvance)
                     ListItem(
                         headlineContent = { Text("${order.orderNo} · ${order.customerName}", fontWeight = FontWeight.Medium) },
                         supportingContent = {
@@ -517,7 +557,17 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
                                 Text(order.itemsDescription)
                                 Text(DateFmt.full(order.createdAt))
                                 Text(str(R.string.advance_line, Money.format(order.advanceAmount), Money.format(balance), StoredText.orderStatus(order.status)))
-                                if (canDelete) {
+                                bills.forEach { bill ->
+                                    Text(str(R.string.advance_used_on, Money.format(bill.advanceCredit ?: 0.0), bill.invoiceNo))
+                                }
+                                order.givenBackAt?.let { at ->
+                                    Text(str(R.string.advance_given_back_on, Money.format(order.givenBackAmount ?: 0.0), DateFmt.full(at)))
+                                }
+                                if (bills.isNotEmpty() && held > 0.0) Text(str(R.string.advance_held, Money.format(held)))
+                                if (order.givenBackAt == null && AdvanceMath.canGiveBack(order, held, bills.isNotEmpty())) {
+                                    TextButton(onClick = { givingBack = order to held }) { Text(str(R.string.give_back_advance)) }
+                                }
+                                if (canDelete && AdvanceMath.canDelete(order, bills.isNotEmpty())) {
                                     TextButton(onClick = { deletingOrder = order }) { Text(str(R.string.delete)) }
                                 }
                             }
@@ -528,9 +578,7 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
                                     Icon(Icons.Default.Print, contentDescription = str(R.string.print_or_share_receipt))
                                 }
                                 if (order.status == "PENDING") {
-                                    TextButton(onClick = {
-                                        scope.launch { repository.updateAdvanceOrderStatus(order, "FULFILLED") }
-                                    }) { Text(str(R.string.mark_fulfilled)) }
+                                    TextButton(onClick = { fulfilling = order }) { Text(str(R.string.mark_fulfilled)) }
                                 }
                             }
                         }

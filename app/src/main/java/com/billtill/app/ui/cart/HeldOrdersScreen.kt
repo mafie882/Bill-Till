@@ -1,5 +1,6 @@
 package com.billtill.app.ui.cart
 
+import com.billtill.app.data.money
 import com.billtill.app.ui.common.ConfirmDeleteDialog
 import com.billtill.app.util.DateFmt
 import com.billtill.app.R
@@ -189,8 +190,8 @@ private class HeldSummary(val lineCount: Int, val itemNames: List<String>, val t
         /** The total the cart will show once resumed: items, tax and extra charges, less the discount. */
         fun of(order: HeldOrder): HeldSummary {
             val lines = HeldOrderCodec.decode(order.linesJson)
-            val subTotal = lines.sumOf { it.quantity * it.unitPrice }
-            val tax = lines.sumOf { (it.quantity * it.unitPrice - it.lineDiscount) * (it.taxPercent / 100.0) }
+            val subTotal = lines.sumOf { money(it.quantity * it.unitPrice) }
+            val tax = lines.sumOf { money((money(it.quantity * it.unitPrice) - it.lineDiscount) * (it.taxPercent / 100.0)) }
             val extra = ChargeCodec.decodeLines(order.extraChargesJson).sumOf { it.resolve(subTotal) }
             val total = (subTotal - order.orderDiscount + tax + extra).coerceAtLeast(0.0)
             return HeldSummary(lines.size, lines.map { it.name }, total)

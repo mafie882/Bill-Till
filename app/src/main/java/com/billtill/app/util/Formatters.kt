@@ -1,5 +1,7 @@
 package com.billtill.app.util
 
+import com.billtill.app.data.money
+import com.billtill.app.data.parseAmount
 import com.billtill.app.i18n.Lang
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -17,7 +19,7 @@ object Money {
         val nf = NumberFormat.getNumberInstance(Locale.US)
         nf.minimumFractionDigits = 2
         nf.maximumFractionDigits = 2
-        return "$symbol${nf.format(amount)}"
+        return "$symbol${nf.format(money(amount))}"
     }
 }
 
@@ -127,4 +129,4 @@ fun String.latinDigits(): String =
     else map { if (it in '\u09E6'..'\u09EF') '0' + (it - '\u09E6') else it }.joinToString("")
 
 /** What an amount or quantity field holds, or null if it isn't a number. */
-fun String.toAmountOrNull(): Double? = latinDigits().toDoubleOrNull()
+fun String.toAmountOrNull(): Double? = parseAmount(latinDigits())

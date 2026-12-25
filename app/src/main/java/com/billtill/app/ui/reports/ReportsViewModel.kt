@@ -1,5 +1,6 @@
 package com.billtill.app.ui.reports
 
+import com.billtill.app.data.nonTillCredit
 import androidx.annotation.StringRes
 import com.billtill.app.i18n.StoredText
 import com.billtill.app.R
@@ -10,8 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.billtill.app.data.ChargeCodec
+import com.billtill.app.data.goodsAmount
 import com.billtill.app.data.outlets.ShopFigures
-import com.billtill.app.data.outlets.ShopReturn
 import com.billtill.app.data.outlets.ShopSale
 import com.billtill.app.data.repository.PosRepository
 import com.billtill.app.util.DateFmt
@@ -34,7 +35,7 @@ enum class ReportRange(@StringRes private val labelRes: Int, val days: Int) {
 data class DayPoint(val dayStart: Long, val sales: Double, val expenses: Double)
 
 data class ReportSummary(
-    /** The period's bills, before returns. */
+    /** What the goods sold for, before returns: no VAT, no extra charges. */
     val totalSales: Double = 0.0,
     /** What was given for returns made in the period. */
     val totalReturns: Double = 0.0,
@@ -45,6 +46,9 @@ data class ReportSummary(
     val grossProfit: Double = 0.0,
     val netProfit: Double = 0.0,
     val saleCount: Int = 0,
+    /** VAT and extra charges, less what returns gave back. No part of sales or profit. */
+    val totalVat: Double = 0.0,
+    val totalCharges: Double = 0.0,
     val points: List<DayPoint> = emptyList(),
     val topProducts: List<Pair<String, Double>> = emptyList(),
     /**
@@ -66,6 +70,10 @@ data class ReportSummary(
     val outstandingDue: Double = 0.0,
     /** Advance payments received on new advance orders placed during this period. */
     val totalAdvanceReceived: Double = 0.0,
+    /** Advance money handed back to customers in this period. */
+    val totalAdvanceGivenBack: Double = 0.0,
+    /** Advances, taken earlier, that paid part of this period's bills. */
+    val totalAdvanceUsed: Double = 0.0,
     /**
      * Money received in the period without a bill or sale (Money → Money in),
      * by method. Not part of sales or profit.
@@ -124,7 +132,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
         val header = listOf(
             str(R.string.rep_invoice), str(R.string.rep_date), str(R.string.rep_customer), str(R.string.rep_staff), str(R.string.payment_method), str(R.string.rep_bank),
             str(R.string.subtotal), str(R.string.discount), str(R.string.tax), str(R.string.extra_charges), str(R.string.round_off),
-            str(R.string.total), str(R.string.rep_paid), str(R.string.rep_exchanged_goods), str(R.string.rep_due), str(R.string.rep_returned), str(R.string.rep_status)
+            str(R.string.sales), str(R.string.total), str(R.string.rep_paid), str(R.string.rep_exchanged_goods), str(R.string.rep_advance_used), str(R.string.rep_due), str(R.string.rep_returned), str(R.string.rep_status)
         ).map { ReportCell(it) }
         val rows = mutableListOf(header)
         fun text(value: String) = ReportCell(value)
@@ -144,9 +152,11 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                     amount(s.taxAmount),
                     amount(extraTotal),
                     amount(s.roundOffAdjustment),
+                    amount(s.goodsAmount()),
                     amount(s.total),
-                    amount(s.amountPaid),
+                    amount(s.amountPaid - s.changeDue),
                     amount(s.exchangeCredit ?: 0.0),
+                    amount(s.advanceCredit ?: 0.0),
                     amount(s.dueAmount),
                     amount(s.refundedAmount),
                     text(if (s.isPaid) str(R.string.rep_paid) else str(R.string.rep_due))
@@ -171,9 +181,10 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 itemsBySale[sale.id] = repository.getSaleItems(sale.id)
             }
             val refunds = repository.refundsBetween(from, to)
+            val returns = ShopFigures.shopReturns(repository, refunds)
             val figures = ShopFigures.of(
                 sales = sales.map { ShopSale(it, itemsBySale[it.id].orEmpty(), paidLater = 0.0) },
-                returns = refunds.map { ShopReturn(it, repository.refundItems(it.id)) },
+                returns = returns,
                 duePayments = emptyList(),
                 expenses = expenses,
                 owedNow = 0.0,
@@ -185,8 +196,9 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 val dayEnd = dayStart + 24 * 60 * 60 * 1000
                 // A day with more returned than sold draws as an empty bar.
                 val daySales = (
-                    sales.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.total } -
-                        refunds.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.amount }
+                    sales.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.goodsAmount() } -
+                        returns.filter { it.refund.createdAt in dayStart until dayEnd }
+                            .sumOf { it.refund.amount - it.vatBack - it.chargesBack }
                     ).coerceAtLeast(0.0)
                 val dayExpenses = expenses.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.amount }
                 DayPoint(dayStart = dayStart, sales = daySales, expenses = dayExpenses)
@@ -209,7 +221,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 .mapValues { (_, group) ->
                     group.sumOf { sale ->
                         (sale.amountPaid - sale.changeDue - (paidLaterBySale[sale.id] ?: 0.0) -
-                            (sale.exchangeCredit ?: 0.0)).coerceAtLeast(0.0)
+                            sale.nonTillCredit()).coerceAtLeast(0.0)
                     }
                 }
                 .filterValues { it > 0.0049 }
@@ -238,8 +250,9 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
 
             val outstandingDue = sales.sumOf { it.dueAmount }
             val advanceOrders = repository.rawDb().advanceOrderDao().getAll()
-                .filter { it.createdAt in from until to + 1 }
-            val totalAdvanceReceived = advanceOrders.sumOf { it.advanceAmount }
+            val totalAdvanceReceived = advanceOrders.filter { it.createdAt in from..to }.sumOf { it.advanceAmount }
+            val totalAdvanceGivenBack = advanceOrders.filter { (it.givenBackAt ?: -1L) in from..to }
+                .sumOf { it.givenBackAmount ?: 0.0 }
 
             val moneyIn = repository.moneyInBetween(from, to)
             val moneyInBreakdown = moneyIn
@@ -257,6 +270,8 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 grossProfit = figures.grossProfit,
                 netProfit = figures.netProfit,
                 saleCount = sales.size,
+                totalVat = figures.vat,
+                totalCharges = figures.charges,
                 points = points,
                 topProducts = figures.topProducts(),
                 paymentBreakdown = paymentBreakdown,
@@ -266,6 +281,8 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 extraCharges = extraCharges,
                 outstandingDue = outstandingDue,
                 totalAdvanceReceived = totalAdvanceReceived,
+                totalAdvanceGivenBack = totalAdvanceGivenBack,
+                totalAdvanceUsed = sales.sumOf { it.advanceCredit ?: 0.0 },
                 moneyInCount = moneyIn.size,
                 moneyInBreakdown = moneyInBreakdown
             )

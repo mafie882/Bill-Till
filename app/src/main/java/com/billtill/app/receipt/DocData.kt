@@ -1,5 +1,6 @@
 package com.billtill.app.receipt
 
+import com.billtill.app.data.money
 import android.content.Context
 import android.graphics.Bitmap
 import com.billtill.app.R
@@ -74,8 +75,8 @@ object DocData {
         extra: List<ChargeLine>,
         logo: Bitmap? = BillData.loadLogo(context)
     ): BillData {
-        val subTotal = lines.sumOf { it.quantity * it.unitPrice }
-        val tax = lines.sumOf { (it.quantity * it.unitPrice - it.lineDiscount) * (it.taxPercent / 100.0) }
+        val subTotal = lines.sumOf { money(it.quantity * it.unitPrice) }
+        val tax = lines.sumOf { money((money(it.quantity * it.unitPrice) - it.lineDiscount) * (it.taxPercent / 100.0)) }
         val extras = extra.map { clean(it.label) to it.resolve(subTotal) }
         val total = (subTotal - q.orderDiscount + tax + extras.sumOf { it.second }).coerceAtLeast(0.0)
         val showNotes = SettingsPrefs.showItemNotesOnBill(context)
@@ -103,7 +104,7 @@ object DocData {
             BillData.Item(
                 name = clean(it.name),
                 detail = "${it.quantity.qtyText()}${clean(it.unit)} x ${Money.format(it.unitPrice)}",
-                total = Money.format(it.quantity * it.unitPrice - it.lineDiscount),
+                total = Money.format(money(it.quantity * it.unitPrice) - it.lineDiscount),
                 note = shown(showNotes, it.note).ifBlank { null },
                 qty = "${it.quantity.qtyText()}${clean(it.unit)}",
                 price = Money.format(it.unitPrice)

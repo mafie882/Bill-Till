@@ -1,6 +1,6 @@
 package com.billtill.app.ui.sales
 
-import com.billtill.app.util.latinDigits
+import com.billtill.app.util.toAmountOrNull
 import com.billtill.app.i18n.StoredText
 import com.billtill.app.R
 import com.billtill.app.i18n.str
@@ -54,7 +54,7 @@ private class ReturnBill(
         (item.quantity - (returnedBefore[item.id] ?: 0.0)).coerceAtLeast(0.0)
 }
 
-private fun typedNumber(text: String): Double? = text.trim().latinDigits().replace(',', '.').toDoubleOrNull()
+private fun typedNumber(text: String): Double? = text.toAmountOrNull()
 
 /** A quantity as typed: every decimal it really has (1.255 kg), without float noise. */
 private fun quantityText(quantity: Double): String =
