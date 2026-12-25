@@ -557,7 +557,7 @@
     <string name="not_restored_prefix">"রিস্টোর হয়নি: "</string>
     <string name="couldnt_read_file_lower">ফাইলটি পড়া যায়নি।</string>
     <string name="appearance">চেহারা</string>
-    <string name="accent_color">রং</string>
+    <string name="accent_color">রঙের থিম</string>
     <string name="printer">প্রিন্টার</string>
     <string name="printer_explain">ব্লুটুথ রসিদ প্রিন্টারের থার্মাল কাগজের প্রস্থ। সাধারণ A4 কাগজে পুরো পাতা প্রিন্ট (যেকোনো Wi-Fi/USB প্রিন্টার, বা “Save as PDF”) প্রতিটি রসিদে আলাদাভাবে আছে, তার জন্য এটি লাগে না।</string>
     <string name="paper_58">58mm (সরু)</string>
@@ -1188,4 +1188,20 @@
     <string name="couldnt_draw_labels">লেবেল তৈরি করা যায়নি</string>
     <string name="blank_is_automatic">খালি রাখলে স্বয়ংক্রিয়</string>
     <string name="label_select_all">সব বাছুন</string>
+    <string name="accent_ocean">সমুদ্র</string>
+    <string name="accent_forest">বন</string>
+    <string name="accent_sunset">সূর্যাস্ত</string>
+    <string name="accent_rose">গোলাপি</string>
+    <string name="accent_graphite">গ্রাফাইট</string>
+    <string name="pure_black">পুরো কালো ডার্ক মোড</string>
+    <string name="pure_black_hint">অ্যাপ গাঢ় থাকলে একদম কালো ব্যাকগ্রাউন্ড</string>
+    <string name="high_contrast">হাই কনট্রাস্ট</string>
+    <string name="high_contrast_hint">উজ্জ্বল দোকান বা ম্লান স্ক্রিনের জন্য স্পষ্ট লেখা ও কিনারা</string>
+    <string name="text_size">লেখার আকার</string>
+    <string name="text_size_normal">সাধারণ</string>
+    <string name="text_size_large">বড়</string>
+    <string name="text_size_larger">আরও বড়</string>
+    <string name="corners">কোণ</string>
+    <string name="corners_rounded">গোল</string>
+    <string name="corners_square">চৌকো</string>
 </resources>

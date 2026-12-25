@@ -8,7 +8,6 @@ import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.data.ShopIdentity
 import com.billtill.app.data.repository.PosRepository
 import com.billtill.app.i18n.Lang
-import com.billtill.app.ui.theme.ThemeState
 import com.billtill.app.util.Money
 import com.billtill.app.util.ShareCache
 import kotlinx.coroutines.CoroutineScope
@@ -41,8 +40,7 @@ class BillTillApp : Application() {
         Money.symbol = SettingsPrefs.currencySymbol(this)
         // Same idea for the chosen theme — in-memory by default, loaded
         // from the persisted setting here so it survives app restarts.
-        ThemeState.mode = SettingsPrefs.themeMode(this)
-        ThemeState.preset = SettingsPrefs.accentPreset(this)
+        SettingsPrefs.loadTheme(this)
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

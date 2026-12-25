@@ -8,6 +8,9 @@ import com.billtill.app.i18n.BillLanguage
 import com.billtill.app.i18n.docStr
 import com.billtill.app.ui.theme.AccentPreset
 import com.billtill.app.ui.theme.ThemeMode
+import com.billtill.app.ui.theme.CornerStyle
+import com.billtill.app.ui.theme.TextSize
+import com.billtill.app.ui.theme.ThemeState
 
 /**
  * A handful of local app preferences — plain SharedPreferences, never
@@ -26,6 +29,10 @@ object SettingsPrefs {
     private const val KEY_PAPER_WIDTH_MM = "paper_width_mm"
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_ACCENT_PRESET = "accent_preset"
+    private const val KEY_PURE_BLACK = "theme_pure_black"
+    private const val KEY_HIGH_CONTRAST = "theme_high_contrast"
+    private const val KEY_TEXT_SIZE = "text_size"
+    private const val KEY_CORNER_STYLE = "corner_style"
     private const val KEY_BUSINESS_LOGO_PATH = "business_logo_path"
     private const val KEY_FOOTER_MESSAGE = "footer_message"
     private const val KEY_SHOW_STAFF_NAME = "show_staff_name_on_bill"
@@ -218,6 +225,35 @@ object SettingsPrefs {
 
     fun setAccentPreset(context: Context, preset: AccentPreset) {
         prefs(context).edit().putString(KEY_ACCENT_PRESET, preset.name).apply()
+    }
+
+    fun setPureBlack(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_PURE_BLACK, on).apply()
+    }
+
+    fun setHighContrast(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(KEY_HIGH_CONTRAST, on).apply()
+    }
+
+    fun setTextSize(context: Context, size: TextSize) {
+        prefs(context).edit().putString(KEY_TEXT_SIZE, size.name).apply()
+    }
+
+    fun setCornerStyle(context: Context, style: CornerStyle) {
+        prefs(context).edit().putString(KEY_CORNER_STYLE, style.name).apply()
+    }
+
+    /** Puts every saved look setting into [ThemeState]: at launch and after a restore. */
+    fun loadTheme(context: Context) {
+        val saved = prefs(context)
+        ThemeState.mode = themeMode(context)
+        ThemeState.preset = accentPreset(context)
+        ThemeState.pureBlack = saved.getBoolean(KEY_PURE_BLACK, false)
+        ThemeState.highContrast = saved.getBoolean(KEY_HIGH_CONTRAST, false)
+        ThemeState.textSize = TextSize.entries.firstOrNull { it.name == saved.getString(KEY_TEXT_SIZE, null) }
+            ?: TextSize.NORMAL
+        ThemeState.corners = CornerStyle.entries.firstOrNull { it.name == saved.getString(KEY_CORNER_STYLE, null) }
+            ?: CornerStyle.ROUNDED
     }
 
     /** Path to a logo image copied into internal storage (see ImageStore.BUSINESS_LOGO_DIR), or null if none set. */

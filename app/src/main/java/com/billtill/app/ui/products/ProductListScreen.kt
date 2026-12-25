@@ -4,6 +4,7 @@ import com.billtill.app.util.qtyText
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -38,6 +39,7 @@ import com.billtill.app.data.entity.Product
 import com.billtill.app.ui.cart.CartViewModel
 import com.billtill.app.ui.common.LocalProductImage
 import com.billtill.app.ui.common.appViewModel
+import com.billtill.app.ui.theme.ThemeState
 import com.billtill.app.util.Money
 import com.billtill.app.util.rememberBarcodeScanner
 import kotlinx.coroutines.launch
@@ -292,9 +294,16 @@ private fun ProductTile(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
+    // High contrast draws each tile's edge, which a shadow alone doesn't show in sunlight.
+    val edge = if (ThemeState.highContrast) {
+        Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
+    } else {
+        Modifier
+    }
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
+            .then(edge)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         Column(Modifier.padding(12.dp)) {

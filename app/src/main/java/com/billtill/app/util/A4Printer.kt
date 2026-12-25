@@ -26,6 +26,9 @@ object A4Printer {
     fun printHtml(context: Context, jobName: String, html: String) {
         val webView = WebView(context)
         activeWebView = webView
+        // The printed invoice follows the phone's text size, not the app's Text size setting.
+        webView.settings.textZoom =
+            (context.applicationContext.resources.configuration.fontScale * 100).toInt()
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String?) {
                 val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
