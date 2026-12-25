@@ -255,6 +255,9 @@ The **Money** tab in the bottom bar has five sections:
 
 - Today / 7 / 30 / 90 / 365 days, or a custom number of days (1–365); the
   figures are worked out again each time you open Reports
+- Sales and profit count the goods alone: VAT and extra charges (delivery,
+  bKash, …) are shown separately. Items taken from another shop cost what you
+  owe for them, including a price entered later
 - Sales vs. expenses bar chart with the dates underneath; sales (with the
   discounts shown on the way down to them), cost of goods, gross and net
   profit; top 5 products

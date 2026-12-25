@@ -364,6 +364,12 @@ private fun SummaryCard(summary: ReportSummary) {
             StatRow(str(R.string.expenses), -summary.totalExpenses)
             HorizontalDivider(Modifier.padding(vertical = 6.dp))
             StatRow(str(R.string.net_total), summary.netProfit, bold = true, highlight = true)
+            if (summary.totalVat != 0.0 || summary.totalCharges != 0.0) {
+                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                Text(str(R.string.collected_separately), style = MaterialTheme.typography.bodySmall)
+                if (summary.totalVat != 0.0) StatRow(str(R.string.tax), summary.totalVat)
+                if (summary.totalCharges != 0.0) StatRow(str(R.string.extra_charges), summary.totalCharges)
+            }
             Spacer(Modifier.height(8.dp))
             Text(str(R.string.sales_in_period, summary.saleCount), style = MaterialTheme.typography.bodySmall)
             if (hasReturns) {

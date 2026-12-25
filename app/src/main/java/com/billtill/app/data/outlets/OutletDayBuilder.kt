@@ -45,11 +45,14 @@ object OutletDayBuilder {
             }
             val refunds = db.refundDao().getAll()
                 .filter { it.createdAt in from..to }
+                .let { ShopFigures.shopReturns(repository, it) }
                 .map {
                     OutletRefund(
-                        invoiceNo = saleById[it.saleId]?.invoiceNo,
-                        refund = it,
-                        items = db.refundItemDao().getForRefund(it.id)
+                        invoiceNo = saleById[it.refund.saleId]?.invoiceNo,
+                        refund = it.refund,
+                        items = it.items,
+                        vatBack = it.vatBack,
+                        chargesBack = it.chargesBack
                     )
                 }
             val duePayments = allDuePayments

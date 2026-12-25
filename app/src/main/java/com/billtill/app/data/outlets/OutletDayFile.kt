@@ -78,7 +78,10 @@ data class OutletRefund(
     val invoiceNo: String? = null,
     val refund: Refund? = null,
     /** What came back. Null in files from versions that didn't send it. */
-    val items: List<RefundItem>? = null
+    val items: List<RefundItem>? = null,
+    /** VAT and charges given back; absent from older apps' files. */
+    val vatBack: Double? = null,
+    val chargesBack: Double? = null
 )
 
 data class OutletDuePayment(

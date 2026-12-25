@@ -135,6 +135,9 @@ interface SaleItemDao {
 
     @Insert
     suspend fun insertAll(items: List<SaleItem>)
+
+    @Update
+    suspend fun update(item: SaleItem)
 }
 
 @Dao
@@ -255,6 +258,9 @@ interface RefundDao {
 
     @Insert
     suspend fun insertAll(refunds: List<Refund>)
+
+    @Update
+    suspend fun update(refund: Refund)
 }
 
 @Dao

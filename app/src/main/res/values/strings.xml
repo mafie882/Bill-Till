@@ -693,7 +693,7 @@
     <string name="money_in_count">Money in without a bill (%1$s)</string>
     <string name="not_in_sales">Not counted in sales or profit.</string>
     <string name="money_back_returns">Money given back for returns</string>
-    <string name="included_in_sales">Already included in this period\'s sales.</string>
+    <string name="included_in_sales">Not part of sales or profit.</string>
     <string name="top_products">Top products</string>
     <string name="discounts">Discounts</string>
     <string name="cost_of_goods_sold">Cost of goods sold</string>
@@ -1217,4 +1217,5 @@
     <string name="corners">Corners</string>
     <string name="corners_rounded">Rounded</string>
     <string name="corners_square">Square</string>
+    <string name="collected_separately">Collected separately (not in sales or profit)</string>
 </resources>

@@ -71,6 +71,10 @@ on it.
 - Every amount a bill is built from goes through `money()` (`data/Amounts.kt`:
   whole paisa, halves up): lines, tax, charges, discount and total. A new sum
   that is saved or printed must too, or the printed lines stop adding up.
+- Sales and profit are the goods alone. VAT and extra charges are shown apart
+  (`data/SaleSplit.kt`, owner's rule, 25 Dec).
+- A line sourced from another shop costs what is owed for it (`soldUnitCost`,
+  and `recostSoldLine` when the price is entered later).
 - Typed amounts are read only through `toAmountOrNull()`. It accepts thousands
   and lakh commas and refuses anything else; never treat its null as 0 for
   money without telling the person.

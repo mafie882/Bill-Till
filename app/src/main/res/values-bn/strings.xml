@@ -686,7 +686,7 @@
     <string name="money_in_count">বিল ছাড়া টাকা জমা (%1$s)</string>
     <string name="not_in_sales">বিক্রি বা লাভের হিসাবে ধরা হয় না।</string>
     <string name="money_back_returns">ফেরতের জন্য দেওয়া টাকা</string>
-    <string name="included_in_sales">এই সময়কালের বিক্রির মধ্যেই ধরা আছে।</string>
+    <string name="included_in_sales">বিক্রি বা লাভের অংশ নয়।</string>
     <string name="top_products">বেশি বিক্রি হওয়া পণ্য</string>
     <string name="discounts">ছাড়</string>
     <string name="cost_of_goods_sold">বিক্রীত পণ্যের ক্রয়মূল্য</string>
@@ -1204,4 +1204,5 @@
     <string name="corners">কোণ</string>
     <string name="corners_rounded">গোল</string>
     <string name="corners_square">চৌকো</string>
+    <string name="collected_separately">আলাদাভাবে আদায় (বিক্রি বা লাভে ধরা নয়)</string>
 </resources>

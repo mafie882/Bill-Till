@@ -14,6 +14,7 @@ import com.billtill.app.data.ReturnedLine
 import com.billtill.app.data.SaleTotal
 import com.billtill.app.data.chargesBackToDateOf
 import com.billtill.app.data.money
+import com.billtill.app.data.soldUnitCost
 import com.billtill.app.data.returnValueOf
 import com.billtill.app.data.entity.*
 import kotlinx.coroutines.Dispatchers
@@ -344,7 +345,7 @@ class PosRepository(private val db: AppDatabase) {
                     productName = line.name,
                     quantity = line.quantity,
                     unitPrice = line.unitPrice,
-                    unitCost = line.unitCost,
+                    unitCost = soldUnitCost(line.sourcedFromShop, line.sourcedCost, line.quantity, line.unitCost),
                     taxPercent = line.taxPercent,
                     lineDiscount = line.lineDiscount,
                     unit = line.unit,
@@ -487,6 +488,7 @@ class PosRepository(private val db: AppDatabase) {
                 settledBy = if (done) BorrowedItem.SETTLED_PAID else null
             )
         )
+        if (owed > 0.0 && item.quantity > 0.0) recostSoldLine(item, owed / item.quantity)
     }
 
     /** Records money paid for an open item, settling it once fully paid. */
@@ -513,6 +515,44 @@ class PosRepository(private val db: AppDatabase) {
         db.borrowedItemDao().update(
             item.copy(settledAt = System.currentTimeMillis(), settledBy = BorrowedItem.SETTLED_RETURNED)
         )
+        // Given back in kind: nothing was paid, so it cost what our own does.
+        recostSoldLine(item, null)
+    }
+
+    /**
+     * Puts what an outside item cost on the bill line it was sold on, so profit
+     * uses it, and on the cost of any of it already returned to stock. A null
+     * [unitCost] means the product's own cost price. Call inside a transaction.
+     */
+    private suspend fun recostSoldLine(borrowed: BorrowedItem, unitCost: Double?) {
+        val invoiceNo = borrowed.invoiceNo ?: return
+        val sale = db.saleDao().getByInvoiceNo(invoiceNo) ?: return
+        fun same(a: Double, b: Double) = abs(a - b) <= ReturnMath.QTY_EPSILON
+        val lines = db.saleItemDao().getForSale(sale.id).filter {
+            it.sourcedFromShop?.trim() == borrowed.shopName && it.productName == borrowed.itemName &&
+                same(it.quantity, borrowed.quantity)
+        }.sortedBy { it.id }
+        // The same item twice on one bill: matched in the order they were made.
+        val twins = db.borrowedItemDao().getAll().filter {
+            it.invoiceNo == invoiceNo && it.shopName == borrowed.shopName && it.itemName == borrowed.itemName &&
+                same(it.quantity, borrowed.quantity)
+        }.sortedBy { it.id }
+        val line = lines.getOrNull(twins.indexOfFirst { it.id == borrowed.id }) ?: return
+        val product = line.productId?.let { db.productDao().getById(it) }
+        val cost = unitCost ?: product?.costPrice ?: return
+        val change = cost - line.unitCost
+        if (abs(change) < 0.000001) return
+        db.saleItemDao().update(line.copy(unitCost = cost))
+        val returnMoves = db.stockMovementDao().getByReason("Return")
+        for (refund in db.refundDao().getForSale(sale.id)) {
+            val costBack = refund.costBack ?: continue
+            val quantity = db.refundItemDao().getForRefund(refund.id).filter { it.saleItemId == line.id }.sumOf { it.quantity }
+            val putBack = product == null || !product.trackStock ||
+                returnMoves.any { it.productId == product.id && it.createdAt == refund.createdAt }
+            if (quantity > 0.0 && putBack) {
+                db.refundDao().update(refund.copy(costBack = money(costBack + change * quantity)))
+            }
+        }
     }
 
     // ---- Expenses ----
