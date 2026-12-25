@@ -11,6 +11,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.billtill.app.data.entity.Product
+import com.billtill.app.ui.theme.AccentPreset
+import com.billtill.app.ui.theme.ThemeState
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -117,5 +119,34 @@ class SmokeTest {
         waitForText(string(R.string.new_expense))
         rule.onNodeWithText(string(R.string.amount_required)).assertTextContains("250")
         rule.onNodeWithText(string(R.string.note)).assertTextContains("Electricity")
+    }
+
+    @Test fun everyLookOptionCanBeUsed() {
+        fun pick(text: String) {
+            waitForText(text)
+            rule.onNodeWithText(text).performScrollTo().performClick()
+            rule.waitForIdle()
+        }
+        tap(string(R.string.nav_settings))
+        pick(string(R.string.theme_dark))
+        pick(string(R.string.pure_black))
+        pick(string(R.string.high_contrast))
+        AccentPreset.entries.forEach { preset ->
+            pick(preset.label.substringBefore(" ("))
+            assertEquals(preset, ThemeState.preset)
+        }
+        pick(string(R.string.corners_square))
+        pick(string(R.string.text_size_larger)) // restarts the screen
+        val phone = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale
+        rule.waitUntil(10_000) { rule.activity.resources.configuration.fontScale > phone * 1.2f }
+
+        // Put everything back: the other tests share these settings.
+        pick(string(R.string.text_size_normal))
+        rule.waitUntil(10_000) { rule.activity.resources.configuration.fontScale < phone * 1.1f }
+        pick(string(R.string.corners_rounded))
+        pick(AccentPreset.BLUE.label)
+        pick(string(R.string.high_contrast))
+        pick(string(R.string.pure_black))
+        pick(string(R.string.theme_system))
     }
 }
