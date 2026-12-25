@@ -90,6 +90,7 @@ fun ProductListScreen(
                     }
                     SellMenu(
                         canManageProducts = canManageProducts,
+                        onAddProduct = onAddProduct,
                         onNewQuotation = {
                             if (cartViewModel.exchange != null) {
                                 Toast.makeText(context, str(R.string.finish_exchange_first), Toast.LENGTH_SHORT).show()
@@ -105,13 +106,6 @@ fun ProductListScreen(
                     )
                 }
             )
-        },
-        floatingActionButton = {
-            if (canManageProducts) {
-                FloatingActionButton(onClick = onAddProduct) {
-                    Icon(Icons.Default.Add, contentDescription = str(R.string.add_product))
-                }
-            }
         },
         bottomBar = {
             if (cartViewModel.itemCount > 0) {
@@ -207,6 +201,7 @@ fun ProductListScreen(
 @Composable
 private fun SellMenu(
     canManageProducts: Boolean,
+    onAddProduct: () -> Unit,
     onNewQuotation: () -> Unit,
     onOpenQuotations: () -> Unit,
     onOpenSalesHistory: () -> Unit,
@@ -238,6 +233,7 @@ private fun SellMenu(
             HorizontalDivider()
             entry(str(R.string.sales_history), Icons.Default.History, onOpenSalesHistory)
             if (canManageProducts) {
+                entry(str(R.string.add_product), Icons.Default.Add, onAddProduct)
                 entry(str(R.string.categories), Icons.Default.Sell, onOpenCategories)
                 entry(str(R.string.print_labels), Icons.Default.QrCode2, onOpenLabels)
             }

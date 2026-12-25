@@ -197,6 +197,8 @@ reach a receipt printer you paired yourself).
 
 ### Products & inventory
 
+- **Add a product** — *Add product* in the Sell screen's ⋮ menu (needs the
+  permission to add and edit products)
 - **Products** — name, SKU and barcode (made automatically when left blank, or
   typed or scanned), sell and cost price,
   tax %, photo from the gallery, category, a unit (pcs, kg, g, l, … or your
