@@ -198,7 +198,7 @@
     <string name="items_in_cart">%1$s item(s) in cart</string>
     <string name="search_product">Search product, SKU or barcode</string>
     <string name="no_products_match">No products match your search.</string>
-    <string name="no_products_add">No products yet. Tap + to add your first product.</string>
+    <string name="no_products_add">No products yet. Tap ⋮ then Add product to add your first one.</string>
     <string name="no_products_ask">No products yet. Ask an admin to add them.</string>
     <string name="edit_needs_permission">Editing products needs admin permission</string>
     <string name="all">All</string>

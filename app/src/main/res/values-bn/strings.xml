@@ -195,7 +195,7 @@
     <string name="items_in_cart">কার্টে %1$sটি পণ্য</string>
     <string name="search_product">পণ্য, SKU বা বারকোড দিয়ে খুঁজুন</string>
     <string name="no_products_match">অনুসন্ধানের সাথে কোনো পণ্য মেলেনি।</string>
-    <string name="no_products_add">এখনো কোনো পণ্য নেই। প্রথম পণ্য যোগ করতে + চাপুন।</string>
+    <string name="no_products_add">এখনো কোনো পণ্য নেই। প্রথম পণ্য যোগ করতে ⋮ চেপে \'পণ্য যোগ করুন\' বেছে নিন।</string>
     <string name="no_products_ask">এখনো কোনো পণ্য নেই। অ্যাডমিনকে যোগ করতে বলুন।</string>
     <string name="edit_needs_permission">পণ্য সম্পাদনায় অ্যাডমিনের অনুমতি লাগে</string>
     <string name="all">সব</string>
