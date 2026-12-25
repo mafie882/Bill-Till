@@ -112,6 +112,9 @@ private fun Palette.toColorScheme(dark: Boolean): ColorScheme {
     )
 }
 
+/** Working a palette out takes thousands of sums, so each one is done once. Main thread only. */
+private val paletteCache = HashMap<Triple<Style, Boolean, Boolean>, Palette>()
+
 /** The colours [preset] gives with the current black and contrast switches. */
 fun colorSchemeFor(context: Context, preset: AccentPreset, dark: Boolean): ColorScheme {
     val black = dark && ThemeState.pureBlack
@@ -134,7 +137,8 @@ fun colorSchemeFor(context: Context, preset: AccentPreset, dark: Boolean): Color
         }
         return scheme
     }
-    val colors = palette(preset.style, dark, contrast)
+    val style = preset.style
+    val colors = paletteCache.getOrPut(Triple(style, dark, contrast)) { palette(style, dark, contrast) }
     return (if (black) colors.onBlack() else colors).toColorScheme(dark)
 }
 
