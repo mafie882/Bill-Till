@@ -2,6 +2,9 @@ package com.billtill.app.ui.navigation
 
 import com.billtill.app.R
 import com.billtill.app.i18n.str
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,6 +59,8 @@ import com.billtill.app.ui.staff.StaffListScreen
 import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.util.Money
 import androidx.compose.ui.platform.LocalContext
+
+private const val SCREEN_FADE_MS = 100
 
 private val bottomDestinations = listOf(
     BottomDestination(Screen.Products, R.string.nav_sell, Icons.Default.Storefront),
@@ -132,7 +137,12 @@ fun BillTillNavGraph() {
         NavHost(
             navController = navController,
             startDestination = Screen.Products.route,
-            modifier = Modifier.padding(padding)
+            modifier = Modifier.padding(padding),
+            // The library's own default is a 700 ms fade, which makes every tab feel slow.
+            enterTransition = { fadeIn(tween(SCREEN_FADE_MS)) },
+            exitTransition = { fadeOut(tween(SCREEN_FADE_MS)) },
+            popEnterTransition = { fadeIn(tween(SCREEN_FADE_MS)) },
+            popExitTransition = { fadeOut(tween(SCREEN_FADE_MS)) }
         ) {
             composable(Screen.Products.route) {
                 ProductListScreen(
