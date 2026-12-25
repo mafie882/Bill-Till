@@ -11,9 +11,12 @@ import com.billtill.app.data.entity.SaleItem
 fun Sale.dueClearedByReturns(): Double =
     (total - amountPaid - dueAmount).let { if (it > 0.009) it else 0.0 }
 
-/** Money handed over when the bill was made: not the later due payments, not exchanged goods. */
+/** Money handed over when the bill was made: not the later due payments, not exchanged goods, not an advance. */
 fun Sale.moneyAtSale(duePayments: List<DuePayment>): Double =
-    (amountPaid - duePayments.sumOf { it.amount } - (exchangeCredit ?: 0.0)).coerceAtLeast(0.0)
+    (amountPaid - duePayments.sumOf { it.amount } - nonTillCredit()).coerceAtLeast(0.0)
+
+/** The part of [Sale.amountPaid] that was no money with this bill: returned goods, or an advance taken earlier. */
+fun Sale.nonTillCredit(): Double = (exchangeCredit ?: 0.0) + (advanceCredit ?: 0.0)
 
 /** The bill's closing word once nothing is owed, in the screen's language or the bill's when [onBill]. */
 fun Sale.settledLabel(onBill: Boolean): String {

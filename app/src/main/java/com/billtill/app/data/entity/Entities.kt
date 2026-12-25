@@ -116,6 +116,13 @@ data class Sale(
     val exchangeCredit: Double? = null,
     /** The bill those goods were returned from. */
     val exchangeForInvoice: String? = null,
+    /**
+     * How much of [amountPaid] came from an advance the customer had already
+     * paid, so it isn't money taken with this bill. Null on every other bill.
+     */
+    val advanceCredit: Double? = null,
+    /** The advance order (ADV-0001) that money was held on. */
+    val advanceOrderNo: String? = null,
     /** When a voided bill was voided (see PosRepository.voidSale); null while [isVoided] is false. */
     val voidedAt: Long? = null,
     /** Why it was voided, as typed. Shown in the app, never on the customer's bill. */
@@ -409,7 +416,10 @@ data class AdvanceOrder(
     val advanceAmount: Double,
     val note: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
-    val status: String = "PENDING" // PENDING, FULFILLED, CANCELLED
+    val status: String = "PENDING", // PENDING, FULFILLED, CANCELLED
+    /** Advance money handed back to the customer; null while none was. */
+    val givenBackAmount: Double? = null,
+    val givenBackAt: Long? = null
 )
 
 /**

@@ -82,7 +82,7 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_13_14`; the version is currently 16). A new
+  `Migration` (see `MIGRATION_13_14`; the version is currently 17). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   Room writes each version's tables to `app/schemas/…/<version>.json`; commit
@@ -299,6 +299,14 @@ on it.
 - The bottom bar's Money tab (`ui/money/MoneyScreen.kt`) holds Due, Borrow
   (Money / Items from outside), Advance, Expenses and Money in. The owner asked
   for this layout; Settings no longer has a Money section.
+- Advances (`data/AdvanceMath.kt`, tested; schema 17): an advance is money held
+  for the customer, not a sale. It is money at the till on the order day;
+  checkout puts it on the bill as `Sale.advanceCredit`, which is part of
+  `amountPaid` but NOT money at the till (`Sale.nonTillCredit()` takes it and
+  `exchangeCredit` off wherever takings are counted). The used amount is never
+  stored on the order: it is summed from the non-voided bills with that
+  `advanceOrderNo`. One hand-back per order (`givenBackAmount`/`At`), so a bill
+  whose leftover was handed back can't be voided. Not offered in an exchange.
 - Money in (`MoneyIn`) is money received without a bill or sale. Reports show
   it on its own line and leave sales and profit alone (confirmed by the owner,
   17 Dec). Outlet day files don't carry it.

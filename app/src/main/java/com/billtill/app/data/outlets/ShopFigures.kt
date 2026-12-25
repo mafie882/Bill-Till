@@ -1,5 +1,6 @@
 package com.billtill.app.data.outlets
 
+import com.billtill.app.data.nonTillCredit
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import com.billtill.app.data.chargesAmount
@@ -190,7 +191,7 @@ class ShopFigures(
             val allDue = repository.countedDuePayments()
             val paidLaterBySale = allDue.groupBy { it.saleId }.mapValues { (_, list) -> list.sumOf { it.amount } }
             val shopSales = sales.map {
-                ShopSale(it, repository.getSaleItems(it.id), (paidLaterBySale[it.id] ?: 0.0) + (it.exchangeCredit ?: 0.0))
+                ShopSale(it, repository.getSaleItems(it.id), (paidLaterBySale[it.id] ?: 0.0) + it.nonTillCredit())
             }
             val owing = repository.allSales().filter { !it.isVoided && it.dueAmount > 0.009 }
             return of(

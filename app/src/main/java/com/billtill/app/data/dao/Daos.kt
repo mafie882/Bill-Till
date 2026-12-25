@@ -92,6 +92,12 @@ interface SaleDao {
     @Query("SELECT * FROM sales ORDER BY createdAt DESC")
     suspend fun getAll(): List<Sale>
 
+    @Query("SELECT * FROM sales WHERE advanceOrderNo IS NOT NULL")
+    suspend fun getUsingAdvance(): List<Sale>
+
+    @Query("SELECT * FROM sales WHERE advanceOrderNo IS NOT NULL")
+    fun observeUsingAdvance(): Flow<List<Sale>>
+
     @Query("SELECT COUNT(*) FROM sales")
     suspend fun count(): Int
 

@@ -1,5 +1,6 @@
 package com.billtill.app.data.outlets
 
+import com.billtill.app.data.nonTillCredit
 import com.billtill.app.util.ShareCache
 import android.content.Context
 import androidx.room.withTransaction
@@ -40,7 +41,7 @@ object OutletDayBuilder {
                 OutletSale(
                     sale = sale,
                     items = db.saleItemDao().getForSale(sale.id),
-                    paidLater = (paidLaterBySale[sale.id] ?: 0.0) + (sale.exchangeCredit ?: 0.0)
+                    paidLater = (paidLaterBySale[sale.id] ?: 0.0) + sale.nonTillCredit()
                 )
             }
             val refunds = db.refundDao().getAll()

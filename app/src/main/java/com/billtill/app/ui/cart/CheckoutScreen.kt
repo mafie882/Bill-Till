@@ -4,6 +4,7 @@ import com.billtill.app.i18n.StoredText
 import com.billtill.app.util.toAmountOrNull
 import com.billtill.app.R
 import com.billtill.app.i18n.str
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.billtill.app.data.SettingsPrefs
+import com.billtill.app.data.money
 import com.billtill.app.ui.customers.CustomerNameField
 import com.billtill.app.util.Money
 import com.billtill.app.util.trimZeros
@@ -55,9 +57,15 @@ fun CheckoutScreen(
     val total = cartViewModel.grandTotal
     // In an exchange the returned goods pay for part (or all) of the new items.
     val exchange = cartViewModel.exchange
-    val toPay = exchange?.toPay(total) ?: total
+    // An advance already paid comes off the bill. Not offered during an exchange.
+    val canUseAdvance = exchange == null && cartViewModel.can(com.billtill.app.data.Permission.MANAGE_CREDIT_DUE)
+    val advance = cartViewModel.advance.takeIf { exchange == null }
+    val advanceApplied = if (advance != null) cartViewModel.advanceOn(total) else 0.0
+    val toPay = exchange?.toPay(total) ?: money(total - advanceApplied)
     val giveBack = exchange?.giveBack(total) ?: 0.0
-    val takingPayment = exchange == null || toPay > 0
+    val takingPayment = (exchange == null && advance == null) || toPay > 0
+    var choosingAdvance by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { cartViewModel.refreshAdvances() }
     val amountPaid = amountPaidText.toAmountOrNull() ?: 0.0
     val change = (amountPaid - toPay).coerceAtLeast(0.0)
     LaunchedEffect(Unit) { cartViewModel.refreshExchange() }
@@ -101,7 +109,7 @@ fun CheckoutScreen(
         ) {
             Text(
                 when {
-                    exchange == null -> str(R.string.total_due)
+                    exchange == null && advance == null -> str(R.string.total_due)
                     giveBack > 0 -> str(R.string.to_give_back)
                     else -> str(R.string.to_pay)
                 },
@@ -110,7 +118,7 @@ fun CheckoutScreen(
             Text(
                 Money.format(
                     when {
-                        exchange == null -> total
+                        exchange == null -> toPay
                         giveBack > 0 -> giveBack
                         else -> toPay
                     }
@@ -126,6 +134,25 @@ fun CheckoutScreen(
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
+            }
+            if (advance != null) {
+                Text(str(R.string.bill_total_value, Money.format(total)))
+                Text(str(R.string.less_advance, advance.orderNo, Money.format(advanceApplied)))
+                if (advance.held - advanceApplied > 0.005) {
+                    Text(
+                        str(R.string.advance_left_over, Money.format(money(advance.held - advanceApplied))),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                TextButton(onClick = { cartViewModel.removeAdvance() }) { Text(str(R.string.remove_advance)) }
+            } else if (canUseAdvance && cartViewModel.openAdvances.isNotEmpty()) {
+                TextButton(onClick = { choosingAdvance = true }) { Text(str(R.string.use_advance)) }
+            }
+            if (choosingAdvance) {
+                AdvancePickerDialog(
+                    cartViewModel = cartViewModel,
+                    onDismiss = { choosingAdvance = false }
+                )
             }
             Spacer(Modifier.height(20.dp))
 
@@ -323,4 +350,39 @@ fun CheckoutScreen(
             }
         }
     }
+}
+
+/** The open advances, this customer's first. */
+@Composable
+private fun AdvancePickerDialog(cartViewModel: CartViewModel, onDismiss: () -> Unit) {
+    val name = cartViewModel.customerName.trim()
+    val id = cartViewModel.customerId
+    val orders = cartViewModel.openAdvances.sortedByDescending { (order, _) ->
+        (id != null && order.customerId == id) || (name.isNotEmpty() && order.customerName.equals(name, ignoreCase = true))
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(str(R.string.use_advance)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                orders.forEach { (order, held) ->
+                    ListItem(
+                        headlineContent = { Text("${order.orderNo} · ${order.customerName}") },
+                        supportingContent = {
+                            Column {
+                                Text(order.itemsDescription)
+                                Text(str(R.string.advance_held, Money.format(held)))
+                            }
+                        },
+                        modifier = Modifier.clickable {
+                            cartViewModel.pickAdvance(order, held)
+                            onDismiss()
+                        }
+                    )
+                    HorizontalDivider()
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(str(R.string.close)) } }
+    )
 }

@@ -240,8 +240,12 @@ The **Money** tab in the bottom bar has five sections:
   number), and others can be added by hand. Enter what is owed for an item,
   record full or partial payments, or mark that the same item was given back
 - **Advance** — take a deposit for stock that isn't in yet, print an advance
-  receipt (thermal or A4) or share it, and mark the order fulfilled. Type the
-  customer's name, or search saved customers by name or phone number
+  receipt (thermal or A4) or share it. Type the customer's name, or search
+  saved customers by name or phone number. When the goods are sold, *Use an
+  advance* at checkout takes it off the bill and the customer pays the rest;
+  anything left over stays held for them and can be given back. An order that
+  is called off is closed by giving the money back. Voiding the bill holds the
+  advance for the customer again. Needs the manage-money permission
 - **Expenses** — categorized expense tracking with custom categories. To delete
   a category, open an expense, select it and tap *Delete category*; saved
   expenses keep the name
@@ -267,7 +271,8 @@ The **Money** tab in the bottom bar has five sections:
 - **Transaction details** — money taken at the till by payment method (cash
   net of change given back); the total of due payments received in the period,
   counted on the day the money came in (even for an older bill; which bills
-  they were is on the Money screen); advance payments received; money given
+  they were is on the Money screen); advance payments received, advance money
+  given back, and advances used on the period's bills; money given
   back for returns, by method; extra charges by name; money received without a
   bill, by method (kept out of sales and profit); amounts still due
 - **Export** the period's sales as an Excel or Word file, optionally wrapped
@@ -434,8 +439,8 @@ built:
   outlets' day files go to the main shop and its catalog comes back. Stock is
   shared only as often as you swap files, so two shops can briefly sell the
   last item. Product photos aren't sent in a catalog
-- Money received without a bill is not in an outlet's day file or on the
-  Outlets screen
+- Money received without a bill, and advances taken or given back, are not in
+  an outlet's day file or on the Outlets screen
 - Per-line discounts in the cart (discounts are at order level)
 - Languages other than English and Bangla. What you type yourself (product,
   category and customer names, notes, the footer message) is shown as typed,

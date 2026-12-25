@@ -1205,4 +1205,25 @@
     <string name="corners_rounded">গোল</string>
     <string name="corners_square">চৌকো</string>
     <string name="collected_separately">আলাদাভাবে আদায় (বিক্রি বা লাভে ধরা নয়)</string>
+    <string name="pay_advance">অগ্রিম</string>
+    <string name="use_advance">অগ্রিম থেকে কাটুন</string>
+    <string name="remove_advance">অগ্রিম কাটবেন না</string>
+    <string name="bill_total_value">বিলের মোট: %1$s</string>
+    <string name="less_advance">অগ্রিম %1$s বাদ: %2$s</string>
+    <string name="advance_left_over">অগ্রিমের %1$s ক্রেতার নামে জমা থাকবে।</string>
+    <string name="advance_held">ক্রেতার নামে জমা: %1$s</string>
+    <string name="advance_needs_permission">অগ্রিম কাটতে টাকা-পয়সা দেখার অনুমতি লাগবে।</string>
+    <string name="advance_changed">অগ্রিমের হিসাব বদলে গেছে, বা পাওয়া টাকা কম। দেখে আবার চেষ্টা করুন।</string>
+    <string name="advance_used_on">%1$s বিল %2$s-এ কাটা হয়েছে</string>
+    <string name="advance_given_back_on">%1$s ফেরত দেওয়া হয়েছে %2$s</string>
+    <string name="give_back_advance">টাকা ফেরত দিন</string>
+    <string name="give_back_advance_q">এই অগ্রিম ফেরত দেবেন?</string>
+    <string name="give_back_advance_explain">এখন %2$s-কে %1$s দিন। আজ ফেরত হিসেবে লেখা হবে, পরে বাতিল করা যাবে না।</string>
+    <string name="mark_fulfilled_warning">চেকআউটে এই অগ্রিম আর দেখানো হবে না। বিল থেকে কাটতে চাইলে এখানে চিহ্নিত করবেন না: বিক্রি করুন এবং \"অগ্রিম থেকে কাটুন\" বেছে নিন।</string>
+    <string name="advance_given_back">ফেরত দেওয়া অগ্রিম</string>
+    <string name="advance_used_on_sales">এই বিক্রিতে কাটা অগ্রিম</string>
+    <string name="rep_advance_used">এর মধ্যে অগ্রিম</string>
+    <string name="doc_advance_used">অগ্রিম দেওয়া (%1$s)</string>
+    <string name="void_advance_note">%1$s অগ্রিম %2$s থেকে দেওয়া হয়েছিল। এটি এখন ফেরত দেবেন না: আবার ক্রেতার নামে জমা থাকবে।</string>
+    <string name="void_advance_given_back">এই বিলের অগ্রিমের বাকি টাকা আগেই ফেরত দেওয়া হয়েছে, তাই বিল বাতিল করা যাবে না। রিটার্ন / রিফান্ড / এক্সচেঞ্জ ব্যবহার করুন।</string>
 </resources>

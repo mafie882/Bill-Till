@@ -1,5 +1,6 @@
 package com.billtill.app.ui.reports
 
+import com.billtill.app.data.nonTillCredit
 import androidx.annotation.StringRes
 import com.billtill.app.i18n.StoredText
 import com.billtill.app.R
@@ -69,6 +70,10 @@ data class ReportSummary(
     val outstandingDue: Double = 0.0,
     /** Advance payments received on new advance orders placed during this period. */
     val totalAdvanceReceived: Double = 0.0,
+    /** Advance money handed back to customers in this period. */
+    val totalAdvanceGivenBack: Double = 0.0,
+    /** Advances, taken earlier, that paid part of this period's bills. */
+    val totalAdvanceUsed: Double = 0.0,
     /**
      * Money received in the period without a bill or sale (Money → Money in),
      * by method. Not part of sales or profit.
@@ -127,7 +132,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
         val header = listOf(
             str(R.string.rep_invoice), str(R.string.rep_date), str(R.string.rep_customer), str(R.string.rep_staff), str(R.string.payment_method), str(R.string.rep_bank),
             str(R.string.subtotal), str(R.string.discount), str(R.string.tax), str(R.string.extra_charges), str(R.string.round_off),
-            str(R.string.sales), str(R.string.total), str(R.string.rep_paid), str(R.string.rep_exchanged_goods), str(R.string.rep_due), str(R.string.rep_returned), str(R.string.rep_status)
+            str(R.string.sales), str(R.string.total), str(R.string.rep_paid), str(R.string.rep_exchanged_goods), str(R.string.rep_advance_used), str(R.string.rep_due), str(R.string.rep_returned), str(R.string.rep_status)
         ).map { ReportCell(it) }
         val rows = mutableListOf(header)
         fun text(value: String) = ReportCell(value)
@@ -151,6 +156,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                     amount(s.total),
                     amount(s.amountPaid - s.changeDue),
                     amount(s.exchangeCredit ?: 0.0),
+                    amount(s.advanceCredit ?: 0.0),
                     amount(s.dueAmount),
                     amount(s.refundedAmount),
                     text(if (s.isPaid) str(R.string.rep_paid) else str(R.string.rep_due))
@@ -215,7 +221,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 .mapValues { (_, group) ->
                     group.sumOf { sale ->
                         (sale.amountPaid - sale.changeDue - (paidLaterBySale[sale.id] ?: 0.0) -
-                            (sale.exchangeCredit ?: 0.0)).coerceAtLeast(0.0)
+                            sale.nonTillCredit()).coerceAtLeast(0.0)
                     }
                 }
                 .filterValues { it > 0.0049 }
@@ -244,8 +250,9 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
 
             val outstandingDue = sales.sumOf { it.dueAmount }
             val advanceOrders = repository.rawDb().advanceOrderDao().getAll()
-                .filter { it.createdAt in from until to + 1 }
-            val totalAdvanceReceived = advanceOrders.sumOf { it.advanceAmount }
+            val totalAdvanceReceived = advanceOrders.filter { it.createdAt in from..to }.sumOf { it.advanceAmount }
+            val totalAdvanceGivenBack = advanceOrders.filter { (it.givenBackAt ?: -1L) in from..to }
+                .sumOf { it.givenBackAmount ?: 0.0 }
 
             val moneyIn = repository.moneyInBetween(from, to)
             val moneyInBreakdown = moneyIn
@@ -274,6 +281,8 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 extraCharges = extraCharges,
                 outstandingDue = outstandingDue,
                 totalAdvanceReceived = totalAdvanceReceived,
+                totalAdvanceGivenBack = totalAdvanceGivenBack,
+                totalAdvanceUsed = sales.sumOf { it.advanceCredit ?: 0.0 },
                 moneyInCount = moneyIn.size,
                 moneyInBreakdown = moneyInBreakdown
             )

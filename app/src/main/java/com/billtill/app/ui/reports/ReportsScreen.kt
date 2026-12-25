@@ -248,6 +248,7 @@ fun ReportsScreen() {
 
             if (summary.paymentBreakdown.isNotEmpty() || summary.outstandingDue > 0 ||
                 summary.totalAdvanceReceived > 0 || summary.dueCollectedCount > 0 ||
+                summary.totalAdvanceGivenBack > 0 || summary.totalAdvanceUsed > 0 ||
                 summary.refundBreakdown.isNotEmpty() || summary.extraCharges.isNotEmpty() ||
                 summary.moneyInCount > 0
             ) {
@@ -261,6 +262,13 @@ fun ReportsScreen() {
                         }
                         if (summary.totalAdvanceReceived > 0) {
                             StatRow(str(R.string.advance_payments_received), summary.totalAdvanceReceived)
+                        }
+                        if (summary.totalAdvanceGivenBack > 0) {
+                            StatRow(str(R.string.advance_given_back), -summary.totalAdvanceGivenBack)
+                        }
+                        // Not money today: it shows why the sales are more than what was taken.
+                        if (summary.totalAdvanceUsed > 0) {
+                            StatRow(str(R.string.advance_used_on_sales), summary.totalAdvanceUsed)
                         }
                         // Which bills they were is under Money → Due.
                         if (summary.dueCollectedCount > 0) {
