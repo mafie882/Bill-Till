@@ -38,7 +38,7 @@ on it.
   release behind.
 - After every merge that changes the app, rebuild `master` so that
   `latest-master` (the link the owner shares with users) is current:
-  `gh api -X POST repos/mafie882/openpos-app/actions/workflows/build.yml/dispatches -f ref=master`,
+  `gh api -X POST repos/mafie882/Bill-Till/actions/workflows/build.yml/dispatches -f ref=master`,
   then watch that run until both jobs are green, and check that the
   `latest-master` release points at the merge commit.
 - Put `[skip ci]` in the message of docs-only commits to avoid a pointless rebuild.
@@ -47,8 +47,8 @@ on it.
   (`+refs/heads/X:refs/remotes/origin/X`).
 - To hand the owner the app, download the merged branch's release APK and send
   it as a file. `gh release` needs GraphQL, which the sandbox blocks; use the
-  REST API: `id=$(gh api repos/mafie882/openpos-app/releases/tags/latest-<branch> --jq '.assets[0].id')`
-  then `gh api -H "Accept: application/octet-stream" repos/mafie882/openpos-app/releases/assets/$id > BillTill-debug.apk`
+  REST API: `id=$(gh api repos/mafie882/Bill-Till/releases/tags/latest-<branch> --jq '.assets[0].id')`
+  then `gh api -H "Accept: application/octet-stream" repos/mafie882/Bill-Till/releases/assets/$id > BillTill-debug.apk`
   (checked: the full file comes down). Check its size against the asset's
   `size` and that `file` calls it an Android package. Don't rename `build.yml`
   without reading the versionCode note below.
@@ -415,5 +415,4 @@ on it.
 - The app is called **Bill Till** (renamed from OpenPOS on 24 Dec, hidden names
   and signing key included, while the owner said nobody was using it). It can't
   install over an OpenPOS build. `BackupManager` still reads `openpos-backup.json`
-  so an old backup imports; keep that. The GitHub repo is still `openpos-app`
-  until the owner renames it.
+  so an old backup imports; keep that. The GitHub repo is `mafie882/Bill-Till`.
