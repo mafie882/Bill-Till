@@ -66,6 +66,15 @@ on it.
   `git checkout master && git reset --hard origin/master` before merging (work
   lives on branches, so nothing local is lost).
 
+## Money rules
+
+- Every amount a bill is built from goes through `money()` (`data/Amounts.kt`:
+  whole paisa, halves up): lines, tax, charges, discount and total. A new sum
+  that is saved or printed must too, or the printed lines stop adding up.
+- Typed amounts are read only through `toAmountOrNull()`. It accepts thousands
+  and lakh commas and refuses anything else; never treat its null as 0 for
+  money without telling the person.
+
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a

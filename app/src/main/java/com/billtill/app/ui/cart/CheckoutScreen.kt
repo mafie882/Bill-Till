@@ -62,6 +62,9 @@ fun CheckoutScreen(
     val change = (amountPaid - toPay).coerceAtLeast(0.0)
     LaunchedEffect(Unit) { cartViewModel.refreshExchange() }
 
+    // A typed amount that can't be read would otherwise count as nothing.
+    fun unreadable(text: String) = text.isNotBlank() && text.toAmountOrNull() == null
+
     fun applyAmountDue(text: String) {
         amountDueText = text
         val entered = text.toAmountOrNull()
@@ -135,6 +138,7 @@ fun CheckoutScreen(
                     }
                 },
                 label = { Text(if (canGiveDiscounts) str(R.string.order_discount) else str(R.string.order_discount_locked)) },
+                isError = unreadable(discountText),
                 enabled = canGiveDiscounts,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth()
@@ -147,6 +151,7 @@ fun CheckoutScreen(
                 value = amountDueText,
                 onValueChange = { if (canGiveDiscounts && '-' !in it) applyAmountDue(it) },
                 enabled = canGiveDiscounts,
+                isError = unreadable(amountDueText),
                 label = {
                     Text(
                         if (canGiveDiscounts) str(R.string.computed, Money.format(rawTotal))
@@ -248,6 +253,7 @@ fun CheckoutScreen(
                     value = amountPaidText,
                     onValueChange = { if ('-' !in it) amountPaidText = it },
                     label = { Text(if (isDueSale) str(R.string.received_now_optional) else str(R.string.amount_received)) },
+                    isError = unreadable(amountPaidText),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -282,6 +288,16 @@ fun CheckoutScreen(
             Button(
                 onClick = {
                     cartViewModel.errorMessage = null
+                    val badField = when {
+                        unreadable(discountText) -> str(R.string.order_discount)
+                        unreadable(amountDueText) -> str(R.string.amount_due)
+                        takingPayment && unreadable(amountPaidText) -> str(R.string.amount_received)
+                        else -> null
+                    }
+                    if (badField != null) {
+                        cartViewModel.errorMessage = str(R.string.field_needs_number, badField)
+                        return@Button
+                    }
                     // Non-cash, paid-in-full methods are assumed to be charged
                     // for the exact total; only cash tracks an amount tendered/
                     // change. A due/credit sale always uses whatever was typed

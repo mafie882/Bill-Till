@@ -261,16 +261,14 @@ internal fun PayablesTab(canDelete: Boolean) {
                 TextButton(
                     enabled = payeeName.isNotBlank() && (amountText.toAmountOrNull() ?: 0.0) > 0,
                     onClick = {
-                        scope.launch {
-                            repository.savePayable(
-                                Payable(
-                                    payeeName = payeeName.trim(),
-                                    totalAmount = amountText.toAmountOrNull() ?: 0.0,
-                                    note = note.trim().ifBlank { null }
-                                )
-                            )
-                            showAddDialog = false
-                        }
+                        if (!showAddDialog) return@TextButton
+                        showAddDialog = false
+                        val payable = Payable(
+                            payeeName = payeeName.trim(),
+                            totalAmount = amountText.toAmountOrNull() ?: 0.0,
+                            note = note.trim().ifBlank { null }
+                        )
+                        scope.launch { repository.savePayable(payable) }
                     }
                 ) { Text(str(R.string.save)) }
             },
@@ -294,21 +292,23 @@ internal fun PayablesTab(canDelete: Boolean) {
                         value = amountText,
                         onValueChange = { amountText = it },
                         label = { Text(str(R.string.paid_now)) },
+                        isError = (amountText.toAmountOrNull() ?: 0.0) > remaining + 0.009,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    val amount = amountText.toAmountOrNull() ?: 0.0
-                    if (amount > 0) {
-                        scope.launch {
-                            repository.payTowardPayable(payable, amount)
-                            settlingPayable = null
-                        }
+                val amount = amountText.toAmountOrNull() ?: 0.0
+                TextButton(
+                    // More than is owed is a typo: don't quietly record a smaller sum.
+                    enabled = amount > 0 && amount <= remaining + 0.009,
+                    onClick = {
+                        if (settlingPayable == null) return@TextButton
+                        settlingPayable = null
+                        scope.launch { repository.payTowardPayable(payable, amount) }
                     }
-                }) { Text(str(R.string.save)) }
+                ) { Text(str(R.string.save)) }
             },
             dismissButton = {
                 TextButton(onClick = { settlingPayable = null }) { Text(str(R.string.cancel)) }
@@ -401,6 +401,7 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
         MoneyReceiptDialog(receipt = receipt, heading = heading, onDismiss = { receiptToShow = null })
     }
 
+    var savingOrder by remember { mutableStateOf(false) }
     if (showAddDialog) {
         var customerName by rememberSaveable { mutableStateOf("") }
         var customerId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -463,6 +464,8 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
                 TextButton(
                     enabled = customerName.isNotBlank() && itemsDescription.isNotBlank() && (advanceText.toAmountOrNull() ?: 0.0) > 0,
                     onClick = {
+                        if (savingOrder) return@TextButton
+                        savingOrder = true
                         scope.launch {
                             // The repository gives the order its ADV- number, inside the
                             // transaction that saves it (orderNo here is a placeholder).
@@ -478,6 +481,7 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
                                 )
                             )
                             showAddDialog = false
+                            savingOrder = false
                             // Straight to its receipt, so it can be printed or shared for the customer.
                             receiptToShow = MoneyReceipts.advanceOrder(saved) to str(R.string.advance_saved)
                         }

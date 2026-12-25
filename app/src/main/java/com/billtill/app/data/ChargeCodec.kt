@@ -12,10 +12,12 @@ data class ChargeLine(
     /** The percentage (e.g. 5.0 for 5%) or, for FIXED, the flat amount. */
     val value: Double
 ) {
-    fun resolve(base: Double): Double = when (type) {
-        ChargeType.PERCENT -> base * (value / 100.0)
-        ChargeType.FIXED -> value
-    }
+    fun resolve(base: Double): Double = money(
+        when (type) {
+            ChargeType.PERCENT -> base * (value / 100.0)
+            ChargeType.FIXED -> value
+        }
+    )
 }
 
 /** A charge already resolved to a currency amount at the time of sale, for the receipt/record. */

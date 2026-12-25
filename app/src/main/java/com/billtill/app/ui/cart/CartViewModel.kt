@@ -22,6 +22,7 @@ import com.billtill.app.data.entity.Sale
 import com.billtill.app.data.entity.StaffUser
 import com.billtill.app.data.permissionSet
 import com.billtill.app.data.SaleTotal
+import com.billtill.app.data.money
 import com.billtill.app.data.repository.PosRepository
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -46,8 +47,8 @@ data class CartLineUi(
      */
     val measured: Boolean = false
 ) {
-    val subtotal get() = quantity * unitPrice
-    val tax get() = (subtotal - lineDiscount) * (taxPercent / 100.0)
+    val subtotal get() = money(quantity * unitPrice)
+    val tax get() = money((subtotal - lineDiscount) * (taxPercent / 100.0))
     val total get() = subtotal - lineDiscount + tax
 }
 
@@ -236,7 +237,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     fun hasPermission(requireStaffPin: Boolean, key: String): Boolean =
         !requireStaffPin || loggedInStaffRole == "ADMIN" || loggedInStaffPermissions.contains(key)
 
-    val subTotal get() = lines.value.sumOf { it.subtotal }
+    val subTotal get() = money(lines.value.sumOf { it.subtotal })
     val taxTotal get() = lines.value.sumOf { it.tax }
     val extraChargesTotal get() = extraCharges.sumOf { it.resolve(subTotal) }
 
@@ -244,8 +245,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     val appliedDiscount get() = SaleTotal.discount(orderDiscount, subTotal)
 
     /** Total before any manual round-off / "accept a bit less" adjustment. */
-    val rawTotal get() = (subTotal - appliedDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0)
-    val grandTotal get() = (rawTotal + roundOffAdjustment).coerceAtLeast(0.0)
+    val rawTotal get() = money((subTotal - appliedDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0))
+    val grandTotal get() = money((rawTotal + roundOffAdjustment).coerceAtLeast(0.0))
     val itemCount get() = lines.value.sumOf { it.quantity }
 
     fun addProduct(product: Product) {

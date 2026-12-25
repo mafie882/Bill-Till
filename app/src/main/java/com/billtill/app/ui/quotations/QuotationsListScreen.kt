@@ -1,5 +1,6 @@
 package com.billtill.app.ui.quotations
 
+import com.billtill.app.data.money
 import com.billtill.app.i18n.docStr
 import com.billtill.app.R
 import com.billtill.app.receipt.BillOutput
@@ -143,8 +144,8 @@ fun QuotationsListScreen(
                         items(shown, key = { it.id }) { q ->
                             val lines = remember(q.id) { HeldOrderCodec.decode(q.linesJson) }
                             val extra = remember(q.id) { ChargeCodec.decodeLines(q.extraChargesJson) }
-                            val subTotal = lines.sumOf { it.quantity * it.unitPrice }
-                            val tax = lines.sumOf { (it.quantity * it.unitPrice - it.lineDiscount) * (it.taxPercent / 100.0) }
+                            val subTotal = lines.sumOf { money(it.quantity * it.unitPrice) }
+                            val tax = lines.sumOf { money((money(it.quantity * it.unitPrice) - it.lineDiscount) * (it.taxPercent / 100.0)) }
                             val extraTotal = extra.sumOf { it.resolve(subTotal) }
                             val total = (subTotal - q.orderDiscount + tax + extraTotal).coerceAtLeast(0.0)
                             val phone = q.customerId?.let { customersById[it] }?.phone

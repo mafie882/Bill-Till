@@ -145,7 +145,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                     amount(extraTotal),
                     amount(s.roundOffAdjustment),
                     amount(s.total),
-                    amount(s.amountPaid),
+                    amount(s.amountPaid - s.changeDue),
                     amount(s.exchangeCredit ?: 0.0),
                     amount(s.dueAmount),
                     amount(s.refundedAmount),

@@ -13,6 +13,7 @@ import com.billtill.app.data.ReturnRequest
 import com.billtill.app.data.ReturnedLine
 import com.billtill.app.data.SaleTotal
 import com.billtill.app.data.chargesBackToDateOf
+import com.billtill.app.data.money
 import com.billtill.app.data.returnValueOf
 import com.billtill.app.data.entity.*
 import kotlinx.coroutines.Dispatchers
@@ -266,8 +267,8 @@ class PosRepository(private val db: AppDatabase) {
         /** What we owe that shop for it; only used with [sourcedFromShop]. */
         val sourcedCost: Double? = null
     ) {
-        val lineSubtotal get() = quantity * unitPrice
-        val lineTax get() = (lineSubtotal - lineDiscount) * (taxPercent / 100.0)
+        val lineSubtotal get() = money(quantity * unitPrice)
+        val lineTax get() = money((lineSubtotal - lineDiscount) * (taxPercent / 100.0))
         val lineTotal get() = lineSubtotal - lineDiscount + lineTax
     }
 
@@ -298,14 +299,14 @@ class PosRepository(private val db: AppDatabase) {
         /** The customer is leaving the goods to collect later. */
         pickupLater: Boolean = false
     ): Long = db.withTransaction {
-        val subTotal = lines.sumOf { it.lineSubtotal }
-        val taxAmount = lines.sumOf { it.lineTax }
+        val subTotal = money(lines.sumOf { it.lineSubtotal })
+        val taxAmount = money(lines.sumOf { it.lineTax })
         val total = saleTotal(lines, discountAmount, extraCharges, roundOffAdjustment)
         val invoiceNo = generateInvoiceNo()
         // Paying less than the total is allowed on purpose — that's a
         // credit/due sale, not an error. amountPaid is clamped so a typo
         // can never create a *negative* due amount.
-        val unpaid = total - amountPaid
+        val unpaid = money(total - amountPaid)
         val dueAmount = if (unpaid <= 0.009) 0.0 else unpaid
 
         val sale = Sale(
@@ -317,7 +318,7 @@ class PosRepository(private val db: AppDatabase) {
             taxAmount = taxAmount,
             total = total,
             amountPaid = amountPaid,
-            changeDue = (amountPaid - total).coerceAtLeast(0.0),
+            changeDue = money(amountPaid - total).coerceAtLeast(0.0),
             paymentMethod = paymentMethod,
             customerName = customerName,
             note = note,
@@ -433,12 +434,12 @@ class PosRepository(private val db: AppDatabase) {
         if (sale.isVoided) return@withTransaction null
         val applied = amount.coerceIn(0.0, sale.dueAmount)
         if (applied <= 0.0) return@withTransaction null
-        val remaining = sale.dueAmount - applied
+        val remaining = money(sale.dueAmount - applied)
         val newDue = if (remaining <= 0.009) 0.0 else remaining
         db.saleDao().update(
             sale.copy(
                 dueAmount = newDue,
-                amountPaid = sale.amountPaid + applied,
+                amountPaid = money(sale.amountPaid + applied),
                 isPaid = newDue <= 0.009
             )
         )
