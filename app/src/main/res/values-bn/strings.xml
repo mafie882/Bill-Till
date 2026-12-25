@@ -1187,4 +1187,5 @@
     <string name="label_assign_confirm">সেভ করে প্রিন্ট</string>
     <string name="couldnt_draw_labels">লেবেল তৈরি করা যায়নি</string>
     <string name="blank_is_automatic">খালি রাখলে স্বয়ংক্রিয়</string>
+    <string name="label_select_all">সব বাছুন</string>
 </resources>

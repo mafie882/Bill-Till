@@ -43,6 +43,13 @@ class LabelRulesTest {
     }
 
     @Test
+    fun selectAllKeepsCountsAndStopsAtTheLimit() {
+        assertEquals(listOf(1L, 3L), LabelRules.toSelect(listOf(1L, 2L, 3L), mapOf(2L to 5)))
+        assertEquals(listOf(1L), LabelRules.toSelect(listOf(1L, 2L), mapOf(9L to LabelRules.MAX_LABELS - 1)))
+        assertTrue(LabelRules.toSelect(listOf(1L), mapOf(9L to LabelRules.MAX_LABELS + 5)).isEmpty())
+    }
+
+    @Test
     fun fitCountCountsWholeCells() {
         assertEquals(3, LabelRules.fitCount(190f, 48f, 3f))
         assertEquals(2, LabelRules.fitCount(99f, 48f, 3f))

@@ -64,7 +64,9 @@ reach a receipt printer you paired yourself).
 
 - *Print barcodes / QR codes* in the Sell screen's ⋮ menu (needs the permission
   to add and edit products). Choose barcode (Code 128) or QR code, whether to
-  show the name and price, and how many labels of each product, up to 200 at once
+  show the name and price, and how many labels of each product, up to 200 at once.
+  *Select all* gives one label to every product in the list (search first to
+  pick a group)
 - Print them on the Bluetooth receipt printer (one under another, with a dashed
   line to cut along) or in rows on A4 pages / "Save as PDF". Labels are 48 mm wide
 - A product without a barcode is given a new one, after asking, so that scanning
