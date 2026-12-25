@@ -387,8 +387,10 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
 - **Currency symbol** — defaults to ৳; change it to whatever you need
 - **Business details** — name, address and phone
 - **Bank names** — an editable list of the quick-pick chips shown at checkout
-- **Appearance** — light, dark or follow-the-system theme, and 7 accent colors
-  (including one taken from your wallpaper)
+- **Appearance** — light, dark or follow-the-system; 12 color themes (including
+  one taken from your wallpaper), each shown as a small preview; a pure black
+  dark mode; a high-contrast mode for bright shops; larger text; and rounded or
+  square corners. None of it changes what prints on bills
 - **Printer** — thermal paper width, 58 mm or 80 mm
 - **Bill design** — the bill designer (above); its *Fields* button shows or
   hides staff name, customer name, address, phone, item notes and amount in

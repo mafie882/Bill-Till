@@ -562,7 +562,7 @@
     <string name="not_restored_prefix">"Not restored: "</string>
     <string name="couldnt_read_file_lower">couldn\'t read that file.</string>
     <string name="appearance">Appearance</string>
-    <string name="accent_color">Accent color</string>
+    <string name="accent_color">Color theme</string>
     <string name="printer">Printer</string>
     <string name="printer_explain">Thermal paper width, for the Bluetooth receipt printer button. Printing a full page on regular A4 paper (any Wi-Fi/USB printer, or \"Save as PDF\") is offered separately on each receipt and doesn\'t need this.</string>
     <string name="paper_58">58mm (narrow)</string>
@@ -1201,4 +1201,20 @@
     <string name="couldnt_draw_labels">Couldn\'t prepare the labels</string>
     <string name="blank_is_automatic">Blank: automatic</string>
     <string name="label_select_all">Select all</string>
+    <string name="accent_ocean">Ocean</string>
+    <string name="accent_forest">Forest</string>
+    <string name="accent_sunset">Sunset</string>
+    <string name="accent_rose">Rose</string>
+    <string name="accent_graphite">Graphite</string>
+    <string name="pure_black">Pure black dark mode</string>
+    <string name="pure_black_hint">A true black background whenever the app is dark</string>
+    <string name="high_contrast">High contrast</string>
+    <string name="high_contrast_hint">Stronger text and edges, for a bright shop or a dim screen</string>
+    <string name="text_size">Text size</string>
+    <string name="text_size_normal">Normal</string>
+    <string name="text_size_large">Large</string>
+    <string name="text_size_larger">Larger</string>
+    <string name="corners">Corners</string>
+    <string name="corners_rounded">Rounded</string>
+    <string name="corners_square">Square</string>
 </resources>

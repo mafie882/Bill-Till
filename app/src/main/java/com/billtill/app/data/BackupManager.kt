@@ -11,7 +11,6 @@ import com.google.gson.JsonParseException
 import com.billtill.app.data.entity.*
 import com.billtill.app.data.outlets.OutletStore
 import com.billtill.app.data.repository.PosRepository
-import com.billtill.app.ui.theme.ThemeState
 import com.billtill.app.util.Money
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -366,8 +365,7 @@ class BackupManager(private val repository: PosRepository) {
                     guardPinLock(context)?.let { notes += it }
                     withContext(Dispatchers.Main) {
                         Money.symbol = SettingsPrefs.currencySymbol(context)
-                        ThemeState.mode = SettingsPrefs.themeMode(context)
-                        ThemeState.preset = SettingsPrefs.accentPreset(context)
+                        SettingsPrefs.loadTheme(context)
                     }
                 } catch (e: Exception) {
                     notes += str(R.string.settings_not_restored, e.message ?: e.javaClass.simpleName)
