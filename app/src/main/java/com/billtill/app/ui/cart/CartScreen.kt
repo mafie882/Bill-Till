@@ -22,8 +22,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -92,7 +90,6 @@ fun CartScreen(
         if (line != null) {
             // Starts empty, so a new quantity is typed without erasing the old one.
             var text by rememberSaveable(index) { mutableStateOf("") }
-            val focus = remember { FocusRequester() }
             AlertDialog(
                 onDismissRequest = { editingQtyIndex = null },
                 title = { Text(str(R.string.quantity)) },
@@ -103,11 +100,8 @@ fun CartScreen(
                         label = { Text(str(R.string.quantity_unit, line.unit)) },
                         placeholder = { Text(line.quantity.qtyText()) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.focusRequester(focus)
+                        singleLine = true
                     )
-                    // Opens the keyboard with the box.
-                    LaunchedEffect(Unit) { focus.requestFocus() }
                 },
                 confirmButton = {
                     TextButton(onClick = {
