@@ -7,7 +7,7 @@ on it.
 ## Workflow
 
 - The cloud sandbox has no Android SDK, so nothing can be compiled locally.
-  GitHub Actions (`.github/workflows/build.yml`, runs `./gradlew assembleDebug`)
+  GitHub Actions (`.github/workflows/build.yml`, runs `./gradlew assembleRelease`)
   is the only compile check. The only automated tests are plain-Kotlin unit
   tests in `app/src/test` (the catalog rules in `CatalogLogic.kt`; the bill
   designer's `ReceiptTemplate`, `DesignRules.kt` and `DesignLibrary.kt`; the
@@ -171,6 +171,10 @@ on it.
   `BtPrinter` must keep working without `BLUETOOTH_SCAN` (declared in the
   manifest as `neverForLocation`, but never requested at runtime), or
   every print fails on Android 12+.
+- The published APK is the release build (not debuggable, so much faster),
+  signed with the checked-in key, under the old name `BillTill-debug.apk` so
+  the shared link keeps working (owner's choice, 26 Dec). Code shrinking stays
+  off: Gson reads fields by name. The emulator tests still run the debug build.
 - Don't touch the signing config or `keystore/billtill-debug.keystore`. The fixed
   key is what lets a new APK install over the old one without losing data.
 

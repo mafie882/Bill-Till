@@ -44,14 +44,14 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug assembleRelease --stacktrace
+      - name: Build release APK
+        run: ./gradlew assembleRelease --stacktrace
 
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v7
         with:
           name: billtill-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
 
       - name: Publish APK as a GitHub Release
         # One release per branch, tagged latest-<branch>, holding only the newest
@@ -62,13 +62,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="latest-${GITHUB_REF_NAME//\//-}"
-          cp app/build/outputs/apk/debug/app-debug.apk BillTill-debug.apk
-          cp app/build/outputs/apk/release/app-release.apk BillTill-release.apk
+          # The release build (much faster on a phone), under the old file name
+          # so that the link already shared with users keeps working.
+          cp app/build/outputs/apk/release/app-release.apk BillTill-debug.apk
           gh release delete "$tag" --cleanup-tag --yes || true
-          gh release create "$tag" BillTill-debug.apk BillTill-release.apk \
+          gh release create "$tag" BillTill-debug.apk \
             --target "$GITHUB_SHA" \
             --prerelease \
-            --title "Debug APK from ${GITHUB_REF_NAME} (run ${GITHUB_RUN_NUMBER})" \
+            --title "APK from ${GITHUB_REF_NAME} (run ${GITHUB_RUN_NUMBER})" \
             --notes "Built from commit ${GITHUB_SHA} on ${GITHUB_REF_NAME}, run ${GITHUB_RUN_NUMBER}. versionCode $((100 + GITHUB_RUN_NUMBER))."
 
   # The unit tests of the plain-Kotlin rules (CatalogLogicTest). A separate job
