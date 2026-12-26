@@ -96,6 +96,10 @@ fun CartScreen(
                 onDismissRequest = { editingQtyIndex = null },
                 title = { Text(str(R.string.quantity)) },
                 text = {
+                    Column {
+                    // Outside the box: a faint figure inside it looked like text that couldn't be edited.
+                    Text("${line.name}: ${line.quantity.qtyText()} ${line.unit}")
+                    Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = text,
                         onValueChange = {
@@ -107,10 +111,10 @@ fun CartScreen(
                             { Text(str(R.string.field_needs_number, str(R.string.quantity))) }
                         } else null,
                         label = { Text(str(R.string.quantity_unit, line.unit)) },
-                        placeholder = { Text(line.quantity.qtyText()) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true
                     )
+                    }
                 },
                 confirmButton = {
                     TextButton(onClick = {

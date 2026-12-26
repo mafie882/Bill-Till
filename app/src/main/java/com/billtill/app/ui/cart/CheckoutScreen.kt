@@ -291,7 +291,6 @@ fun CheckoutScreen(
                         value = secondText,
                         onValueChange = { if ('-' !in it) secondText = it },
                         label = { Text(str(R.string.amount_by, StoredText.paymentMethod(secondMethod))) },
-                        placeholder = { if (!isDueSale) Text(secondAmount.trimZeros()) },
                         supportingText = {
                             if (!isDueSale && secondText.isBlank()) Text(str(R.string.split_rest, Money.format(secondAmount)))
                         },
