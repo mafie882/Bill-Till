@@ -26,6 +26,7 @@ object SettingsPrefs {
     private const val KEY_BUSINESS_PHONE = "business_phone"
     private const val KEY_BANK_NAMES = "bank_names"
     private const val KEY_CHARGE_NAMES = "charge_names"
+    private const val KEY_PAYMENT_RATES = "payment_rates"
     private const val KEY_PAPER_WIDTH_MM = "paper_width_mm"
     private const val KEY_THEME_MODE = "theme_mode"
     private const val KEY_ACCENT_PRESET = "accent_preset"
@@ -194,6 +195,13 @@ object SettingsPrefs {
     fun setBankNames(context: Context, names: List<String>) {
         val cleaned = names.map { it.trim() }.filter { it.isNotBlank() }.distinct()
         prefs(context).edit().putString(KEY_BANK_NAMES, cleaned.joinToString(SEP)).apply()
+    }
+
+    /** The owner's payment charges, as [PaymentCharge] writes them. */
+    fun paymentRates(context: Context): String? = prefs(context).getString(KEY_PAYMENT_RATES, null)
+
+    fun setPaymentRates(context: Context, json: String) {
+        prefs(context).edit().putString(KEY_PAYMENT_RATES, json).apply()
     }
 
     /** Extra-charge names the owner typed, offered again in the cart after the built-in ones. */

@@ -1238,4 +1238,12 @@
     <string name="selling">বিক্রি</string>
     <string name="ask_quantity">ওজনের পণ্যে পরিমাণ জিজ্ঞাসা করুন</string>
     <string name="ask_quantity_hint">কেজি, ফুট, লিটার ইত্যাদিতে বিক্রি হওয়া পণ্যে চাপ দিলে পরিমাণ লেখার বাক্স খোলে। বন্ধ থাকলে প্রতি চাপে 1 যোগ হয়।</string>
+    <string name="payment_charges">পেমেন্ট চার্জ</string>
+    <string name="payment_charges_explain">এই মাধ্যমে টাকা দিলে ক্রেতা যত বেশি দেবেন। শুধু ওই মাধ্যমে দেওয়া টাকার উপর যোগ হয়, নগদের উপর নয়। ঠিক করতে একটিতে চাপুন। যে ব্যাংকের আলাদা চার্জ নেই, তাতে “ব্যাংক ট্রান্সফার”-এর চার্জ ধরা হয়।</string>
+    <string name="no_charge">চার্জ নেই</string>
+    <string name="charge_empty_for_none">চার্জ না থাকলে খালি রাখুন</string>
+    <string name="payment_charge_label">%1$s চার্জ</string>
+    <string name="charge_from_rate">আপনার হার অনুযায়ী: %1$s। বদলাতে লিখুন, না নিতে 0 লিখুন।</string>
+    <string name="customer_pays_by">ক্রেতা %1$s-এ দেবেন: %2$s</string>
+    <string name="includes_charges">পেমেন্ট চার্জ %1$s সহ</string>
 </resources>
