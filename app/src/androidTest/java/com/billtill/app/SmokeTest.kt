@@ -15,7 +15,9 @@ import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.data.entity.Product
 import com.billtill.app.ui.theme.AccentPreset
 import com.billtill.app.ui.theme.ThemeState
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -37,6 +39,11 @@ class SmokeTest {
 
     @Before fun addProduct() = runBlocking {
         productId = repository.saveProduct(Product(name = productName, sellPrice = 100.0), 10.0)
+    }
+
+    // Left behind, products pile up and push a later test's tile off the screen.
+    @After fun removeProducts() = runBlocking {
+        repository.observeAllProducts().first().forEach { repository.deleteProduct(it) }
     }
 
     private fun string(@StringRes id: Int, vararg args: Any) = rule.activity.getString(id, *args)
