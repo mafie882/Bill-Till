@@ -28,7 +28,8 @@ reach a receipt printer you paired yourself).
   selling. Starring needs the permission to add and edit products; a cashier
   without it still sees the Favourites section but can't change it. Editing a
   product keeps its star; a duplicate starts without one
-- **Cart** — change quantity with +/– or by typing; a description per item
+- **Cart** — change quantity with +/– or by typing (tap
+  the quantity and the box opens empty); a description per item
   that prints on the bill; an internal "sourced from another shop" note, with
   the amount owed to them, that never prints; extra charges (labour, delivery,
   VAT, …) as a fixed amount or a % of the subtotal. Tap a charge name in the
