@@ -1248,4 +1248,5 @@
     <string name="split_needs_two">Enter an amount for both payment methods.</string>
     <string name="split_same_method">Choose two different payment methods.</string>
     <string name="split_change_needs_cash">Too much money. Change can only be given from cash.</string>
+    <string name="already_in_cart">Already in cart: %1$s. This adds to it.</string>
 </resources>

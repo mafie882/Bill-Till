@@ -119,7 +119,15 @@ class SmokeTest {
             tap(string(R.string.set))
             rule.waitForIdle()
         }
-        tap(weighed)
+        // Sold by weight: the Sell screen asks how much.
+        fun buy(quantity: String) {
+            tap(weighed)
+            waitForText(string(R.string.add))
+            rule.onNodeWithText(string(R.string.quantity_unit, "kg")).performTextInput(quantity)
+            tap(string(R.string.add))
+            rule.waitForIdle()
+        }
+        buy("1")
         tap(string(R.string.items_in_cart, "1"))
         type("1 kg", "2.5")
         waitForText("2.5 kg")
@@ -130,7 +138,7 @@ class SmokeTest {
         tap("+")
         waitForText("8 kg")
         back()
-        tap(weighed) // tapping the product again adds one
+        buy("1") // adds to what is in the cart
         tap(string(R.string.items_in_cart, "9"))
         type("9 kg", "3")
         waitForText("3 kg")

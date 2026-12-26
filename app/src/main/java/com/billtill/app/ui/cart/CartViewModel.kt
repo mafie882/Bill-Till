@@ -293,18 +293,18 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     val grandTotal get() = money((rawTotal + roundOffAdjustment).coerceAtLeast(0.0))
     val itemCount get() = lines.value.sumOf { it.quantity }
 
-    fun addProduct(product: Product) {
+    fun addProduct(product: Product, quantity: Double = 1.0) {
         val existing = lines.value.toMutableList()
         val idx = existing.indexOfFirst { it.product?.id == product.id && !it.measured }
         if (idx >= 0) {
             val line = existing[idx]
-            existing[idx] = line.copy(quantity = line.quantity + 1)
+            existing[idx] = line.copy(quantity = line.quantity + quantity)
         } else {
             existing.add(
                 CartLineUi(
                     product = product,
                     name = product.name,
-                    quantity = 1.0,
+                    quantity = quantity,
                     unitPrice = product.sellPrice,
                     unitCost = product.costPrice,
                     taxPercent = product.taxPercent,

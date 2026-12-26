@@ -1,6 +1,13 @@
 package com.billtill.app.ui.products
 
 import com.billtill.app.util.qtyText
+import com.billtill.app.util.toAmountOrNull
+import com.billtill.app.data.isSoldByMeasure
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.input.KeyboardType
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -66,13 +73,31 @@ fun ProductListScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    // A product sold by weight or length asks how much before it goes in the cart.
+    var measuringId by rememberSaveable { mutableStateOf<Long?>(null) }
+    allProducts.firstOrNull { it.id == measuringId }?.let { product ->
+        QuantityDialog(
+            product = product,
+            inCart = cartViewModel.lines.value
+                .filter { it.product?.id == product.id && !it.measured }.sumOf { it.quantity },
+            onDismiss = { measuringId = null },
+            onAdd = { quantity ->
+                cartViewModel.addProduct(product, quantity)
+                measuringId = null
+            }
+        )
+    }
+
     val scanToSell = rememberBarcodeScanner { code ->
         if (code != null) {
             scope.launch {
                 val product = vm.getProductByBarcode(code)
                 if (product != null) {
-                    cartViewModel.addProduct(product)
-                    Toast.makeText(context, str(R.string.added_product, product.name), Toast.LENGTH_SHORT).show()
+                    if (isSoldByMeasure(product.unit)) measuringId = product.id
+                    else {
+                        cartViewModel.addProduct(product)
+                        Toast.makeText(context, str(R.string.added_product, product.name), Toast.LENGTH_SHORT).show()
+                    }
                 } else {
                     vm.searchQuery = code
                     Toast.makeText(context, str(R.string.no_product_for_barcode), Toast.LENGTH_SHORT).show()
@@ -168,7 +193,9 @@ fun ProductListScreen(
                 // Starred products first, under their own heading. With none
                 // starred the grid looks exactly as it did before.
                 val (favourites, others) = visible.partition { it.isFavorite == true }
-                val addToCart: (Product) -> Unit = { cartViewModel.addProduct(it) }
+                val addToCart: (Product) -> Unit = {
+                    if (isSoldByMeasure(it.unit)) measuringId = it.id else cartViewModel.addProduct(it)
+                }
                 val edit: (Product) -> Unit = { product ->
                     if (canManageProducts) onEditProduct(product.id)
                     else Toast.makeText(context, str(R.string.edit_needs_permission), Toast.LENGTH_SHORT).show()
@@ -197,6 +224,50 @@ fun ProductListScreen(
             }
         }
     }
+}
+
+/** Asks how much of a measured product to add. The box starts empty. */
+@Composable
+private fun QuantityDialog(product: Product, inCart: Double, onDismiss: () -> Unit, onAdd: (Double) -> Unit) {
+    var text by rememberSaveable(product.id) { mutableStateOf("") }
+    var refused by rememberSaveable(product.id) { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(product.name) },
+        text = {
+            Column {
+                Text("${Money.format(product.sellPrice)} / ${product.unit}")
+                if (inCart > 0) {
+                    Text(str(R.string.already_in_cart, "${inCart.qtyText()} ${product.unit}"))
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = {
+                        text = it
+                        refused = false
+                    },
+                    isError = refused,
+                    supportingText = if (refused) {
+                        { Text(str(R.string.field_needs_number, str(R.string.quantity))) }
+                    } else null,
+                    label = { Text(str(R.string.quantity_unit, product.unit)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.focusRequester(focus)
+                )
+                LaunchedEffect(Unit) { focus.requestFocus() }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val quantity = text.toAmountOrNull()
+                if (quantity != null && quantity > 0) onAdd(quantity) else refused = true
+            }) { Text(str(R.string.add)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } }
+    )
 }
 
 /** The Sell screen's less frequent actions, behind the three dots in the top bar. */
