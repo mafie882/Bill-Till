@@ -3,6 +3,7 @@ package com.billtill.app.ui.products
 import com.billtill.app.util.qtyText
 import com.billtill.app.util.toAmountOrNull
 import com.billtill.app.data.isSoldByMeasure
+import com.billtill.app.data.SettingsPrefs
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.focus.FocusRequester
@@ -88,12 +89,15 @@ fun ProductListScreen(
         )
     }
 
+    fun asksHowMuch(product: Product) =
+        SettingsPrefs.askQuantity(context) && isSoldByMeasure(product.unit)
+
     val scanToSell = rememberBarcodeScanner { code ->
         if (code != null) {
             scope.launch {
                 val product = vm.getProductByBarcode(code)
                 if (product != null) {
-                    if (isSoldByMeasure(product.unit)) measuringId = product.id
+                    if (asksHowMuch(product)) measuringId = product.id
                     else {
                         cartViewModel.addProduct(product)
                         Toast.makeText(context, str(R.string.added_product, product.name), Toast.LENGTH_SHORT).show()
@@ -194,7 +198,7 @@ fun ProductListScreen(
                 // starred the grid looks exactly as it did before.
                 val (favourites, others) = visible.partition { it.isFavorite == true }
                 val addToCart: (Product) -> Unit = {
-                    if (isSoldByMeasure(it.unit)) measuringId = it.id else cartViewModel.addProduct(it)
+                    if (asksHowMuch(it)) measuringId = it.id else cartViewModel.addProduct(it)
                 }
                 val edit: (Product) -> Unit = { product ->
                     if (canManageProducts) onEditProduct(product.id)

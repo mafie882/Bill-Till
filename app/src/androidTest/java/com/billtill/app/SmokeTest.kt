@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
+import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.data.entity.Product
 import com.billtill.app.ui.theme.AccentPreset
 import com.billtill.app.ui.theme.ThemeState
@@ -152,6 +153,20 @@ class SmokeTest {
         tap("–")
         tap("–")
         tap("–") // empties the cart for the other tests
+    }
+
+    @Test fun askingTheQuantityCanBeSwitchedOff() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val weighed = "Loose ${System.nanoTime()}"
+        runBlocking { repository.saveProduct(Product(name = weighed, sellPrice = 100.0, unit = "kg"), 50.0) }
+        SettingsPrefs.setAskQuantity(context, false)
+        try {
+            tap(weighed)
+            tap(string(R.string.items_in_cart, "1")) // added at once, no box
+            tap("–") // empties the cart for the other tests
+        } finally {
+            SettingsPrefs.setAskQuantity(context, true)
+        }
     }
 
     @Test fun typedExpenseSurvivesARestartedScreen() {

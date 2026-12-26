@@ -1249,4 +1249,7 @@
     <string name="split_same_method">Choose two different payment methods.</string>
     <string name="split_change_needs_cash">Too much money. Change can only be given from cash.</string>
     <string name="already_in_cart">Already in cart: %1$s. This adds to it.</string>
+    <string name="selling">Selling</string>
+    <string name="ask_quantity">Ask quantity for weighed products</string>
+    <string name="ask_quantity_hint">Tapping a product sold by kg, ft, litre and so on opens a box for the quantity. Off: each tap adds 1.</string>
 </resources>

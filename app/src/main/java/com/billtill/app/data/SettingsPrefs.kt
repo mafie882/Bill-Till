@@ -37,6 +37,7 @@ object SettingsPrefs {
     private const val KEY_FOOTER_MESSAGE = "footer_message"
     private const val KEY_SHOW_STAFF_NAME = "show_staff_name_on_bill"
     private const val KEY_SHOW_AMOUNT_IN_WORDS = "show_amount_in_words_on_bill"
+    private const val KEY_ASK_QUANTITY = "ask_quantity_for_measured"
     private const val KEY_SHOW_ITEM_NOTES = "show_item_notes_on_bill"
     private const val KEY_SHOW_CUSTOMER_NAME = "show_customer_name_on_bill"
     private const val KEY_SHOW_BUSINESS_ADDRESS = "show_business_address_on_bill"
@@ -283,6 +284,10 @@ object SettingsPrefs {
 
     fun showAmountInWordsOnBill(context: Context): Boolean = prefs(context).getBoolean(KEY_SHOW_AMOUNT_IN_WORDS, true)
     fun setShowAmountInWordsOnBill(context: Context, value: Boolean) { prefs(context).edit().putBoolean(KEY_SHOW_AMOUNT_IN_WORDS, value).apply() }
+
+    /** Whether the Sell screen asks how much of a product sold by weight or length. */
+    fun askQuantity(context: Context): Boolean = prefs(context).getBoolean(KEY_ASK_QUANTITY, true)
+    fun setAskQuantity(context: Context, value: Boolean) { prefs(context).edit().putBoolean(KEY_ASK_QUANTITY, value).apply() }
 
     fun showItemNotesOnBill(context: Context): Boolean = prefs(context).getBoolean(KEY_SHOW_ITEM_NOTES, true)
     fun setShowItemNotesOnBill(context: Context, value: Boolean) { prefs(context).edit().putBoolean(KEY_SHOW_ITEM_NOTES, value).apply() }

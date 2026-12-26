@@ -30,7 +30,8 @@ reach a receipt printer you paired yourself).
   product keeps its star; a duplicate starts without one
 - **Sold by weight or length** — tapping (or scanning) a product whose unit is
   kg, ft, m, litre or the like asks how much, in an empty box, and adds that.
-  Pieces, boxes, packs, dozens and sheets still add one per tap
+  Pieces, boxes, packs, dozens and sheets still add one per tap. Turn it off
+  with *Settings → Selling → Ask quantity for weighed products*
 - **Cart** — change quantity with +/– or by typing (tap
   the quantity and the box opens empty); a description per item
   that prints on the bill; an internal "sourced from another shop" note, with
