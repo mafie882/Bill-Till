@@ -235,7 +235,6 @@
     <string name="hold">হোল্ড</string>
     <string name="quantity">পরিমাণ</string>
     <string name="quantity_unit">পরিমাণ (%1$s)</string>
-    <string name="set">ঠিক করুন</string>
     <string name="description_for">%1$s-এর বিবরণ</string>
     <string name="shown_on_receipt">প্রিন্ট/শেয়ার করা রসিদে দেখা যাবে</string>
     <string name="sourced_from_q">অন্য দোকান থেকে এনেছেন? (ঐচ্ছিক)</string>

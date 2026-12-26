@@ -32,8 +32,9 @@ reach a receipt printer you paired yourself).
   kg, ft, m, litre or the like asks how much, in an empty box, and adds that.
   Pieces, boxes, packs, dozens and sheets still add one per tap. Turn it off
   with *Settings → Selling → Ask quantity for weighed products*
-- **Cart** — change quantity with +/– or by typing (tap
-  the quantity and the box opens empty); a description per item
+- **Cart** — type the exact quantity in the box on each item (it empties when
+  tapped; left empty, the quantity stays as it was), and remove an item with its
+  bin button; a description per item
   that prints on the bill; an internal "sourced from another shop" note, with
   the amount owed to them, that never prints; extra charges (labour, delivery,
   VAT, …) as a fixed amount or a % of the subtotal. Tap a charge name in the

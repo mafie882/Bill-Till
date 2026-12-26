@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,8 +23,12 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.billtill.app.data.ChargeLine
@@ -46,7 +51,9 @@ fun CartScreen(
 ) {
     val lines by cartViewModel.lines
     var showHoldDialog by rememberSaveable { mutableStateOf(false) }
-    var editingQtyIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    // A quantity box holding something that is not a quantity: the sale waits.
+    var badQuantity by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
     var editingNoteIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var showAddCharge by rememberSaveable { mutableStateOf(false) }
 
@@ -83,58 +90,6 @@ fun CartScreen(
                 TextButton(onClick = { showHoldDialog = false }) { Text(str(R.string.cancel)) }
             }
         )
-    }
-
-    editingQtyIndex?.let { index ->
-        val line = lines.getOrNull(index)
-        if (line != null) {
-            // Starts empty, so a new quantity is typed without erasing the old one.
-            var text by rememberSaveable(index) { mutableStateOf("") }
-            // Set on a figure that can't be used says so, instead of closing with the old quantity.
-            var refused by rememberSaveable(index) { mutableStateOf(false) }
-            AlertDialog(
-                onDismissRequest = { editingQtyIndex = null },
-                title = { Text(str(R.string.quantity)) },
-                text = {
-                    Column {
-                    // Outside the box: a faint figure inside it looked like text that couldn't be edited.
-                    Text("${line.name}: ${line.quantity.qtyText()} ${line.unit}")
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = text,
-                        onValueChange = {
-                            text = it
-                            refused = false
-                        },
-                        isError = refused,
-                        supportingText = if (refused) {
-                            { Text(str(R.string.field_needs_number, str(R.string.quantity))) }
-                        } else null,
-                        label = { Text(str(R.string.quantity_unit, line.unit)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true
-                    )
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        val qty = text.toAmountOrNull()
-                        when {
-                            // Nothing typed keeps the quantity as it is.
-                            text.isBlank() -> editingQtyIndex = null
-                            qty != null && qty > 0 -> {
-                                cartViewModel.setQuantity(index, qty)
-                                editingQtyIndex = null
-                            }
-                            else -> refused = true
-                        }
-                    }) { Text(str(R.string.set)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { editingQtyIndex = null }) { Text(str(R.string.cancel)) }
-                }
-            )
-        }
     }
 
     var showBillNote by rememberSaveable { mutableStateOf(false) }
@@ -261,7 +216,7 @@ fun CartScreen(
                     if (lines.isNotEmpty()) {
                         // A held order couldn't remember the return, so no holding mid-exchange.
                         if (!quotationMode && cartViewModel.exchange == null) {
-                            TextButton(onClick = { showHoldDialog = true }) { Text(str(R.string.hold)) }
+                            TextButton(onClick = { showHoldDialog = true }, enabled = !badQuantity) { Text(str(R.string.hold)) }
                         }
                         TextButton(onClick = { cartViewModel.clearCart() }) { Text(str(R.string.clear)) }
                     }
@@ -291,12 +246,13 @@ fun CartScreen(
                         if (quotationMode) {
                             Button(
                                 onClick = { cartViewModel.saveAsQuotation(onDone = onBack) },
+                                enabled = !badQuantity,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(str(R.string.save_quotation))
                             }
                         } else {
-                            Button(onClick = onCheckout, modifier = Modifier.fillMaxWidth()) {
+                            Button(onClick = onCheckout, enabled = !badQuantity, modifier = Modifier.fillMaxWidth()) {
                                 Text(str(R.string.proceed_checkout))
                             }
                         }
@@ -332,24 +288,17 @@ fun CartScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     // A calculator line's note states its quantity, so it
                                     // is removed and worked out again, not edited here.
-                                    if (!line.measured) {
-                                        IconButton(onClick = {
-                                            cartViewModel.setQuantity(index, line.quantity - 1)
-                                        }) { Text("–", style = MaterialTheme.typography.titleLarge) }
+                                    if (line.measured) {
+                                        Text("${line.quantity.qtyText()} ${line.unit}")
+                                    } else {
+                                        QuantityBox(
+                                            line = line,
+                                            index = index,
+                                            lineCount = lines.size,
+                                            onQuantity = { cartViewModel.setQuantity(index, it) },
+                                            onBad = { badQuantity = it }
+                                        )
                                     }
-                                    Text(
-                                        "${line.quantity.qtyText()} ${line.unit}",
-                                        modifier = Modifier
-                                            .padding(horizontal = 4.dp)
-                                            .clickable(enabled = !line.measured) { editingQtyIndex = index }
-                                    )
-                                    if (!line.measured) {
-                                        IconButton(onClick = {
-                                            cartViewModel.setQuantity(index, line.quantity + 1)
-                                        }) { Text("+", style = MaterialTheme.typography.titleLarge) }
-                                    }
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("× ${Money.format(line.unitPrice)}")
                                     IconButton(onClick = { editingNoteIndex = index }) {
                                         Icon(
                                             Icons.Default.EditNote,
@@ -358,6 +307,7 @@ fun CartScreen(
                                         )
                                     }
                                 }
+                                Text("× ${Money.format(line.unitPrice)}")
                                 if (!line.note.isNullOrBlank()) {
                                     Text(
                                         line.note!!,
@@ -378,7 +328,11 @@ fun CartScreen(
                         trailingContent = {
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(Money.format(line.total), fontWeight = FontWeight.Bold)
-                                IconButton(onClick = { cartViewModel.removeLine(index) }) {
+                                IconButton(onClick = {
+                                    // The rows move up, so a box still being typed in is left first.
+                                    focusManager.clearFocus()
+                                    cartViewModel.removeLine(index)
+                                }) {
                                     Icon(Icons.Default.Delete, contentDescription = str(R.string.remove))
                                 }
                             }
@@ -431,6 +385,70 @@ fun CartScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * A cart line's quantity, typed in place. It empties when tapped, so the new
+ * figure is typed without erasing the old one, and applies as it is typed. Left
+ * empty, or holding something that isn't a quantity, the line keeps the
+ * quantity it had.
+ */
+@Composable
+private fun QuantityBox(
+    line: CartLineUi,
+    index: Int,
+    lineCount: Int,
+    onQuantity: (Double) -> Unit,
+    onBad: (Boolean) -> Unit
+) {
+    // Null while the box isn't being typed in. Removing a line moves the others
+    // up, so what was typed is dropped when the number of lines changes.
+    var draft by remember(index, lineCount) { mutableStateOf<String?>(null) }
+    var before by remember(index, lineCount) { mutableStateOf(line.quantity) }
+    val focusManager = LocalFocusManager.current
+    val typed = draft
+    val refused = !typed.isNullOrBlank() && (typed.toAmountOrNull() ?: 0.0) <= 0
+
+    DisposableEffect(index, lineCount) { onDispose { onBad(false) } }
+
+    Column {
+        OutlinedTextField(
+            value = typed ?: line.quantity.qtyText(),
+            onValueChange = { text ->
+                draft = text
+                val qty = text.toAmountOrNull()?.takeIf { it > 0 }
+                // "2,5" passes through "2" on the way: a refused figure puts the old one back.
+                onQuantity(qty ?: before)
+                onBad(qty == null && text.isNotBlank())
+            },
+            modifier = Modifier
+                .width(150.dp)
+                .testTag("cart_quantity")
+                .onFocusChanged { focus ->
+                    if (!focus.isFocused) {
+                        draft = null
+                        onBad(false)
+                    } else if (draft == null) {
+                        before = line.quantity
+                        draft = ""
+                    }
+                },
+            placeholder = { Text(before.qtyText()) },
+            suffix = { Text(line.unit) },
+            isError = refused,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+            singleLine = true
+        )
+        if (refused) {
+            Text(
+                str(R.string.field_needs_number, str(R.string.quantity)),
+                modifier = Modifier.width(150.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
         }
     }
 }
