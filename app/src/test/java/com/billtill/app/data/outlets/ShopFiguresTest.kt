@@ -138,10 +138,10 @@ class ShopFiguresTest {
     }
 
     @Test fun paymentLabelNamesTheBankOnlyForBankTransfers() {
-        assertEquals("Bank transfer (City Bank)", ShopFigures.paymentLabel(sale(1.0, method = "Bank transfer", bank = "City Bank")))
-        assertEquals("Bank transfer", ShopFigures.paymentLabel(sale(1.0, method = "Bank transfer", bank = "  ")))
-        assertEquals("Cash", ShopFigures.paymentLabel(sale(1.0, method = "Cash", bank = "City Bank")))
-        assertEquals("Other", ShopFigures.paymentLabel(sale(1.0, method = "")))
+        assertEquals("Bank transfer (City Bank)", ShopFigures.paymentLabel("Bank transfer", "City Bank"))
+        assertEquals("Bank transfer", ShopFigures.paymentLabel("Bank transfer", "  "))
+        assertEquals("Cash", ShopFigures.paymentLabel("Cash", "City Bank"))
+        assertEquals("Other", ShopFigures.paymentLabel("", null))
     }
 
     @Test fun dueMoneyCollectedAndStillOwedArePassedOn() {
@@ -324,5 +324,14 @@ class ShopFiguresTest {
         val both = ShopFigures.sum(listOf(mixed, ten))
         assertEquals(38.0, both.discounts, delta)
         assertEquals(-8.0, both.roundOff, delta)
+    }
+
+    @Test
+    fun `a split bill counts under each of its methods`() {
+        val split = sale(total = 1000.0, paid = 1100.0, change = 100.0)
+            .copy(splitMethod = "Bank transfer", splitBankName = "City Bank", splitAmount = 400.0)
+        val all = figures(sales = listOf(shopSale(split)))
+        assertEquals(600.0, all.payments.getValue("Cash"), delta)
+        assertEquals(400.0, all.payments.getValue("Bank transfer (City Bank)"), delta)
     }
 }

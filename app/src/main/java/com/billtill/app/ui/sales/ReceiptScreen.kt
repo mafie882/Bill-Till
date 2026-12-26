@@ -408,6 +408,11 @@ private fun buildReceiptHtml(
     val businessAddress = SettingsPrefs.businessAddress(context)
     val businessPhone = SettingsPrefs.businessPhone(context)
     val extraCharges = ChargeCodec.decode(sale.extraChargesJson)
+    // Both methods of a split bill.
+    val methodLabel = listOfNotNull(
+        paymentLabel(sale.paymentMethod, sale.bankName, onBill = true),
+        sale.splitMethod?.let { paymentLabel(it, sale.splitBankName, onBill = true) }
+    ).joinToString(" + ")
     val footerMessage = SettingsPrefs.footerMessage(context)
     val showStaffName = SettingsPrefs.showStaffNameOnBill(context)
     val showAmountInWords = SettingsPrefs.showAmountInWordsOnBill(context)
