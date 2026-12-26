@@ -694,6 +694,7 @@
     <string name="not_in_sales">Not counted in sales or profit.</string>
     <string name="money_back_returns">Money given back for returns</string>
     <string name="included_in_sales">Not part of sales or profit.</string>
+    <string name="round_off_in_sales">Included in sales. A reduction of more than 10 on a bill is counted under Discounts.</string>
     <string name="top_products">Top products</string>
     <string name="discounts">Discounts</string>
     <string name="cost_of_goods_sold">Cost of goods sold</string>

@@ -73,6 +73,10 @@ on it.
   that is saved or printed must too, or the printed lines stop adding up.
 - Sales and profit are the goods alone. VAT and extra charges are shown apart
   (`data/SaleSplit.kt`, owner's rule, 25 Dec).
+- A round-off that takes more than 10 off a bill counts as a discount in
+  Reports, Outlets and the export; adding is never a discount and nothing limits
+  the amount (owner's rule, 26 Dec; `Sale.discountGiven` / `roundOffShown`). The
+  saved bill and its print keep the round-off. Total the figures through those.
 - A line sourced from another shop costs what is owed for it (`soldUnitCost`,
   and `recostSoldLine` when the price is entered later).
 - Typed amounts are read only through `toAmountOrNull()`. It accepts thousands

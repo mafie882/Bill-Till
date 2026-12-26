@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import kotlin.math.abs
 
 /** Where a finished report waits while the "save as" screen is open (in the app's private cache). */
 private const val PENDING_EXPORT = "report-export-pending"
@@ -250,6 +251,7 @@ fun ReportsScreen() {
                 summary.totalAdvanceReceived > 0 || summary.dueCollectedCount > 0 ||
                 summary.totalAdvanceGivenBack > 0 || summary.totalAdvanceUsed > 0 ||
                 summary.refundBreakdown.isNotEmpty() || summary.extraCharges.isNotEmpty() ||
+                abs(summary.totalRoundOff) >= 0.005 ||
                 summary.moneyInCount > 0
             ) {
                 Spacer(Modifier.height(24.dp))
@@ -317,6 +319,15 @@ fun ReportsScreen() {
                             }
                             Text(
                                 str(R.string.included_in_sales),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (abs(summary.totalRoundOff) >= 0.005) {
+                            HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                            StatRow(str(R.string.round_off), summary.totalRoundOff, bold = true)
+                            Text(
+                                str(R.string.round_off_in_sales),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -262,6 +262,9 @@ The **Money** tab in the bottom bar has five sections:
 - Sales and profit count the goods alone: VAT and extra charges (delivery,
   bKash, …) are shown separately. Items taken from another shop cost what you
   owe for them, including a price entered later
+- The period's round-off is shown under *Transaction details*. A round-off that
+  takes more than 10 off a bill is counted as a discount instead (in Reports,
+  Outlets and the export; the bill itself still says round off)
 - Sales vs. expenses bar chart with the dates underneath; sales (with the
   discounts shown on the way down to them), cost of goods, gross and net
   profit; top 5 products

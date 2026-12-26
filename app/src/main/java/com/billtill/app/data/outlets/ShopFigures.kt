@@ -4,6 +4,8 @@ import com.billtill.app.data.nonTillCredit
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import com.billtill.app.data.chargesAmount
+import com.billtill.app.data.discountGiven
+import com.billtill.app.data.roundOffShown
 import com.billtill.app.data.goodsAmount
 import com.billtill.app.data.money
 import com.billtill.app.data.returnParts
@@ -63,7 +65,9 @@ class ShopFigures(
     val owedCount: Int,
     /** VAT and extra charges collected on the period's bills, less what returns gave back. */
     val vat: Double = 0.0,
-    val charges: Double = 0.0
+    val charges: Double = 0.0,
+    /** Round-offs on the period's bills, without those counted in [discounts]. Already part of sales. */
+    val roundOff: Double = 0.0
 ) {
     val netSales: Double get() = totalSales - returns
     val grossProfit: Double get() = netSales - cost
@@ -116,7 +120,7 @@ class ShopFigures(
             return ShopFigures(
                 saleCount = sales.size,
                 totalSales = totalSales,
-                discounts = sales.sumOf { it.sale.discountAmount },
+                discounts = sales.sumOf { it.sale.discountGiven() },
                 cost = items.sumOf { it.quantity * it.unitCost } - deducted.sumOf { it.refund.costBack ?: 0.0 },
                 expenses = expenses.sumOf { it.amount },
                 refunds = returns.sumOf { it.refund.amount },
@@ -127,7 +131,8 @@ class ShopFigures(
                 owedNow = owedNow,
                 owedCount = owedCount,
                 vat = money(sales.sumOf { it.sale.taxAmount } - deducted.sumOf { it.vatBack }),
-                charges = money(sales.sumOf { it.sale.chargesAmount() } - deducted.sumOf { it.chargesBack })
+                charges = money(sales.sumOf { it.sale.chargesAmount() } - deducted.sumOf { it.chargesBack }),
+                roundOff = money(sales.sumOf { it.sale.roundOffShown() })
             )
         }
 
@@ -176,7 +181,8 @@ class ShopFigures(
             owedNow = list.sumOf { it.owedNow },
             owedCount = list.sumOf { it.owedCount },
             vat = list.sumOf { it.vat },
-            charges = list.sumOf { it.charges }
+            charges = list.sumOf { it.charges },
+            roundOff = list.sumOf { it.roundOff }
         )
 
         private fun merge(maps: List<Map<String, Double>>): Map<String, Double> {

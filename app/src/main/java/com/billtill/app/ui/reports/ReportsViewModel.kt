@@ -11,7 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.billtill.app.data.ChargeCodec
+import com.billtill.app.data.discountGiven
 import com.billtill.app.data.goodsAmount
+import com.billtill.app.data.roundOffShown
 import com.billtill.app.data.outlets.ShopFigures
 import com.billtill.app.data.outlets.ShopSale
 import com.billtill.app.data.repository.PosRepository
@@ -66,6 +68,8 @@ data class ReportSummary(
     val refundBreakdown: List<Pair<String, Double>> = emptyList(),
     /** Extra charges (labour, delivery, …) on the period's bills, by name. Already part of the amounts above. */
     val extraCharges: List<Pair<String, Double>> = emptyList(),
+    /** Round-offs on the period's bills, without the big reductions counted as discounts. */
+    val totalRoundOff: Double = 0.0,
     /** Total still owed by customers on sales made during this period (due/credit). */
     val outstandingDue: Double = 0.0,
     /** Advance payments received on new advance orders placed during this period. */
@@ -148,10 +152,10 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                     text(StoredText.paymentMethod(s.paymentMethod)),
                     text(s.bankName ?: ""),
                     amount(s.subTotal),
-                    amount(s.discountAmount),
+                    amount(s.discountGiven()),
                     amount(s.taxAmount),
                     amount(extraTotal),
-                    amount(s.roundOffAdjustment),
+                    amount(s.roundOffShown()),
                     amount(s.goodsAmount()),
                     amount(s.total),
                     amount(s.amountPaid - s.changeDue),
@@ -279,6 +283,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 totalDueCollected = collectedInPeriod.sumOf { it.amount },
                 refundBreakdown = refundBreakdown,
                 extraCharges = extraCharges,
+                totalRoundOff = figures.roundOff,
                 outstandingDue = outstandingDue,
                 totalAdvanceReceived = totalAdvanceReceived,
                 totalAdvanceGivenBack = totalAdvanceGivenBack,

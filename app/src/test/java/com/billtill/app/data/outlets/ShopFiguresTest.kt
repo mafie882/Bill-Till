@@ -295,4 +295,34 @@ class ShopFiguresTest {
         assertEquals(150.0, f.payments["Cash"] ?: 0.0, delta)
         assertEquals(15.0, f.owedNow, delta)
     }
+
+    @Test
+    fun `a round-off taking off more than ten is counted as a discount`() {
+        fun rounded(total: Double, roundOff: Double, discount: Double = 0.0) =
+            shopSale(sale(total = total, discount = discount).copy(roundOffAdjustment = roundOff))
+
+        // Ten exactly is still a round-off; anything above is a discount, all of it.
+        val ten = figures(sales = listOf(rounded(318.0, -10.0)))
+        assertEquals(0.0, ten.discounts, delta)
+        assertEquals(-10.0, ten.roundOff, delta)
+
+        val over = figures(sales = listOf(rounded(317.99, -10.01)))
+        assertEquals(10.01, over.discounts, delta)
+        assertEquals(0.0, over.roundOff, delta)
+
+        // Adding to a bill is never a discount, however much.
+        val added = figures(sales = listOf(rounded(353.0, 25.0)))
+        assertEquals(0.0, added.discounts, delta)
+        assertEquals(25.0, added.roundOff, delta)
+
+        // It joins the order discount, and sales stay what the bills came to.
+        val mixed = figures(sales = listOf(rounded(290.0, -28.0, discount = 10.0), rounded(380.0, 2.0)))
+        assertEquals(38.0, mixed.discounts, delta)
+        assertEquals(2.0, mixed.roundOff, delta)
+        assertEquals(670.0, mixed.totalSales, delta)
+
+        val both = ShopFigures.sum(listOf(mixed, ten))
+        assertEquals(38.0, both.discounts, delta)
+        assertEquals(-8.0, both.roundOff, delta)
+    }
 }
