@@ -62,8 +62,12 @@ reach a receipt printer you paired yourself).
   bank, card and so on (*Settings → Payment charges*), as a percentage or a
   fixed amount. At checkout the charge is added on top of only the amount paid
   that way, never on cash; it can be changed or set to 0 for one sale. It prints
-  on the bill as its own line and stays out of sales and profit. It applies to
-  new bills, not to due payments, advances or money in received later
+  on the bill as its own line and stays out of sales and profit. The same
+  charge applies to due payments received later, advance orders and money in:
+  it prints on their receipts, is paid on top of the amount (so it never counts
+  against a due or an advance) and is listed with the extra charges in Reports.
+  It is not handed back with a returned advance. The main shop can send its
+  rates to the outlets in the catalog, and backups keep them
 - **Stock** — a sale deducts stock for products that track it; a return puts
   it back
 - **Goods left in the shop** — if a customer pays and will collect later, switch

@@ -1,5 +1,6 @@
 package com.billtill.app.data.outlets
 
+import com.billtill.app.data.PaymentCharge
 import android.content.Context
 import androidx.room.withTransaction
 import com.billtill.app.R
@@ -98,7 +99,11 @@ object CatalogSync {
                     } else null,
                     sharesStock = if (sharing) true else null,
                     stockFromDay = shareFrom,
-                    applied = if (sharing) applied else null
+                    applied = if (sharing) applied else null,
+                    paymentRates = if (options.charges) {
+                        PaymentCharge.decode(SettingsPrefs.paymentRates(context)).map { CatalogRate(it.name, it.type.name, it.value) }
+                    } else null,
+                    banks = if (options.charges) SettingsPrefs.bankNames(context) else null
                 )
             }
             if (shareFrom != null && SettingsPrefs.stockShareFrom(context) == null) {
@@ -148,7 +153,8 @@ object CatalogSync {
             !ShopIdentity.isValidCode(code) -> str(R.string.import_no_code, label)
             code == ShopIdentity.code(context) -> str(R.string.import_own_shop, label, code)
             madeAt <= 0L -> str(R.string.cat_err_not_catalog, label)
-            file.products == null && file.customers == null && file.staff == null -> str(R.string.cat_err_empty, label)
+            file.products == null && file.customers == null && file.staff == null && file.paymentRates == null ->
+                str(R.string.cat_err_empty, label)
             madeAt < lastTaken -> str(
                 R.string.cat_err_old,
                 com.billtill.app.util.DateFmt.full(madeAt),
@@ -181,10 +187,14 @@ object CatalogSync {
         var staffUpdated = 0
         var staffSame = 0
         var staffSkipped: List<StaffMerge.Skipped> = emptyList()
+        var hasCharges = false
+        var ratesNew = 0
+        var ratesChanged = 0
+        var banksNew = 0
 
         val changesAnything: Boolean
             get() = productsNew + productsUpdated + categoriesNew + stockChanged +
-                customersNew + customersFilled + staffNew + staffUpdated > 0
+                customersNew + customersFilled + staffNew + staffUpdated + ratesNew + ratesChanged + banksNew > 0
     }
 
     /** What [file] would change on this phone, without changing anything. */
@@ -209,6 +219,23 @@ object CatalogSync {
             val report = Report(file)
             val now = System.currentTimeMillis()
             val syncNote = "Catalog ${file.shopCode.orEmpty()} ${OutletDays.dayString(file.exportedAt ?: now)}"
+
+            // Payment charges and banks are settings, not tables: written after the database change.
+            val sentRates = file.paymentRates
+            val merged = sentRates?.let { list ->
+                PaymentCharge.merge(PaymentCharge.decode(SettingsPrefs.paymentRates(context)), list.mapNotNull { it.toRate() })
+            }
+            val ownBanks = SettingsPrefs.bankNames(context)
+            val newBanks = if (sentRates == null) emptyList() else file.banks.orEmpty()
+                .map { it.trim() }
+                .filter { bank -> bank.isNotEmpty() && ownBanks.none { it.equals(bank, ignoreCase = true) } }
+                .distinctBy { it.lowercase() }
+            if (merged != null) {
+                report.hasCharges = true
+                report.ratesNew = merged.added
+                report.ratesChanged = merged.changed
+                report.banksNew = newBanks.size
+            }
 
             db.withTransaction {
                 // ---- products, categories, stock
@@ -447,7 +474,13 @@ object CatalogSync {
                     }
                 }
             }
-            if (commit) SettingsPrefs.setCatalogImportedAt(context, file.exportedAt ?: now)
+            if (commit) {
+                if (merged != null && merged.added + merged.changed > 0) {
+                    SettingsPrefs.setPaymentRates(context, PaymentCharge.encode(merged.rates))
+                }
+                if (newBanks.isNotEmpty()) SettingsPrefs.setBankNames(context, ownBanks + newBanks)
+                SettingsPrefs.setCatalogImportedAt(context, file.exportedAt ?: now)
+            }
             report
         }
 }

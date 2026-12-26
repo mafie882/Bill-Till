@@ -1,5 +1,9 @@
 package com.billtill.app.ui.reports
 
+import com.billtill.app.util.chargeLabel
+import com.billtill.app.data.ResolvedCharge
+import com.billtill.app.data.money
+import com.billtill.app.data.received
 import com.billtill.app.data.nonTillCredit
 import androidx.annotation.StringRes
 import com.billtill.app.i18n.StoredText
@@ -249,22 +253,31 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                     .sortedByDescending { it.second }
 
                 // "Delivery" and "delivery " are the same charge.
-                val extraCharges = sales.flatMap { ChargeCodec.decode(it.extraChargesJson) }
+                val advanceOrders = repository.rawDb().advanceOrderDao().getAll()
+                val advancesInPeriod = advanceOrders.filter { it.createdAt in from..to }
+                val moneyIn = repository.moneyInBetween(from, to)
+                // Charges on money taken apart from a bill: due payments, advances and money in.
+                fun paymentCharge(method: String?, bank: String?, charge: Double?) =
+                    charge?.takeIf { it > 0.0 }?.let { ResolvedCharge(chargeLabel(method, bank), it) }
+                val laterCharges =
+                    collectedInPeriod.mapNotNull { paymentCharge(it.paymentMethod, it.bankName, it.charge) } +
+                        advancesInPeriod.mapNotNull { paymentCharge(it.paymentMethod, it.bankName, it.charge) } +
+                        moneyIn.mapNotNull { paymentCharge(it.paymentMethod, it.bankName, it.charge) }
+
+                val extraCharges = (sales.flatMap { ChargeCodec.decode(it.extraChargesJson) } + laterCharges)
                     .groupBy { it.label.trim().lowercase() }
                     .map { (_, list) -> list.first().label.trim() to list.sumOf { it.amount } }
                     .filter { it.second > 0.0049 }
                     .sortedByDescending { it.second }
 
                 val outstandingDue = sales.sumOf { it.dueAmount }
-                val advanceOrders = repository.rawDb().advanceOrderDao().getAll()
-                val totalAdvanceReceived = advanceOrders.filter { it.createdAt in from..to }.sumOf { it.advanceAmount }
+                val totalAdvanceReceived = advancesInPeriod.sumOf { it.received() }
                 val totalAdvanceGivenBack = advanceOrders.filter { (it.givenBackAt ?: -1L) in from..to }
                     .sumOf { it.givenBackAmount ?: 0.0 }
 
-                val moneyIn = repository.moneyInBetween(from, to)
                 val moneyInBreakdown = moneyIn
                     .groupBy { paymentLabel(it.paymentMethod, it.bankName) }
-                    .mapValues { (_, list) -> list.sumOf { it.amount } }
+                    .mapValues { (_, list) -> list.sumOf { it.received() } }
                     .toList()
                     .sortedByDescending { it.second }
 
@@ -278,12 +291,12 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                     netProfit = figures.netProfit,
                     saleCount = sales.size,
                     totalVat = figures.vat,
-                    totalCharges = figures.charges,
+                    totalCharges = money(figures.charges + laterCharges.sumOf { it.amount }),
                     points = points,
                     topProducts = figures.topProducts(),
                     paymentBreakdown = paymentBreakdown,
                     dueCollectedCount = collectedInPeriod.size,
-                    totalDueCollected = collectedInPeriod.sumOf { it.amount },
+                    totalDueCollected = collectedInPeriod.sumOf { it.received() },
                     refundBreakdown = refundBreakdown,
                     extraCharges = extraCharges,
                     totalRoundOff = figures.roundOff,

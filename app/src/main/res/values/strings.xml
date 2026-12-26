@@ -971,7 +971,7 @@
     <string name="cat_line_nothing">Nothing in this catalog would change anything here.</string>
     <string name="cat_err_not_catalog">%1$s: not a Bill Till catalog file.</string>
     <string name="cat_err_not_outlet">This phone isn\'t set up as an outlet. Set it under Settings → Shops first.</string>
-    <string name="cat_err_empty">%1$s: the catalog has no products, customers or staff in it.</string>
+    <string name="cat_err_empty">%1$s: the catalog has no products, customers, staff or payment charges in it.</string>
     <string name="cat_err_old">This catalog (made %1$s) is older than the one already taken here (made %2$s). Ask the main shop for a new one.</string>
     <string name="cat_no_admin_left">it would leave the PIN lock on with no active admin</string>
     <string name="stock_not_applied">Stock counts were not updated, because the signed-in account may not change stock. They are added the next time an allowed account imports day files or makes a catalog.</string>
@@ -1259,4 +1259,7 @@
     <string name="charge_from_rate">From your rate: %1$s. Type to change it, 0 for none.</string>
     <string name="customer_pays_by">Customer pays by %1$s: %2$s</string>
     <string name="includes_charges">Includes payment charge %1$s</string>
+    <string name="cat_opt_charges">Payment charges</string>
+    <string name="cat_opt_charges_hint">Your charge rates and bank names. The outlet\'s own extra rates and banks stay.</string>
+    <string name="cat_line_charges">Payment charges: %1$d new, %2$d changed. Banks added: %3$d.</string>
 </resources>

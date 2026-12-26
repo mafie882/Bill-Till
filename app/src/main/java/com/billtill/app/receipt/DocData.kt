@@ -139,7 +139,8 @@ object DocData {
                     AdvanceOrder(
                         orderNo = "ADV-000045", customerName = customer, itemsDescription = "$item, $other",
                         totalEstimate = if (short) 0.0 else 3000.0, advanceAmount = 1000.0,
-                        note = docStr(R.string.additional_info), createdAt = now
+                        note = docStr(R.string.additional_info), createdAt = now,
+                        paymentMethod = "Mobile payment", charge = if (short) null else 18.5
                     )
                 ),
                 logo
@@ -153,7 +154,8 @@ object DocData {
                 )
                 val payment = DuePayment(
                     saleId = 0, receiptNo = "PAY-000012", amount = if (short) dueBefore else 500.0, dueBefore = dueBefore,
-                    paymentMethod = "Mobile payment", note = docStr(R.string.additional_info), staffName = staff, createdAt = now
+                    paymentMethod = "Mobile payment", note = docStr(R.string.additional_info), staffName = staff, createdAt = now,
+                    charge = if (short) null else 9.25
                 )
                 moneyReceipt(context, MoneyReceipts.duePayment(sale, payment), logo)
             }
@@ -163,7 +165,8 @@ object DocData {
                 MoneyReceipts.moneyIn(
                     MoneyIn(
                         amount = 1500.0, receivedFrom = customer, phone = "01700-000000", reason = item,
-                        paymentMethod = "Cash", note = docStr(R.string.additional_info), staffName = staff, createdAt = now
+                        paymentMethod = if (short) "Cash" else "Mobile payment", note = docStr(R.string.additional_info),
+                        staffName = staff, createdAt = now, charge = if (short) null else 27.75
                     )
                 ),
                 logo

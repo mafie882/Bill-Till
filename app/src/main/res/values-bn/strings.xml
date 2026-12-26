@@ -959,7 +959,7 @@
     <string name="cat_line_nothing">এই ক্যাটালগে এখানে কিছুই বদলাবে না।</string>
     <string name="cat_err_not_catalog">%1$s: এটি Bill Till ক্যাটালগ ফাইল নয়।</string>
     <string name="cat_err_not_outlet">এই ফোন আউটলেট হিসেবে সেট করা নেই। আগে সেটিংস → দোকান থেকে সেট করুন।</string>
-    <string name="cat_err_empty">%1$s: ক্যাটালগে কোনো পণ্য, গ্রাহক বা স্টাফ নেই।</string>
+    <string name="cat_err_empty">%1$s: ক্যাটালগে কোনো পণ্য, গ্রাহক, স্টাফ বা পেমেন্ট চার্জ নেই।</string>
     <string name="cat_err_old">এই ক্যাটালগ (তৈরি %1$s) এখানে আগে নেওয়া ক্যাটালগের (তৈরি %2$s) চেয়ে পুরনো। প্রধান দোকানের কাছ থেকে নতুন ক্যাটালগ চেয়ে নিন।</string>
     <string name="cat_no_admin_left">এতে পিন লক চালু থাকা অবস্থায় কোনো সক্রিয় অ্যাডমিন থাকত না</string>
     <string name="stock_not_applied">স্টকের হিসাব হালনাগাদ হয়নি, কারণ এই অ্যাকাউন্টে স্টক বদলানোর অনুমতি নেই। অনুমতি আছে এমন অ্যাকাউন্ট পরেরবার দিনের ফাইল ইমপোর্ট করলে বা ক্যাটালগ বানালে তা যোগ হবে।</string>
@@ -1246,4 +1246,7 @@
     <string name="charge_from_rate">আপনার হার অনুযায়ী: %1$s। বদলাতে লিখুন, না নিতে 0 লিখুন।</string>
     <string name="customer_pays_by">ক্রেতা %1$s-এ দেবেন: %2$s</string>
     <string name="includes_charges">পেমেন্ট চার্জ %1$s সহ</string>
+    <string name="cat_opt_charges">পেমেন্ট চার্জ</string>
+    <string name="cat_opt_charges_hint">আপনার চার্জের হার ও ব্যাংকের নাম। আউটলেটের নিজের বাড়তি হার ও ব্যাংক থেকে যায়।</string>
+    <string name="cat_line_charges">পেমেন্ট চার্জ: %1$dটি নতুন, %2$dটি বদলেছে। ব্যাংক যোগ হয়েছে: %3$dটি।</string>
 </resources>

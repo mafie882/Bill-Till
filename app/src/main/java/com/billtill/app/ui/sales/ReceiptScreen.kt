@@ -1,5 +1,7 @@
 package com.billtill.app.ui.sales
 
+import com.billtill.app.util.chargeLabel
+import com.billtill.app.util.chargeName
 import com.billtill.app.data.paymentParts
 import com.billtill.app.i18n.docStr
 import com.billtill.app.R
@@ -373,7 +375,10 @@ private fun DuePaymentRow(payment: DuePayment, onClick: () -> Unit) {
                 listOfNotNull(
                     paymentLabel(payment.paymentMethod, payment.bankName),
                     payment.receiptNo,
-                    payment.staffName?.let { str(R.string.received_by_name, it) }
+                    payment.staffName?.let { str(R.string.received_by_name, it) },
+                    payment.charge?.takeIf { it > 0.0 }?.let {
+                        "+ ${str(R.string.payment_charge_label, chargeName(payment.paymentMethod, payment.bankName))} ${Money.format(it)}"
+                    }
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -485,7 +490,8 @@ private fun buildReceiptHtml(
                     DateFmt.billDay(p.createdAt),
                     paymentLabel(p.paymentMethod, p.bankName, onBill = true)
                 ) +
-                    (p.receiptNo?.let { " $it" } ?: "")
+                    (p.receiptNo?.let { " $it" } ?: "") +
+                    (p.charge?.takeIf { it > 0.0 }?.let { " + ${chargeLabel(p.paymentMethod, p.bankName)} ${Money.format(it)}" } ?: "")
                 "<tr><td class=\"label\">${escapeHtml(label)}</td><td class=\"num\">${Money.format(p.amount)}</td></tr>"
             } +
             "<tr><td class=\"label\"><strong>${docStr(R.string.total_paid)}</strong></td><td class=\"num\"><strong>${Money.format(sale.amountPaid)}</strong></td></tr>"

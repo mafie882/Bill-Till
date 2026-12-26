@@ -85,8 +85,15 @@ on it.
   `SettingsPrefs`) is paid by the customer on top of only the amount paid by
   bKash, Nagad, a bank etc., percent or fixed (owner's rule, 26 Dec). Amounts
   typed at checkout are before the charge. It is saved as an extra charge, kept
-  out of the cart's charge list so it doesn't void a round-off. Due payments,
-  advances and money in don't add it.
+  out of the cart's charge list so it doesn't void a round-off.
+- Due payments, advance orders and money in carry the charge in their own
+  `charge` column (schema 19), on top of `amount` / `advanceAmount`, so it never
+  counts against a due or an advance. Money taken is `received()`; Reports and
+  `ShopFigures` count the charge with extra charges. An advance handed back
+  doesn't include it. A saved receipt design with no charge line gets one when
+  there is a charge (`ReceiptTemplate.withChargeLines`). The catalog's rates
+  replace same-named ones on the outlet and never remove any
+  (`PaymentCharge.merge`).
 - A line sourced from another shop costs what is owed for it (`soldUnitCost`,
   and `recostSoldLine` when the price is entered later).
 - Typed amounts are read only through `toAmountOrNull()`. It accepts thousands
@@ -96,7 +103,7 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_13_14`; the version is currently 18). A new
+  `Migration` (see `MIGRATION_13_14`; the version is currently 19). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   Room writes each version's tables to `app/schemas/…/<version>.json`; commit

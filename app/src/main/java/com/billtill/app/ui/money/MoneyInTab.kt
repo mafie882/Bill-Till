@@ -1,5 +1,9 @@
 package com.billtill.app.ui.money
 
+import com.billtill.app.util.chargeName
+import com.billtill.app.ui.common.PaymentChargeField
+import com.billtill.app.data.money
+import com.billtill.app.data.PaymentCharge
 import com.billtill.app.util.toAmountOrNull
 import com.billtill.app.i18n.StoredText
 import com.billtill.app.R
@@ -115,6 +119,9 @@ internal fun MoneyInTab(staffName: String?) {
                                             entry.staffName?.let { str(R.string.received_by_name, it) }
                                         ).joinToString(" · ")
                                     )
+                                    entry.charge?.takeIf { it > 0.0 }?.let {
+                                        Text("+ ${str(R.string.payment_charge_label, chargeName(entry.paymentMethod, entry.bankName))} ${Money.format(it)}")
+                                    }
                                     if (!entry.note.isNullOrBlank()) Text(entry.note)
                                 }
                             },
@@ -168,6 +175,20 @@ private fun MoneyInDialog(
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val amount = amountText.toAmountOrNull() ?: 0.0
+    val rates = remember { PaymentCharge.decode(SettingsPrefs.paymentRates(context)) }
+    val rate = PaymentCharge.rateFor(rates, method, bankName)
+    var chargeText by rememberSaveable(method, bankName) { mutableStateOf("") }
+    // Editing a record keeps the charge it was saved with until the money itself changes.
+    val asSaved = existing != null && method == existing.paymentMethod && amount == existing.amount &&
+        (method != "Bank transfer" || bankName.trim() == existing.bankName.orEmpty())
+    val automatic = if (asSaved) existing?.charge ?: 0.0 else PaymentCharge.on(rate, amount)
+    val showCharge = rate != null || (asSaved && automatic > 0.0)
+    val charge = when {
+        !showCharge -> 0.0
+        chargeText.isBlank() -> automatic
+        else -> money(chargeText.toAmountOrNull() ?: 0.0)
+    }
+    val chargeUnreadable = showCharge && chargeText.isNotBlank() && chargeText.toAmountOrNull() == null
 
     if (showDatePicker) {
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = DateFmt.utcDayFromLocal(receivedAt))
@@ -261,6 +282,10 @@ private fun MoneyInDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                if (showCharge) {
+                    Spacer(Modifier.height(8.dp))
+                    PaymentChargeField(chargeName(method, bankName), automatic, amount, charge, chargeText) { chargeText = it }
+                }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(note, { note = it }, label = { Text(str(R.string.more_details_note)) }, modifier = Modifier.fillMaxWidth())
                 if (existing != null) {
@@ -272,7 +297,7 @@ private fun MoneyInDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = amount > 0.0 && reason.isNotBlank(),
+                enabled = amount > 0.0 && reason.isNotBlank() && !chargeUnreadable,
                 onClick = {
                     onSave(
                         MoneyIn(
@@ -285,7 +310,8 @@ private fun MoneyInDialog(
                             bankName = if (method == "Bank transfer") bankName.trim().ifBlank { null } else null,
                             note = note.trim().ifBlank { null },
                             staffName = if (existing != null) existing.staffName else staffName,
-                            createdAt = receivedAt
+                            createdAt = receivedAt,
+                            charge = charge.takeIf { it > 0.0 }
                         )
                     )
                 }

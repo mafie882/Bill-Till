@@ -248,4 +248,22 @@ class ReceiptTemplateTest {
         val design = ReceiptTemplate(elements = listOf(block()))
         assertEquals(design, design.withNoteBlock(noteLine))
     }
+
+    // ------------------------------------------------- charge lines on money receipts
+
+    private val chargeLines = listOf("{{charge_label}}||{{charge}}", "Total paid||{{total_paid}}")
+
+    @Test fun aReceiptDesignWithoutAChargeLineGetsOneAboveTheFooter() {
+        val footer = block(id = "f", y = 100f).copy(content = "{{footer}}")
+        val design = ReceiptTemplate(elements = listOf(block(), footer)).withChargeLines(chargeLines)
+        assertEquals(4, design.elements.size)
+        val added = design.elements.filter { it.content in chargeLines }
+        assertEquals(100f, added.first().y)
+        assertTrue(design.elements.first { it.id == "f" }.y >= added.last().y + added.last().height)
+    }
+
+    @Test fun aReceiptDesignThatShowsTheChargeIsLeftAlone() {
+        val design = ReceiptTemplate(elements = listOf(block().copy(content = "Fee {{charge}}")))
+        assertEquals(design, design.withChargeLines(chargeLines))
+    }
 }

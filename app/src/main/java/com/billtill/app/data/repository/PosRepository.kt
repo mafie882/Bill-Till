@@ -498,7 +498,9 @@ class PosRepository(private val db: AppDatabase) {
         bankName: String?,
         note: String?,
         staffId: Long?,
-        staffName: String?
+        staffName: String?,
+        /** The payment charge on the amount actually applied. */
+        chargeOn: (Double) -> Double = { 0.0 }
     ): DuePayment? = db.withTransaction {
         val sale = db.saleDao().getById(saleId) ?: return@withTransaction null
         if (sale.isVoided) return@withTransaction null
@@ -524,7 +526,8 @@ class PosRepository(private val db: AppDatabase) {
             note = note?.trim()?.ifBlank { null },
             staffId = staffId,
             staffName = staffName,
-            createdAt = System.currentTimeMillis()
+            createdAt = System.currentTimeMillis(),
+            charge = money(chargeOn(applied)).takeIf { it > 0.0 }
         )
         payment.copy(id = db.duePaymentDao().insert(payment))
     }

@@ -6,7 +6,8 @@ import com.billtill.app.R
 /** What every money receipt can show. A top-level value: an enum's entries are built before its companion. */
 private val MONEY_COMMON = listOf(
     "shop_name", "address", "phone", "title", "receipt_no", "date", "date_only", "time",
-    "customer_name", "staff_name", "total_in_words", "status", "note", "footer"
+    "customer_name", "staff_name", "total_in_words", "status", "note", "footer",
+    "charge_label", "charge", "total_paid"
 )
 
 /**
@@ -28,7 +29,7 @@ enum class DocKind(
     ),
     ADVANCE_RECEIPT(
         R.string.doc_kind_advance, "receipt_template_advance",
-        MONEY_COMMON + listOf("order", "order_total", "advance", "balance_to_pay"),
+        MONEY_COMMON + listOf("order", "order_total", "advance", "balance_to_pay", "paid_by"),
         listOf(PreviewScenario.SAMPLE, PreviewScenario.BALANCE, PreviewScenario.BANGLA)
     ),
     DUE_RECEIPT(

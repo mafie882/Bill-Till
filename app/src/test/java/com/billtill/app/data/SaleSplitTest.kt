@@ -1,5 +1,6 @@
 package com.billtill.app.data
 
+import com.billtill.app.data.entity.DuePayment
 import com.billtill.app.data.entity.Refund
 import com.billtill.app.data.entity.RefundItem
 import com.billtill.app.data.entity.Sale
@@ -77,5 +78,14 @@ class SaleSplitTest {
         assertEquals(45.0, soldUnitCost("Karim Store", 90.0, 2.0, 35.0), 0.0)
         assertEquals(35.0, soldUnitCost("Karim Store", null, 2.0, 35.0), 0.0)
         assertEquals(35.0, soldUnitCost(null, 90.0, 2.0, 35.0), 0.0)
+    }
+
+    @Test fun aChargeOnALaterPaymentIsShownApartLikeABillsCharges() {
+        val payment = DuePayment(saleId = 1, amount = 50.0, dueBefore = 50.0, createdAt = 0, charge = 2.0)
+        val f = ShopFigures.of(emptyList(), emptyList(), listOf(payment), emptyList(), 0.0, 0)
+        assertEquals(2.0, f.charges, 0.0)
+        assertEquals(52.0, f.dueCollected, 0.0)
+        assertEquals(0.0, f.totalSales, 0.0)
+        assertEquals(0.0, f.netProfit, 0.0)
     }
 }

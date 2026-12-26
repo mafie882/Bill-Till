@@ -39,4 +39,22 @@ class PaymentChargeTest {
         assertEquals(listOf(bank), PaymentCharge.with(rates, "Bkash", null))
         assertEquals(emptyList<PaymentRate>(), PaymentCharge.decode("junk"))
     }
+
+    @Test fun aTypedChargeReplacesTheRateAndZeroWaivesIt() {
+        assertEquals(11.10, PaymentCharge.charge(bkash, "", 600.0), 0.0001)
+        assertEquals(5.0, PaymentCharge.charge(bkash, "5", 600.0), 0.0001)
+        assertEquals(0.0, PaymentCharge.charge(bkash, "0", 600.0), 0.0001)
+        assertEquals(0.0, PaymentCharge.charge(bkash, "5", 0.0), 0.0001)
+        assertEquals(0.0, PaymentCharge.charge(null, "5", 600.0), 0.0001)
+    }
+
+    @Test fun aCatalogReplacesSameNamedRatesAndKeepsTheOthers() {
+        val merged = PaymentCharge.merge(
+            rates, listOf(bkash.copy(name = "BKASH", value = 2.0), bank, PaymentRate("Nagad", ChargeType.PERCENT, 1.0))
+        )
+        assertEquals(1, merged.added)
+        assertEquals(1, merged.changed)
+        assertEquals(listOf("Bank transfer", "BKASH", "Nagad"), merged.rates.map { it.name })
+        assertEquals(rates, PaymentCharge.merge(rates, emptyList()).rates)
+    }
 }

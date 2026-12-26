@@ -1,5 +1,7 @@
 package com.billtill.app.data.outlets
 
+import com.billtill.app.data.PaymentRate
+import com.billtill.app.data.ChargeType
 import com.billtill.app.util.ShareCache
 import android.content.Context
 import com.google.gson.Gson
@@ -32,8 +34,26 @@ data class CatalogFile(
     /** The first day the outlets' movements count towards the shared stock (yyyy-MM-dd). */
     val stockFromDay: String? = null,
     /** The outlet day files the main shop had already added to its counts when this catalog was made. */
-    val applied: List<CatalogApplied>? = null
+    val applied: List<CatalogApplied>? = null,
+    /** The payment charge rates, and the bank names they may be for; null when not sent. */
+    val paymentRates: List<CatalogRate>? = null,
+    val banks: List<String>? = null
 )
+
+data class CatalogRate(
+    val name: String? = null,
+    /** A ChargeType by name. */
+    val type: String? = null,
+    val value: Double? = null
+) {
+    /** The rate, or null when the file's entry can't be used. */
+    fun toRate(): PaymentRate? {
+        val n = name?.trim().orEmpty()
+        val t = ChargeType.entries.firstOrNull { it.name == type }
+        val v = value
+        return if (n.isEmpty() || t == null || v == null || !v.isFinite() || v <= 0.0) null else PaymentRate(n, t, v)
+    }
+}
 
 data class CatalogCategory(
     val name: String? = null,
@@ -110,7 +130,9 @@ fun CatalogFile.cleaned(): CatalogFile = copy(
     },
     customers = customers?.filterNotNull(),
     staff = staff?.filterNotNull(),
-    applied = applied?.filterNotNull()?.map { it.copy(missed = it.missed?.filterNotNull()) }
+    applied = applied?.filterNotNull()?.map { it.copy(missed = it.missed?.filterNotNull()) },
+    paymentRates = paymentRates?.filterNotNull(),
+    banks = banks?.filterNotNull()
 )
 
 /** What the owner ticked when making a catalog. */
@@ -119,9 +141,10 @@ class CatalogOptions(
     /** Needs [products]: a count belongs to a product. */
     val stock: Boolean,
     val customers: Boolean,
-    val staff: Boolean
+    val staff: Boolean,
+    val charges: Boolean = false
 ) {
-    val anything: Boolean get() = products || customers || staff
+    val anything: Boolean get() = products || customers || staff || charges
 }
 
 object Catalogs {

@@ -1,5 +1,8 @@
 package com.billtill.app.ui.sales
 
+import com.billtill.app.util.chargeName
+import com.billtill.app.ui.common.PaymentChargeField
+import com.billtill.app.data.PaymentCharge
 import com.billtill.app.util.toAmountOrNull
 import com.billtill.app.i18n.docStr
 import com.billtill.app.i18n.StoredText
@@ -151,6 +154,11 @@ fun ReceiveDuePaymentDialog(
     val amount = amountText.toAmountOrNull() ?: 0.0
     val tooMuch = amount > sale.dueAmount + 0.009
     val remainingAfter = (sale.dueAmount - amount).coerceAtLeast(0.0)
+    val rates = remember { PaymentCharge.decode(SettingsPrefs.paymentRates(context)) }
+    val rate = PaymentCharge.rateFor(rates, method, bankName)
+    var chargeText by rememberSaveable(sale.id, method, bankName) { mutableStateOf("") }
+    val charge = PaymentCharge.charge(rate, chargeText, amount)
+    val chargeUnreadable = rate != null && chargeText.isNotBlank() && chargeText.toAmountOrNull() == null
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
@@ -209,6 +217,12 @@ fun ReceiveDuePaymentDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+                if (rate != null) {
+                    Spacer(Modifier.height(8.dp))
+                    PaymentChargeField(
+                        chargeName(method, bankName), PaymentCharge.on(rate, amount), amount, charge, chargeText
+                    ) { chargeText = it }
+                }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = note,
@@ -224,7 +238,7 @@ fun ReceiveDuePaymentDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = !saving && amount > 0 && !tooMuch,
+                enabled = !saving && amount > 0 && !tooMuch && !chargeUnreadable,
                 onClick = {
                     saving = true
                     scope.launch {
@@ -236,7 +250,8 @@ fun ReceiveDuePaymentDialog(
                                 bankName = if (method == "Bank transfer") bankName else null,
                                 note = note,
                                 staffId = staffId,
-                                staffName = staffName
+                                staffName = staffName,
+                                chargeOn = { applied -> PaymentCharge.charge(rate, chargeText, applied) }
                             )
                         } catch (e: Exception) {
                             null
