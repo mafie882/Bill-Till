@@ -694,6 +694,7 @@
     <string name="not_in_sales">Not counted in sales or profit.</string>
     <string name="money_back_returns">Money given back for returns</string>
     <string name="included_in_sales">Not part of sales or profit.</string>
+    <string name="round_off_in_sales">Included in sales. A reduction of more than 10 on a bill is counted under Discounts.</string>
     <string name="top_products">Top products</string>
     <string name="discounts">Discounts</string>
     <string name="cost_of_goods_sold">Cost of goods sold</string>
@@ -1239,4 +1240,12 @@
     <string name="doc_advance_used">Advance paid (%1$s)</string>
     <string name="void_advance_note">%1$s was paid from advance %2$s. Don\'t hand that back now: it is held for the customer again.</string>
     <string name="void_advance_given_back">The rest of this bill\'s advance was already given back, so it can\'t be voided. Use Return / Refund / Exchange instead.</string>
+    <string name="split_payment">Split payment</string>
+    <string name="split_payment_hint">Part by one method, the rest by another</string>
+    <string name="second_payment_method">Second payment method</string>
+    <string name="amount_by">Amount by %1$s</string>
+    <string name="split_rest">Leave empty to take the rest: %1$s</string>
+    <string name="split_needs_two">Enter an amount for both payment methods.</string>
+    <string name="split_same_method">Choose two different payment methods.</string>
+    <string name="split_change_needs_cash">Too much money. Change can only be given from cash.</string>
 </resources>

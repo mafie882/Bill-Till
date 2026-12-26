@@ -73,6 +73,14 @@ on it.
   that is saved or printed must too, or the printed lines stop adding up.
 - Sales and profit are the goods alone. VAT and extra charges are shown apart
   (`data/SaleSplit.kt`, owner's rule, 25 Dec).
+- A round-off that takes more than 10 off a bill counts as a discount in
+  Reports, Outlets and the export; adding is never a discount and nothing limits
+  the amount (owner's rule, 26 Dec; `Sale.discountGiven` / `roundOffShown`). The
+  saved bill and its print keep the round-off. Total the figures through those.
+- A split payment (`data/SplitPayment.kt`, tested; schema 18) keeps the second
+  method in `Sale.splitMethod` / `splitBankName` / `splitAmount`; `amountPaid`
+  holds both, and cash is always `paymentMethod` so change comes off it. Count
+  money by method through `Sale.paymentParts`, never `paymentMethod` alone.
 - A line sourced from another shop costs what is owed for it (`soldUnitCost`,
   and `recostSoldLine` when the price is entered later).
 - Typed amounts are read only through `toAmountOrNull()`. It accepts thousands
@@ -82,7 +90,7 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_13_14`; the version is currently 17). A new
+  `Migration` (see `MIGRATION_13_14`; the version is currently 18). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   Room writes each version's tables to `app/schemas/…/<version>.json`; commit

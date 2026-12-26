@@ -11,7 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.billtill.app.data.ChargeCodec
+import com.billtill.app.data.discountGiven
 import com.billtill.app.data.goodsAmount
+import com.billtill.app.data.moneyAtSale
+import com.billtill.app.data.paymentParts
+import com.billtill.app.data.roundOffShown
 import com.billtill.app.data.outlets.ShopFigures
 import com.billtill.app.data.outlets.ShopSale
 import com.billtill.app.data.repository.PosRepository
@@ -66,6 +70,8 @@ data class ReportSummary(
     val refundBreakdown: List<Pair<String, Double>> = emptyList(),
     /** Extra charges (labour, delivery, …) on the period's bills, by name. Already part of the amounts above. */
     val extraCharges: List<Pair<String, Double>> = emptyList(),
+    /** Round-offs on the period's bills, without the big reductions counted as discounts. */
+    val totalRoundOff: Double = 0.0,
     /** Total still owed by customers on sales made during this period (due/credit). */
     val outstandingDue: Double = 0.0,
     /** Advance payments received on new advance orders placed during this period. */
@@ -128,6 +134,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
         val from = DateFmt.daysAgo(days - 1)
         val to = System.currentTimeMillis()
         val sales = repository.salesBetween(from, to)
+        val duePayments = repository.countedDuePayments().groupBy { it.saleId }
 
         val header = listOf(
             str(R.string.rep_invoice), str(R.string.rep_date), str(R.string.rep_customer), str(R.string.rep_staff), str(R.string.payment_method), str(R.string.rep_bank),
@@ -145,13 +152,18 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                     text(DateFmt.full(s.createdAt)),
                     text(s.customerName ?: ""),
                     text(s.staffName ?: ""),
-                    text(StoredText.paymentMethod(s.paymentMethod)),
-                    text(s.bankName ?: ""),
+                    // A split bill says what each method took.
+                    text(
+                        if (s.splitMethod == null) StoredText.paymentMethod(s.paymentMethod)
+                        else s.paymentParts(s.moneyAtSale(duePayments[s.id].orEmpty()) - s.changeDue)
+                            .joinToString(" + ") { "${StoredText.paymentMethod(it.method)} ${Money.format(it.amount)}" }
+                    ),
+                    text(listOfNotNull(s.bankName, s.splitBankName).joinToString(" + ")),
                     amount(s.subTotal),
-                    amount(s.discountAmount),
+                    amount(s.discountGiven()),
                     amount(s.taxAmount),
                     amount(extraTotal),
-                    amount(s.roundOffAdjustment),
+                    amount(s.roundOffShown()),
                     amount(s.goodsAmount()),
                     amount(s.total),
                     amount(s.amountPaid - s.changeDue),
@@ -211,19 +223,13 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
             val paidLaterBySale = allDuePayments.groupBy { it.saleId }
                 .mapValues { (_, list) -> list.sumOf { it.amount } }
             val paymentBreakdown = sales
-                .groupBy { sale ->
-                    if (sale.paymentMethod == "Bank transfer" && !sale.bankName.isNullOrBlank()) {
-                        "Bank transfer (${sale.bankName})"
-                    } else {
-                        sale.paymentMethod
-                    }
+                .flatMap { sale ->
+                    val atTill = (sale.amountPaid - sale.changeDue - (paidLaterBySale[sale.id] ?: 0.0) -
+                        sale.nonTillCredit()).coerceAtLeast(0.0)
+                    sale.paymentParts(atTill)
                 }
-                .mapValues { (_, group) ->
-                    group.sumOf { sale ->
-                        (sale.amountPaid - sale.changeDue - (paidLaterBySale[sale.id] ?: 0.0) -
-                            sale.nonTillCredit()).coerceAtLeast(0.0)
-                    }
-                }
+                .groupBy { ShopFigures.paymentLabel(it.method, it.bankName) }
+                .mapValues { (_, parts) -> parts.sumOf { it.amount } }
                 .filterValues { it > 0.0049 }
                 .toList()
                 .sortedByDescending { it.second }
@@ -279,6 +285,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                 totalDueCollected = collectedInPeriod.sumOf { it.amount },
                 refundBreakdown = refundBreakdown,
                 extraCharges = extraCharges,
+                totalRoundOff = figures.roundOff,
                 outstandingDue = outstandingDue,
                 totalAdvanceReceived = totalAdvanceReceived,
                 totalAdvanceGivenBack = totalAdvanceGivenBack,

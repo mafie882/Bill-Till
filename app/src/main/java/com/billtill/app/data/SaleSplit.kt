@@ -16,6 +16,26 @@ fun Sale.chargesAmount(): Double = money(ChargeCodec.decode(extraChargesJson).su
 /** What the goods themselves sold for: after the discount and round-off, without VAT and charges. */
 fun Sale.goodsAmount(): Double = money(total - taxAmount - chargesAmount())
 
+/** A round-off taking off more than this is a discount in the figures (owner's rule, 26 Dec). */
+const val ROUND_OFF_DISCOUNT_ABOVE = 10.0
+
+/**
+ * The part of this bill's round-off that counts as a discount: all of it when it
+ * took off more than [ROUND_OFF_DISCOUNT_ABOVE], otherwise nothing. Adding to a
+ * bill is never a discount. Only the reports read it this way; the saved bill
+ * and its print keep the round-off.
+ */
+fun Sale.roundOffAsDiscount(): Double {
+    val off = money(-roundOffAdjustment)
+    return if (off > ROUND_OFF_DISCOUNT_ABOVE) off else 0.0
+}
+
+/** The order discount, plus a round-off too big to be one. */
+fun Sale.discountGiven(): Double = money(discountAmount + roundOffAsDiscount())
+
+/** The round-off the reports show as round-off. */
+fun Sale.roundOffShown(): Double = money(roundOffAdjustment + roundOffAsDiscount())
+
 /** The VAT and charges one return gave back; the rest of its credit is goods. */
 data class ReturnParts(val vat: Double = 0.0, val charges: Double = 0.0)
 

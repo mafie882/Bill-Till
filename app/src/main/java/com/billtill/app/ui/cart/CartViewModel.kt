@@ -1,5 +1,6 @@
 package com.billtill.app.ui.cart
 
+import com.billtill.app.data.PayPart
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import androidx.compose.runtime.getValue
@@ -544,7 +545,9 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         paymentMethod: String,
         allowDue: Boolean = false,
         bankName: String? = null,
-        pickupLater: Boolean = false
+        pickupLater: Boolean = false,
+        /** The second method of a split payment; [amountPaid] already holds it. */
+        split: PayPart? = null
     ) {
         if (isSaving) return
         if (lines.value.isEmpty()) {
@@ -609,7 +612,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         staffName = loggedInStaffName,
                         extraCharges = resolvedCharges,
                         roundOffAdjustment = roundOffAdjustment,
-                        pickupLater = pickupLater
+                        pickupLater = pickupLater,
+                        split = split
                     )
                 } else if (pending == null) {
                     repository.completeSale(
@@ -625,7 +629,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         extraCharges = resolvedCharges,
                         roundOffAdjustment = roundOffAdjustment,
                         bankName = bankName?.ifBlank { null },
-                        pickupLater = pickupLater
+                        pickupLater = pickupLater,
+                        split = split
                     )
                 } else {
                     repository.completeExchange(
@@ -643,7 +648,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         staffName = loggedInStaffName,
                         extraCharges = resolvedCharges,
                         roundOffAdjustment = roundOffAdjustment,
-                        pickupLater = pickupLater
+                        pickupLater = pickupLater,
+                        payment = split
                     )
                 }
                 if (saleId == null) {

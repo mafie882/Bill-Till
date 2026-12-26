@@ -687,6 +687,7 @@
     <string name="not_in_sales">বিক্রি বা লাভের হিসাবে ধরা হয় না।</string>
     <string name="money_back_returns">ফেরতের জন্য দেওয়া টাকা</string>
     <string name="included_in_sales">বিক্রি বা লাভের অংশ নয়।</string>
+    <string name="round_off_in_sales">বিক্রির মধ্যে ধরা আছে। কোনো বিলে 10-এর বেশি কমালে তা ছাড় হিসেবে ধরা হয়।</string>
     <string name="top_products">বেশি বিক্রি হওয়া পণ্য</string>
     <string name="discounts">ছাড়</string>
     <string name="cost_of_goods_sold">বিক্রীত পণ্যের ক্রয়মূল্য</string>
@@ -1226,4 +1227,12 @@
     <string name="doc_advance_used">অগ্রিম দেওয়া (%1$s)</string>
     <string name="void_advance_note">%1$s অগ্রিম %2$s থেকে দেওয়া হয়েছিল। এটি এখন ফেরত দেবেন না: আবার ক্রেতার নামে জমা থাকবে।</string>
     <string name="void_advance_given_back">এই বিলের অগ্রিমের বাকি টাকা আগেই ফেরত দেওয়া হয়েছে, তাই বিল বাতিল করা যাবে না। রিটার্ন / রিফান্ড / এক্সচেঞ্জ ব্যবহার করুন।</string>
+    <string name="split_payment">ভাগ করে পেমেন্ট</string>
+    <string name="split_payment_hint">কিছু এক মাধ্যমে, বাকিটা অন্য মাধ্যমে</string>
+    <string name="second_payment_method">দ্বিতীয় পেমেন্ট মাধ্যম</string>
+    <string name="amount_by">%1$s-এ পরিমাণ</string>
+    <string name="split_rest">খালি রাখলে বাকিটা ধরা হবে: %1$s</string>
+    <string name="split_needs_two">দুটি পেমেন্ট মাধ্যমেই পরিমাণ লিখুন।</string>
+    <string name="split_same_method">দুটি আলাদা পেমেন্ট মাধ্যম বেছে নিন।</string>
+    <string name="split_change_needs_cash">টাকা বেশি হয়ে গেছে। ফেরত শুধু নগদ থেকে দেওয়া যায়।</string>
 </resources>

@@ -1,5 +1,9 @@
 package com.billtill.app.ui.cart
 
+import com.billtill.app.data.PayPart
+import com.billtill.app.data.SplitPayment
+import com.billtill.app.data.SplitProblem
+import com.billtill.app.data.SplitResult
 import com.billtill.app.i18n.StoredText
 import com.billtill.app.util.toAmountOrNull
 import com.billtill.app.R
@@ -46,6 +50,10 @@ fun CheckoutScreen(
     var bankName by rememberSaveable { mutableStateOf("") }
     var isDueSale by rememberSaveable { mutableStateOf(false) }
     var pickupLater by rememberSaveable { mutableStateOf(false) }
+    var isSplit by rememberSaveable { mutableStateOf(false) }
+    var secondMethod by rememberSaveable { mutableStateOf("Bank transfer") }
+    var secondBank by rememberSaveable { mutableStateOf("") }
+    var secondText by rememberSaveable { mutableStateOf("") }
 
     val discount = discountText.toAmountOrNull() ?: 0.0
     LaunchedEffect(discount) { cartViewModel.orderDiscount = discount }
@@ -67,7 +75,12 @@ fun CheckoutScreen(
     var choosingAdvance by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { cartViewModel.refreshAdvances() }
     val amountPaid = amountPaidText.toAmountOrNull() ?: 0.0
-    val change = (amountPaid - toPay).coerceAtLeast(0.0)
+    // In a split, a second box left empty on a paid-in-full bill takes the rest.
+    val splitOn = isSplit && takingPayment
+    val secondAmount = if (secondText.isBlank() && !isDueSale) money(toPay - amountPaid).coerceAtLeast(0.0)
+        else secondText.toAmountOrNull() ?: 0.0
+    val handedOver = if (splitOn) money(amountPaid + secondAmount) else amountPaid
+    val change = (handedOver - toPay).coerceAtLeast(0.0)
     LaunchedEffect(Unit) { cartViewModel.refreshExchange() }
 
     // A typed amount that can't be read would otherwise count as nothing.
@@ -215,7 +228,7 @@ fun CheckoutScreen(
 
             CustomerNameField(
                 cartViewModel = cartViewModel,
-                label = if (takingPayment && isDueSale && toPay - amountPaid > 0.009) {
+                label = if (takingPayment && isDueSale && toPay - handedOver > 0.009) {
                     str(R.string.customer_name_for_due)
                 } else {
                     str(R.string.customer_name_optional)
@@ -227,42 +240,22 @@ fun CheckoutScreen(
             if (takingPayment || giveBack > 0) {
                 Text(if (takingPayment) str(R.string.payment_method) else str(R.string.give_money_back_by), style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    paymentMethods.forEach { method ->
-                        FilterChip(
-                            selected = selectedMethod == method,
-                            onClick = { selectedMethod = method },
-                            label = { Text(StoredText.paymentMethod(method)) }
-                        )
-                    }
-                }
-
-                if (selectedMethod == "Bank transfer") {
+                PaymentMethodPicker(selectedMethod, bankName, commonBanks, { selectedMethod = it }, { bankName = it })
+                if (takingPayment) {
                     Spacer(Modifier.height(12.dp))
-                    Text(str(R.string.which_bank), style = MaterialTheme.typography.labelLarge)
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        commonBanks.forEach { bank ->
-                            FilterChip(
-                                selected = bankName == bank,
-                                onClick = { bankName = bank },
-                                label = { Text(bank) }
-                            )
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(str(R.string.split_payment), style = MaterialTheme.typography.titleMedium)
+                            Text(str(R.string.split_payment_hint), style = MaterialTheme.typography.bodySmall)
                         }
+                        Switch(checked = isSplit, onCheckedChange = { isSplit = it })
                     }
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = bankName,
-                        onValueChange = { bankName = it },
-                        label = { Text(str(R.string.bank_name)) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (isSplit) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(str(R.string.second_payment_method), style = MaterialTheme.typography.labelLarge)
+                        Spacer(Modifier.height(6.dp))
+                        PaymentMethodPicker(secondMethod, secondBank, commonBanks, { secondMethod = it }, { secondBank = it })
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
             }
@@ -279,14 +272,37 @@ fun CheckoutScreen(
                 OutlinedTextField(
                     value = amountPaidText,
                     onValueChange = { if ('-' !in it) amountPaidText = it },
-                    label = { Text(if (isDueSale) str(R.string.received_now_optional) else str(R.string.amount_received)) },
+                    label = {
+                        Text(
+                            when {
+                                isSplit -> str(R.string.amount_by, StoredText.paymentMethod(selectedMethod))
+                                isDueSale -> str(R.string.received_now_optional)
+                                else -> str(R.string.amount_received)
+                            }
+                        )
+                    },
                     isError = unreadable(amountPaidText),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (isSplit) {
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = secondText,
+                        onValueChange = { if ('-' !in it) secondText = it },
+                        label = { Text(str(R.string.amount_by, StoredText.paymentMethod(secondMethod))) },
+                        placeholder = { if (!isDueSale) Text(secondAmount.trimZeros()) },
+                        supportingText = {
+                            if (!isDueSale && secondText.isBlank()) Text(str(R.string.split_rest, Money.format(secondAmount)))
+                        },
+                        isError = unreadable(secondText),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 if (isDueSale) {
-                    val due = (toPay - amountPaid).coerceAtLeast(0.0)
+                    val due = (toPay - handedOver).coerceAtLeast(0.0)
                     Text(
                         str(R.string.due_after_sale, Money.format(due)),
                         style = MaterialTheme.typography.titleMedium,
@@ -319,6 +335,7 @@ fun CheckoutScreen(
                         unreadable(discountText) -> str(R.string.order_discount)
                         unreadable(amountDueText) -> str(R.string.amount_due)
                         takingPayment && unreadable(amountPaidText) -> str(R.string.amount_received)
+                        splitOn && unreadable(secondText) -> str(R.string.amount_received)
                         else -> null
                     }
                     if (badField != null) {
@@ -329,6 +346,31 @@ fun CheckoutScreen(
                     // for the exact total; only cash tracks an amount tendered/
                     // change. A due/credit sale always uses whatever was typed
                     // (0 if left blank), since the whole point is to accept less.
+                    if (splitOn) {
+                        val result = SplitPayment.settle(
+                            toPay,
+                            PayPart(selectedMethod, bankName, amountPaid),
+                            PayPart(secondMethod, secondBank, secondAmount)
+                        )
+                        when (result) {
+                            is SplitResult.Problem -> cartViewModel.errorMessage = str(
+                                when (result.problem) {
+                                    SplitProblem.NEEDS_TWO -> R.string.split_needs_two
+                                    SplitProblem.SAME_METHOD -> R.string.split_same_method
+                                    SplitProblem.CHANGE_NEEDS_CASH -> R.string.split_change_needs_cash
+                                }
+                            )
+                            is SplitResult.Ok -> cartViewModel.checkout(
+                                amountPaid = result.paid,
+                                paymentMethod = result.main.method,
+                                allowDue = isDueSale,
+                                bankName = result.main.bankName,
+                                pickupLater = pickupLater,
+                                split = result.other
+                            )
+                        }
+                        return@Button
+                    }
                     val paid = when {
                         !takingPayment -> 0.0
                         isDueSale -> amountPaid
@@ -349,6 +391,45 @@ fun CheckoutScreen(
                 Text(if (exchange == null) str(R.string.complete_sale) else str(R.string.complete_exchange))
             }
         }
+    }
+}
+
+/** The method chips, and the bank when it is a bank transfer. */
+@Composable
+private fun PaymentMethodPicker(
+    method: String,
+    bankName: String,
+    banks: List<String>,
+    onMethod: (String) -> Unit,
+    onBank: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        paymentMethods.forEach {
+            FilterChip(selected = method == it, onClick = { onMethod(it) }, label = { Text(StoredText.paymentMethod(it)) })
+        }
+    }
+    if (method == "Bank transfer") {
+        Spacer(Modifier.height(12.dp))
+        Text(str(R.string.which_bank), style = MaterialTheme.typography.labelLarge)
+        Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            banks.forEach { bank ->
+                FilterChip(selected = bankName == bank, onClick = { onBank(bank) }, label = { Text(bank) })
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = bankName,
+            onValueChange = onBank,
+            label = { Text(str(R.string.bank_name)) },
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

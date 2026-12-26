@@ -1,5 +1,6 @@
 package com.billtill.app.ui.sales
 
+import com.billtill.app.data.paymentParts
 import com.billtill.app.i18n.docStr
 import com.billtill.app.R
 import com.billtill.app.i18n.str
@@ -407,7 +408,11 @@ private fun buildReceiptHtml(
     val businessAddress = SettingsPrefs.businessAddress(context)
     val businessPhone = SettingsPrefs.businessPhone(context)
     val extraCharges = ChargeCodec.decode(sale.extraChargesJson)
-    val methodLabel = paymentLabel(sale.paymentMethod, sale.bankName, onBill = true)
+    // Both methods of a split bill.
+    val methodLabel = listOfNotNull(
+        paymentLabel(sale.paymentMethod, sale.bankName, onBill = true),
+        sale.splitMethod?.let { paymentLabel(it, sale.splitBankName, onBill = true) }
+    ).joinToString(" + ")
     val footerMessage = SettingsPrefs.footerMessage(context)
     val showStaffName = SettingsPrefs.showStaffNameOnBill(context)
     val showAmountInWords = SettingsPrefs.showAmountInWordsOnBill(context)
@@ -463,10 +468,17 @@ private fun buildReceiptHtml(
     } else ""
     val showAtSale = atSale > 0.009 || (exchanged <= 0 && advance <= 0)
 
+    // What was paid at the sale, a row for each method of a split bill.
+    fun atSaleRows(wording: Int) = if (!showAtSale) "" else sale.paymentParts(atSale).joinToString("") {
+        val text = docStr(wording, paymentLabel(it.method, it.bankName, onBill = true))
+        "<tr><td class=\"label\">${escapeHtml(text)}</td><td class=\"num\">${Money.format(it.amount)}</td></tr>"
+    }
+
     val paidRows = exchangeRow + advanceRow + if (duePayments.isEmpty()) {
-        if (showAtSale) "<tr><td class=\"label\">${docStr(R.string.doc_paid)}</td><td class=\"num\">${Money.format(atSale)}</td></tr>" else ""
+        if (sale.splitMethod != null) atSaleRows(R.string.paid_method)
+        else if (showAtSale) "<tr><td class=\"label\">${docStr(R.string.doc_paid)}</td><td class=\"num\">${Money.format(atSale)}</td></tr>" else ""
     } else {
-        (if (showAtSale) "<tr><td class=\"label\">${escapeHtml(docStr(R.string.paid_at_sale, methodLabel))}</td><td class=\"num\">${Money.format(atSale)}</td></tr>" else "") +
+        atSaleRows(R.string.paid_at_sale) +
             duePayments.joinToString("") { p ->
                 val label = docStr(
                     R.string.doc_received_on,

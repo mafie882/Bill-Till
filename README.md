@@ -28,7 +28,8 @@ reach a receipt printer you paired yourself).
   selling. Starring needs the permission to add and edit products; a cashier
   without it still sees the Favourites section but can't change it. Editing a
   product keeps its star; a duplicate starts without one
-- **Cart** — change quantity with +/– or by typing; a description per item
+- **Cart** — change quantity with +/– or by typing (tap
+  the quantity and the box opens empty); a description per item
   that prints on the bill; an internal "sourced from another shop" note, with
   the amount owed to them, that never prints; extra charges (labour, delivery,
   VAT, …) as a fixed amount or a % of the subtotal. Tap a charge name in the
@@ -48,6 +49,10 @@ reach a receipt printer you paired yourself).
   bank chips), mobile payment or other, and *Paid in full* or *Due / credit*.
   A bill that leaves money due needs the customer's name. Invoice numbers are
   generated automatically
+- **Split payment** — switch it on at checkout to take one bill by two methods,
+  say part cash and part bank. Each shows on the bill and is counted under its
+  own method in Reports and Outlets. Change is only given from cash. Update
+  every shop's phone, or an older main shop counts it all under one method
 - **Stock** — a sale deducts stock for products that track it; a return puts
   it back
 - **Goods left in the shop** — if a customer pays and will collect later, switch
@@ -262,6 +267,9 @@ The **Money** tab in the bottom bar has five sections:
 - Sales and profit count the goods alone: VAT and extra charges (delivery,
   bKash, …) are shown separately. Items taken from another shop cost what you
   owe for them, including a price entered later
+- The period's round-off is shown under *Transaction details*. A round-off that
+  takes more than 10 off a bill is counted as a discount instead (in Reports,
+  Outlets and the export; the bill itself still says round off)
 - Sales vs. expenses bar chart with the dates underneath; sales (with the
   discounts shown on the way down to them), cost of goods, gross and net
   profit; top 5 products

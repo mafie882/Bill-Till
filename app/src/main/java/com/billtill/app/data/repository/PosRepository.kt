@@ -1,5 +1,6 @@
 package com.billtill.app.data.repository
 
+import com.billtill.app.data.PayPart
 import com.billtill.app.data.AdvanceMath
 import androidx.room.withTransaction
 import com.billtill.app.data.AppDatabase
@@ -302,7 +303,9 @@ class PosRepository(private val db: AppDatabase) {
         advanceCredit: Double? = null,
         advanceOrderNo: String? = null,
         /** The customer is leaving the goods to collect later. */
-        pickupLater: Boolean = false
+        pickupLater: Boolean = false,
+        /** The second method of a split payment, already counted in [amountPaid]. */
+        split: PayPart? = null
     ): Long = db.withTransaction {
         val subTotal = money(lines.sumOf { it.lineSubtotal })
         val taxAmount = money(lines.sumOf { it.lineTax })
@@ -333,6 +336,9 @@ class PosRepository(private val db: AppDatabase) {
             extraChargesJson = if (extraCharges.isEmpty()) null else ChargeCodec.encode(extraCharges),
             roundOffAdjustment = roundOffAdjustment,
             bankName = bankName,
+            splitMethod = split?.method,
+            splitBankName = split?.bankName,
+            splitAmount = split?.amount,
             dueAmount = dueAmount,
             isPaid = dueAmount <= 0.009,
             exchangeCredit = exchangeCredit,
@@ -416,7 +422,8 @@ class PosRepository(private val db: AppDatabase) {
         staffName: String?,
         extraCharges: List<ResolvedCharge>,
         roundOffAdjustment: Double,
-        pickupLater: Boolean = false
+        pickupLater: Boolean = false,
+        split: PayPart? = null
     ): Long? = db.withTransaction {
         val order = db.advanceOrderDao().getById(advanceOrderId) ?: return@withTransaction null
         val held = AdvanceMath.held(order, db.saleDao().getUsingAdvance())
@@ -442,7 +449,8 @@ class PosRepository(private val db: AppDatabase) {
             bankName = if (toPay > 0.0) bankName else null,
             advanceCredit = applied,
             advanceOrderNo = order.orderNo,
-            pickupLater = pickupLater
+            pickupLater = pickupLater,
+            split = if (toPay > 0.0) split else null
         )
         db.advanceOrderDao().update(order.copy(status = "FULFILLED"))
         saleId
@@ -740,7 +748,8 @@ class PosRepository(private val db: AppDatabase) {
         staffName: String?,
         extraCharges: List<ResolvedCharge>,
         roundOffAdjustment: Double,
-        pickupLater: Boolean = false
+        pickupLater: Boolean = false,
+        payment: PayPart? = null
     ): Long? = db.withTransaction {
         val quote = quoteReturn(request) ?: return@withTransaction null
         val total = saleTotal(lines, discountAmount, extraCharges, roundOffAdjustment)
@@ -762,7 +771,8 @@ class PosRepository(private val db: AppDatabase) {
             bankName = if (customerPays) bankName else null,
             exchangeCredit = split.exchangeCredit,
             exchangeForInvoice = quote.sale.invoiceNo,
-            pickupLater = pickupLater
+            pickupLater = pickupLater,
+            split = if (customerPays) payment else null
         )
         recordReturn(
             quote, split, request.note, paymentMethod, bankName, staffName,
