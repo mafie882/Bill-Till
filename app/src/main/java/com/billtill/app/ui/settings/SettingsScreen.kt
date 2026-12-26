@@ -436,6 +436,8 @@ fun SettingsScreen(
                 )
             }
             HorizontalDivider()
+            Spacer(Modifier.height(16.dp))
+
             Text(str(R.string.printer), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(
