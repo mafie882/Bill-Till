@@ -1,5 +1,6 @@
 package com.billtill.app.data.outlets
 
+import com.billtill.app.data.paymentParts
 import com.billtill.app.data.nonTillCredit
 import com.billtill.app.R
 import com.billtill.app.i18n.str
@@ -81,9 +82,8 @@ class ShopFigures(
     companion object {
         private const val TINY = 0.0049
 
-        fun paymentLabel(sale: Sale): String {
-            val method = sale.paymentMethod.orEmpty().ifBlank { "Other" }
-            val bank = sale.bankName
+        fun paymentLabel(paymentMethod: String?, bank: String?): String {
+            val method = paymentMethod.orEmpty().ifBlank { "Other" }
             return if (method == "Bank transfer" && !bank.isNullOrBlank()) "Bank transfer ($bank)" else method
         }
 
@@ -114,8 +114,10 @@ class ShopFigures(
             val payments = HashMap<String, Double>()
             for (s in sales) {
                 val atTill = (s.sale.amountPaid - s.sale.changeDue - s.paidLater).coerceAtLeast(0.0)
-                val label = paymentLabel(s.sale)
-                payments[label] = (payments[label] ?: 0.0) + atTill
+                for (part in s.sale.paymentParts(atTill)) {
+                    val label = paymentLabel(part.method, part.bankName)
+                    payments[label] = (payments[label] ?: 0.0) + part.amount
+                }
             }
             return ShopFigures(
                 saleCount = sales.size,

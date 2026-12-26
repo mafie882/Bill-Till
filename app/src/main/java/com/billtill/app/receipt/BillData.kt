@@ -1,5 +1,6 @@
 package com.billtill.app.receipt
 
+import com.billtill.app.data.paymentParts
 import com.billtill.app.i18n.docStr
 import com.billtill.app.R
 import android.content.Context
@@ -86,7 +87,11 @@ class BillData(
             fun clean(s: String?) = s.orEmpty().replace("||", "|")
             fun shown(on: Boolean, s: String?) = if (on) clean(s) else ""
 
-            val method = clean(paymentLabel(sale.paymentMethod, sale.bankName, onBill = true))
+            fun label(m: String, bank: String?) = clean(paymentLabel(m, bank, onBill = true))
+            val method = listOfNotNull(
+                label(sale.paymentMethod, sale.bankName),
+                sale.splitMethod?.let { label(it, sale.splitBankName) }
+            ).joinToString(" + ")
             val showNotes = SettingsPrefs.showItemNotesOnBill(context)
             val shopName = clean(SettingsPrefs.businessName(context)).ifBlank { "Bill Till" }
 
@@ -97,10 +102,12 @@ class BillData(
             val payments = buildList {
                 if (exchanged > 0) add(docStr(R.string.doc_exchange_credit, clean(sale.exchangeForInvoice)) + "||" + Money.format(exchanged))
                 if (advance > 0) add(docStr(R.string.doc_advance_used, clean(sale.advanceOrderNo)) + "||" + Money.format(advance))
-                if (duePayments.isEmpty()) {
-                    if (showAtSale) add(docStr(R.string.paid_method, method) + "||" + Money.format(atSale))
-                } else {
-                    if (showAtSale) add(docStr(R.string.paid_at_sale, method) + "||" + Money.format(atSale))
+                // A split bill has a line for each method.
+                val wording = if (duePayments.isEmpty()) R.string.paid_method else R.string.paid_at_sale
+                if (showAtSale) sale.paymentParts(atSale).forEach {
+                    add(docStr(wording, label(it.method, it.bankName)) + "||" + Money.format(it.amount))
+                }
+                if (duePayments.isNotEmpty()) {
                     add(docStr(R.string.due_payments_received) + ":")
                     duePayments.forEach { p ->
                         add("  ${DateFmt.billDay(p.createdAt)}||${Money.format(p.amount)}")

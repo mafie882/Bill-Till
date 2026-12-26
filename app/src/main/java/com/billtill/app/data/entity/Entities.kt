@@ -104,6 +104,13 @@ data class Sale(
     val roundOffAdjustment: Double = 0.0,
     /** Which bank, when [paymentMethod] is a bank transfer — e.g. "Dutch-Bangla Bank". */
     val bankName: String? = null,
+    /**
+     * A bill paid two ways at checkout (see SplitPayment): the second method,
+     * its bank and what it took. [amountPaid] holds both. All null otherwise.
+     */
+    val splitMethod: String? = null,
+    val splitBankName: String? = null,
+    val splitAmount: Double? = null,
     /** How much of [total] is still owed (0 for a fully paid sale). */
     val dueAmount: Double = 0.0,
     /** Convenience flag: true once [dueAmount] reaches 0. A "credit sale" is one where this started false. */

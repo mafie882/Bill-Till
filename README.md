@@ -49,6 +49,10 @@ reach a receipt printer you paired yourself).
   bank chips), mobile payment or other, and *Paid in full* or *Due / credit*.
   A bill that leaves money due needs the customer's name. Invoice numbers are
   generated automatically
+- **Split payment** — switch it on at checkout to take one bill by two methods,
+  say part cash and part bank. Each shows on the bill and is counted under its
+  own method in Reports and Outlets. Change is only given from cash. Update
+  every shop's phone, or an older main shop counts it all under one method
 - **Stock** — a sale deducts stock for products that track it; a return puts
   it back
 - **Goods left in the shop** — if a customer pays and will collect later, switch
