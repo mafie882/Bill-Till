@@ -2,11 +2,15 @@ package com.billtill.app
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -64,6 +68,11 @@ class SmokeTest {
         tap(string(R.string.items_in_cart, "1"))
     }
 
+    private fun removeFromCart() {
+        rule.onNodeWithContentDescription(string(R.string.remove)).performClick()
+        rule.waitForIdle()
+    }
+
     private fun completeCashSale(amount: String) {
         rule.onNodeWithText(string(R.string.amount_received)).performScrollTo().performTextInput(amount)
         rule.onNodeWithText(string(R.string.complete_sale)).performScrollTo().performClick()
@@ -107,7 +116,7 @@ class SmokeTest {
         rule.onNodeWithText(string(R.string.order_discount)).performTextInput("50")
         rule.waitForIdle()
         back()
-        tap("–") // the last item goes, and the discount with it
+        removeFromCart() // the last item goes, and the discount with it
         back()
         val before = saleCount()
         addToCartAndOpenIt()
@@ -120,13 +129,18 @@ class SmokeTest {
     @Test fun aQuantityCanBeTypedAndTypedAgain() {
         val weighed = "Weighed ${System.nanoTime()}"
         runBlocking { repository.saveProduct(Product(name = weighed, sellPrice = 100.0, unit = "kg"), 50.0) }
-        fun type(shown: String, quantity: String) {
-            tap(shown)
-            waitForText(string(R.string.set))
-            rule.onNodeWithText(string(R.string.quantity_unit, "kg")).performTextInput(quantity)
-            tap(string(R.string.set))
+        fun box() = rule.onNodeWithTag("cart_quantity")
+        fun type(quantity: String) {
+            box().performClick() // empties the box
+            rule.waitForIdle()
+            box().performTextInput(quantity)
             rule.waitForIdle()
         }
+        fun done() {
+            box().performImeAction()
+            rule.waitForIdle()
+        }
+        fun shows(quantity: String) = box().assertTextContains(quantity)
         // Sold by weight: the Sell screen asks how much.
         fun buy(quantity: String) {
             tap(weighed)
@@ -137,29 +151,32 @@ class SmokeTest {
         }
         buy("1")
         tap(string(R.string.items_in_cart, "1"))
-        type("1 kg", "2.5")
-        waitForText("2.5 kg")
-        type("2.5 kg", "40")
-        waitForText("40 kg")
-        type("40 kg", "7")
-        waitForText("7 kg")
-        tap("+")
-        waitForText("8 kg")
+        type("2.5")
+        done()
+        shows("2.5")
+        type("40")
+        done()
+        shows("40")
+        // Leaving the box empty keeps the quantity.
+        box().performClick()
+        done()
+        shows("40")
+        type("7")
+        done()
         back()
         buy("1") // adds to what is in the cart
-        tap(string(R.string.items_in_cart, "9"))
-        type("9 kg", "3")
-        waitForText("3 kg")
-        // A comma as the decimal point is refused out loud, and can be corrected.
-        type("3 kg", "2,5")
+        tap(string(R.string.items_in_cart, "8"))
+        shows("8")
+        // A comma as the decimal point is refused out loud, and holds up the sale.
+        type("2,5")
         waitForText(string(R.string.field_needs_number, string(R.string.quantity)))
-        rule.onNodeWithText(string(R.string.quantity_unit, "kg")).performTextClearance()
-        rule.onNodeWithText(string(R.string.quantity_unit, "kg")).performTextInput("2.5")
-        tap(string(R.string.set))
-        waitForText("2.5 kg")
-        tap("–")
-        tap("–")
-        tap("–") // empties the cart for the other tests
+        rule.onNodeWithText(string(R.string.proceed_checkout)).assertIsNotEnabled()
+        box().performTextClearance()
+        box().performTextInput("2.5")
+        done()
+        shows("2.5")
+        rule.onNodeWithText(string(R.string.proceed_checkout)).assertIsEnabled()
+        removeFromCart() // empties the cart for the other tests
     }
 
     @Test fun askingTheQuantityCanBeSwitchedOff() {
@@ -170,7 +187,7 @@ class SmokeTest {
         try {
             tap(weighed)
             tap(string(R.string.items_in_cart, "1")) // added at once, no box
-            tap("–") // empties the cart for the other tests
+            removeFromCart() // empties the cart for the other tests
         } finally {
             SettingsPrefs.setAskQuantity(context, true)
         }

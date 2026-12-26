@@ -238,7 +238,6 @@
     <string name="hold">Hold</string>
     <string name="quantity">Quantity</string>
     <string name="quantity_unit">Quantity (%1$s)</string>
-    <string name="set">Set</string>
     <string name="description_for">Description for %1$s</string>
     <string name="shown_on_receipt">Shown on the printed/shared receipt</string>
     <string name="sourced_from_q">Sourced from another shop? (optional)</string>
