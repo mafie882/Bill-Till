@@ -299,15 +299,12 @@ fun CartScreen(
                                             onBad = { badQuantity = it }
                                         )
                                     }
-                                    IconButton(onClick = { editingNoteIndex = index }) {
-                                        Icon(
-                                            Icons.Default.EditNote,
-                                            contentDescription = str(R.string.add_description),
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        "× ${Money.format(line.unitPrice)}",
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
                                 }
-                                Text("× ${Money.format(line.unitPrice)}")
                                 if (!line.note.isNullOrBlank()) {
                                     Text(
                                         line.note!!,
@@ -328,12 +325,20 @@ fun CartScreen(
                         trailingContent = {
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(Money.format(line.total), fontWeight = FontWeight.Bold)
-                                IconButton(onClick = {
-                                    // The rows move up, so a box still being typed in is left first.
-                                    focusManager.clearFocus()
-                                    cartViewModel.removeLine(index)
-                                }) {
-                                    Icon(Icons.Default.Delete, contentDescription = str(R.string.remove))
+                                Row {
+                                    IconButton(onClick = { editingNoteIndex = index }) {
+                                        Icon(
+                                            Icons.Default.EditNote,
+                                            contentDescription = str(R.string.add_description)
+                                        )
+                                    }
+                                    IconButton(onClick = {
+                                        // The rows move up, so a box still being typed in is left first.
+                                        focusManager.clearFocus()
+                                        cartViewModel.removeLine(index)
+                                    }) {
+                                        Icon(Icons.Default.Delete, contentDescription = str(R.string.remove))
+                                    }
                                 }
                             }
                         }
@@ -424,7 +429,7 @@ private fun QuantityBox(
                 onBad(qty == null && text.isNotBlank())
             },
             modifier = Modifier
-                .width(150.dp)
+                .width(110.dp)
                 .testTag("cart_quantity")
                 .onFocusChanged { focus ->
                     if (!focus.isFocused) {
@@ -445,7 +450,7 @@ private fun QuantityBox(
         if (refused) {
             Text(
                 str(R.string.field_needs_number, str(R.string.quantity)),
-                modifier = Modifier.width(150.dp),
+                modifier = Modifier.width(110.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
