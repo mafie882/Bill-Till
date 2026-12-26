@@ -81,6 +81,12 @@ on it.
   method in `Sale.splitMethod` / `splitBankName` / `splitAmount`; `amountPaid`
   holds both, and cash is always `paymentMethod` so change comes off it. Count
   money by method through `Sale.paymentParts`, never `paymentMethod` alone.
+- A payment charge (`data/PaymentCharge.kt`, tested; rates the owner sets, in
+  `SettingsPrefs`) is paid by the customer on top of only the amount paid by
+  bKash, Nagad, a bank etc., percent or fixed (owner's rule, 26 Dec). Amounts
+  typed at checkout are before the charge. It is saved as an extra charge, kept
+  out of the cart's charge list so it doesn't void a round-off. Due payments,
+  advances and money in don't add it.
 - A line sourced from another shop costs what is owed for it (`soldUnitCost`,
   and `recostSoldLine` when the price is entered later).
 - Typed amounts are read only through `toAmountOrNull()`. It accepts thousands

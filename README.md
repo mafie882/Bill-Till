@@ -58,6 +58,12 @@ reach a receipt printer you paired yourself).
   say part cash and part bank. Each shows on the bill and is counted under its
   own method in Reports and Outlets. Change is only given from cash. Update
   every shop's phone, or an older main shop counts it all under one method
+- **Payment charges** — set what a customer pays extra for bKash, Nagad, a
+  bank, card and so on (*Settings → Payment charges*), as a percentage or a
+  fixed amount. At checkout the charge is added on top of only the amount paid
+  that way, never on cash; it can be changed or set to 0 for one sale. It prints
+  on the bill as its own line and stays out of sales and profit. It applies to
+  new bills, not to due payments, advances or money in received later
 - **Stock** — a sale deducts stock for products that track it; a return puts
   it back
 - **Goods left in the shop** — if a customer pays and will collect later, switch
@@ -408,6 +414,8 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
 - **Currency symbol** — defaults to ৳; change it to whatever you need
 - **Business details** — name, address and phone
 - **Bank names** — an editable list of the quick-pick chips shown at checkout
+- **Payment charges** — a percentage or fixed charge for each bank name and
+  payment method
 - **Appearance** — light, dark or follow-the-system; 12 color themes (including
   one taken from your wallpaper), each shown as a small preview; a pure black
   dark mode; a high-contrast mode for bright shops; larger text; and rounded or

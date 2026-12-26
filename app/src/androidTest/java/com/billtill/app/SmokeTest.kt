@@ -15,6 +15,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
+import com.billtill.app.data.ChargeType
+import com.billtill.app.data.PaymentCharge
+import com.billtill.app.data.PaymentRate
 import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.data.entity.Product
 import com.billtill.app.ui.theme.AccentPreset
@@ -97,6 +100,28 @@ class SmokeTest {
         rule.waitUntil(10_000) { saleCount() == before + 1 }
         assertEquals(100.0, lastSale().total, 0.001)
         assertEquals(9.0, runBlocking { repository.getProduct(productId)!!.stockQty }, 0.001)
+    }
+
+    @Test fun aBankChargeGoesOnTheBankPartOnly() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val rate = PaymentRate("Bank transfer", ChargeType.PERCENT, 2.0)
+        SettingsPrefs.setPaymentRates(context, PaymentCharge.encode(listOf(rate)))
+        try {
+            val before = saleCount()
+            addToCartAndOpenIt()
+            tap(string(R.string.proceed_checkout))
+            rule.onNodeWithTag("split_switch").performScrollTo().performClick()
+            rule.onNodeWithText(string(R.string.amount_by, string(R.string.pay_cash))).performScrollTo().performTextInput("40")
+            rule.onNodeWithText(string(R.string.complete_sale)).performScrollTo().performClick()
+            rule.waitUntil(10_000) { saleCount() == before + 1 }
+            val sale = lastSale()
+            assertEquals(101.2, sale.total, 0.001)
+            assertEquals(101.2, sale.amountPaid, 0.001)
+            assertEquals(61.2, sale.splitAmount!!, 0.001)
+            assertEquals(0.0, sale.changeDue, 0.001)
+        } finally {
+            SettingsPrefs.setPaymentRates(context, PaymentCharge.encode(emptyList()))
+        }
     }
 
     @Test fun discountBiggerThanTheBillIsRefused() {

@@ -598,6 +598,12 @@ fun SettingsScreen(
                 HorizontalDivider()
                 Spacer(Modifier.height(16.dp))
 
+                PaymentChargesSection(banks = bankNames, refreshKey = settingsVersion)
+
+                Spacer(Modifier.height(32.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(16.dp))
+
                 Text(str(R.string.bill_language), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(str(R.string.bill_language_hint), style = MaterialTheme.typography.bodySmall)

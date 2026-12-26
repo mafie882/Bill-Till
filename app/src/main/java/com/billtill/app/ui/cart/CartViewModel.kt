@@ -547,7 +547,9 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         bankName: String? = null,
         pickupLater: Boolean = false,
         /** The second method of a split payment; [amountPaid] already holds it. */
-        split: PayPart? = null
+        split: PayPart? = null,
+        /** The charges for paying by bKash, a bank and so on; [amountPaid] already holds them. */
+        paymentCharges: List<ResolvedCharge> = emptyList()
     ) {
         if (isSaving) return
         if (lines.value.isEmpty()) {
@@ -564,8 +566,9 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
             errorMessage = str(R.string.advance_needs_permission)
             return
         }
-        val applied = if (picked != null) advanceOn(grandTotal) else 0.0
-        val toPay = pending?.toPay(grandTotal) ?: money(grandTotal - applied)
+        val billTotal = money(grandTotal + paymentCharges.sumOf { it.amount })
+        val applied = if (picked != null) advanceOn(billTotal) else 0.0
+        val toPay = pending?.toPay(billTotal) ?: money(billTotal - applied)
         if (!allowDue && amountPaid < toPay - 0.005) {
             errorMessage = str(R.string.paid_less_than_due)
             return
@@ -594,7 +597,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         sourcedCost = it.sourcedCost
                     )
                 }
-                val resolvedCharges = extraCharges.map { ResolvedCharge(it.label, it.resolve(subTotal)) }
+                val resolvedCharges = extraCharges.map { ResolvedCharge(it.label, it.resolve(subTotal)) } + paymentCharges
                 val saleId = if (picked != null) {
                     repository.completeAdvanceSale(
                         advanceOrderId = picked.orderId,

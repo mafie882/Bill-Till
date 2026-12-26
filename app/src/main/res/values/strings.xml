@@ -1251,4 +1251,12 @@
     <string name="selling">Selling</string>
     <string name="ask_quantity">Ask quantity for weighed products</string>
     <string name="ask_quantity_hint">Tapping a product sold by kg, ft, litre and so on opens a box for the quantity. Off: each tap adds 1.</string>
+    <string name="payment_charges">Payment charges</string>
+    <string name="payment_charges_explain">What the customer pays extra for paying this way. It is added on top of the amount paid that way, never on cash. Tap one to set it. \"Bank transfer\" covers banks with no charge of their own.</string>
+    <string name="no_charge">No charge</string>
+    <string name="charge_empty_for_none">Leave empty for no charge</string>
+    <string name="payment_charge_label">%1$s charge</string>
+    <string name="charge_from_rate">From your rate: %1$s. Type to change it, 0 for none.</string>
+    <string name="customer_pays_by">Customer pays by %1$s: %2$s</string>
+    <string name="includes_charges">Includes payment charge %1$s</string>
 </resources>
