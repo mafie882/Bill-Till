@@ -133,6 +133,10 @@ interface SaleItemDao {
     @Query("SELECT * FROM sale_items WHERE saleId = :saleId")
     suspend fun getForSale(saleId: Long): List<SaleItem>
 
+    /** The items of every bill [SaleDao.getBetween] gives, in one go. */
+    @Query("SELECT * FROM sale_items WHERE saleId IN (SELECT id FROM sales WHERE createdAt BETWEEN :from AND :to AND isVoided = 0)")
+    suspend fun getForSalesBetween(from: Long, to: Long): List<SaleItem>
+
     @Query("SELECT * FROM sale_items")
     suspend fun getAll(): List<SaleItem>
 

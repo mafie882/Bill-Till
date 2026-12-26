@@ -468,6 +468,7 @@ class PosRepository(private val db: AppDatabase) {
     suspend fun getSale(id: Long) = db.saleDao().getById(id)
     suspend fun getSaleItems(saleId: Long) = db.saleItemDao().getForSale(saleId)
     suspend fun salesBetween(from: Long, to: Long) = db.saleDao().getBetween(from, to)
+    suspend fun saleItemsBetween(from: Long, to: Long) = db.saleItemDao().getForSalesBetween(from, to)
     suspend fun allSales() = db.saleDao().getAll()
 
     /** All sales still owed, oldest first — the "who owes us money" list. */

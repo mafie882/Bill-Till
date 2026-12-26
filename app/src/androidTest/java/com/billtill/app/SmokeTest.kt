@@ -108,6 +108,36 @@ class SmokeTest {
         assertEquals(0.0, lastSale().discountAmount, 0.001)
     }
 
+    @Test fun aQuantityCanBeTypedAndTypedAgain() {
+        val weighed = "Weighed ${System.nanoTime()}"
+        runBlocking { repository.saveProduct(Product(name = weighed, sellPrice = 100.0, unit = "kg"), 50.0) }
+        fun type(shown: String, quantity: String) {
+            tap(shown)
+            waitForText(string(R.string.set))
+            rule.onNodeWithText(string(R.string.quantity_unit, "kg")).performTextInput(quantity)
+            tap(string(R.string.set))
+            rule.waitForIdle()
+        }
+        tap(weighed)
+        tap(string(R.string.items_in_cart, "1"))
+        type("1 kg", "2.5")
+        waitForText("2.5 kg")
+        type("2.5 kg", "40")
+        waitForText("40 kg")
+        type("40 kg", "7")
+        waitForText("7 kg")
+        tap("+")
+        waitForText("8 kg")
+        back()
+        tap(weighed) // tapping the product again adds one
+        tap(string(R.string.items_in_cart, "9"))
+        type("9 kg", "3")
+        waitForText("3 kg")
+        tap("–")
+        tap("–")
+        tap("–") // empties the cart for the other tests
+    }
+
     @Test fun typedExpenseSurvivesARestartedScreen() {
         tap(string(R.string.money))
         tap(string(R.string.tab_expenses))

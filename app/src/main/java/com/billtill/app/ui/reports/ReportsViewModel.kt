@@ -23,8 +23,10 @@ import com.billtill.app.util.DateFmt
 import com.billtill.app.util.Money
 import com.billtill.app.util.ReportCell
 import com.billtill.app.util.paymentLabel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class ReportRange(@StringRes private val labelRes: Int, val days: Int) {
     DAY(R.string.range_today, 1),
@@ -185,114 +187,114 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
             val from = DateFmt.daysAgo(days - 1)
             val to = System.currentTimeMillis()
 
-            val sales = repository.salesBetween(from, to)
-            val expenses = repository.expensesBetween(from, to)
+            // Worked out off the screen's thread, so the tab keeps responding meanwhile.
+            summary = withContext(Dispatchers.Default) {
+                val sales = repository.salesBetween(from, to)
+                val expenses = repository.expensesBetween(from, to)
 
-            val itemsBySale = mutableMapOf<Long, List<com.billtill.app.data.entity.SaleItem>>()
-            for (sale in sales) {
-                itemsBySale[sale.id] = repository.getSaleItems(sale.id)
-            }
-            val refunds = repository.refundsBetween(from, to)
-            val returns = ShopFigures.shopReturns(repository, refunds)
-            val figures = ShopFigures.of(
-                sales = sales.map { ShopSale(it, itemsBySale[it.id].orEmpty(), paidLater = 0.0) },
-                returns = returns,
-                duePayments = emptyList(),
-                expenses = expenses,
-                owedNow = 0.0,
-                owedCount = 0
-            )
+                val itemsBySale = repository.saleItemsBetween(from, to).groupBy { it.saleId }
+                val refunds = repository.refundsBetween(from, to)
+                val returns = ShopFigures.shopReturns(repository, refunds)
+                val figures = ShopFigures.of(
+                    sales = sales.map { ShopSale(it, itemsBySale[it.id].orEmpty(), paidLater = 0.0) },
+                    returns = returns,
+                    duePayments = emptyList(),
+                    expenses = expenses,
+                    owedNow = 0.0,
+                    owedCount = 0
+                )
 
-            val points = (0 until days).map { i ->
-                val dayStart = DateFmt.daysAgo(days - 1 - i)
-                val dayEnd = dayStart + 24 * 60 * 60 * 1000
-                // A day with more returned than sold draws as an empty bar.
-                val daySales = (
-                    sales.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.goodsAmount() } -
-                        returns.filter { it.refund.createdAt in dayStart until dayEnd }
-                            .sumOf { it.refund.amount - it.vatBack - it.chargesBack }
-                    ).coerceAtLeast(0.0)
-                val dayExpenses = expenses.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.amount }
-                DayPoint(dayStart = dayStart, sales = daySales, expenses = dayExpenses)
-            }
-
-            // Payments received later against due bills are counted when they
-            // came in (totalDueCollected), not under the sale's own method — so
-            // take them out of what each sale shows as paid at the till.
-            val allDuePayments = repository.countedDuePayments()
-            val paidLaterBySale = allDuePayments.groupBy { it.saleId }
-                .mapValues { (_, list) -> list.sumOf { it.amount } }
-            val paymentBreakdown = sales
-                .flatMap { sale ->
-                    val atTill = (sale.amountPaid - sale.changeDue - (paidLaterBySale[sale.id] ?: 0.0) -
-                        sale.nonTillCredit()).coerceAtLeast(0.0)
-                    sale.paymentParts(atTill)
+                val points = (0 until days).map { i ->
+                    val dayStart = DateFmt.daysAgo(days - 1 - i)
+                    val dayEnd = dayStart + 24 * 60 * 60 * 1000
+                    // A day with more returned than sold draws as an empty bar.
+                    val daySales = (
+                        sales.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.goodsAmount() } -
+                            returns.filter { it.refund.createdAt in dayStart until dayEnd }
+                                .sumOf { it.refund.amount - it.vatBack - it.chargesBack }
+                        ).coerceAtLeast(0.0)
+                    val dayExpenses = expenses.filter { it.createdAt in dayStart until dayEnd }.sumOf { it.amount }
+                    DayPoint(dayStart = dayStart, sales = daySales, expenses = dayExpenses)
                 }
-                .groupBy { ShopFigures.paymentLabel(it.method, it.bankName) }
-                .mapValues { (_, parts) -> parts.sumOf { it.amount } }
-                .filterValues { it > 0.0049 }
-                .toList()
-                .sortedByDescending { it.second }
 
-            val collectedInPeriod = allDuePayments.filter { it.createdAt in from..to }
+                // Payments received later against due bills are counted when they
+                // came in (totalDueCollected), not under the sale's own method — so
+                // take them out of what each sale shows as paid at the till.
+                val allDuePayments = repository.countedDuePayments()
+                val paidLaterBySale = allDuePayments.groupBy { it.saleId }
+                    .mapValues { (_, list) -> list.sumOf { it.amount } }
+                val paymentBreakdown = sales
+                    .flatMap { sale ->
+                        val atTill = (sale.amountPaid - sale.changeDue - (paidLaterBySale[sale.id] ?: 0.0) -
+                            sale.nonTillCredit()).coerceAtLeast(0.0)
+                        sale.paymentParts(atTill)
+                    }
+                    .groupBy { ShopFigures.paymentLabel(it.method, it.bankName) }
+                    .mapValues { (_, parts) -> parts.sumOf { it.amount } }
+                    .filterValues { it > 0.0049 }
+                    .toList()
+                    .sortedByDescending { it.second }
 
-            // Refunds made before v8 didn't record how (or whether) the money went back.
-            val refundBreakdown = refunds
-                .groupBy { refund ->
-                    if (refund.cashBack == null) str(R.string.method_not_recorded)
-                    else paymentLabel(refund.paymentMethod, refund.bankName)
-                }
-                .mapValues { (_, list) -> list.sumOf { it.cashBack ?: it.amount } }
-                .filterValues { it > 0.0049 }
-                .toList()
-                .sortedByDescending { it.second }
+                val collectedInPeriod = allDuePayments.filter { it.createdAt in from..to }
 
-            // "Delivery" and "delivery " are the same charge.
-            val extraCharges = sales.flatMap { ChargeCodec.decode(it.extraChargesJson) }
-                .groupBy { it.label.trim().lowercase() }
-                .map { (_, list) -> list.first().label.trim() to list.sumOf { it.amount } }
-                .filter { it.second > 0.0049 }
-                .sortedByDescending { it.second }
+                // Refunds made before v8 didn't record how (or whether) the money went back.
+                val refundBreakdown = refunds
+                    .groupBy { refund ->
+                        if (refund.cashBack == null) str(R.string.method_not_recorded)
+                        else paymentLabel(refund.paymentMethod, refund.bankName)
+                    }
+                    .mapValues { (_, list) -> list.sumOf { it.cashBack ?: it.amount } }
+                    .filterValues { it > 0.0049 }
+                    .toList()
+                    .sortedByDescending { it.second }
 
-            val outstandingDue = sales.sumOf { it.dueAmount }
-            val advanceOrders = repository.rawDb().advanceOrderDao().getAll()
-            val totalAdvanceReceived = advanceOrders.filter { it.createdAt in from..to }.sumOf { it.advanceAmount }
-            val totalAdvanceGivenBack = advanceOrders.filter { (it.givenBackAt ?: -1L) in from..to }
-                .sumOf { it.givenBackAmount ?: 0.0 }
+                // "Delivery" and "delivery " are the same charge.
+                val extraCharges = sales.flatMap { ChargeCodec.decode(it.extraChargesJson) }
+                    .groupBy { it.label.trim().lowercase() }
+                    .map { (_, list) -> list.first().label.trim() to list.sumOf { it.amount } }
+                    .filter { it.second > 0.0049 }
+                    .sortedByDescending { it.second }
 
-            val moneyIn = repository.moneyInBetween(from, to)
-            val moneyInBreakdown = moneyIn
-                .groupBy { paymentLabel(it.paymentMethod, it.bankName) }
-                .mapValues { (_, list) -> list.sumOf { it.amount } }
-                .toList()
-                .sortedByDescending { it.second }
+                val outstandingDue = sales.sumOf { it.dueAmount }
+                val advanceOrders = repository.rawDb().advanceOrderDao().getAll()
+                val totalAdvanceReceived = advanceOrders.filter { it.createdAt in from..to }.sumOf { it.advanceAmount }
+                val totalAdvanceGivenBack = advanceOrders.filter { (it.givenBackAt ?: -1L) in from..to }
+                    .sumOf { it.givenBackAmount ?: 0.0 }
 
-            summary = ReportSummary(
-                totalSales = figures.totalSales,
-                totalReturns = figures.returns,
-                totalCostOfGoods = figures.cost,
-                totalDiscounts = figures.discounts,
-                totalExpenses = figures.expenses,
-                grossProfit = figures.grossProfit,
-                netProfit = figures.netProfit,
-                saleCount = sales.size,
-                totalVat = figures.vat,
-                totalCharges = figures.charges,
-                points = points,
-                topProducts = figures.topProducts(),
-                paymentBreakdown = paymentBreakdown,
-                dueCollectedCount = collectedInPeriod.size,
-                totalDueCollected = collectedInPeriod.sumOf { it.amount },
-                refundBreakdown = refundBreakdown,
-                extraCharges = extraCharges,
-                totalRoundOff = figures.roundOff,
-                outstandingDue = outstandingDue,
-                totalAdvanceReceived = totalAdvanceReceived,
-                totalAdvanceGivenBack = totalAdvanceGivenBack,
-                totalAdvanceUsed = sales.sumOf { it.advanceCredit ?: 0.0 },
-                moneyInCount = moneyIn.size,
-                moneyInBreakdown = moneyInBreakdown
-            )
+                val moneyIn = repository.moneyInBetween(from, to)
+                val moneyInBreakdown = moneyIn
+                    .groupBy { paymentLabel(it.paymentMethod, it.bankName) }
+                    .mapValues { (_, list) -> list.sumOf { it.amount } }
+                    .toList()
+                    .sortedByDescending { it.second }
+
+                ReportSummary(
+                    totalSales = figures.totalSales,
+                    totalReturns = figures.returns,
+                    totalCostOfGoods = figures.cost,
+                    totalDiscounts = figures.discounts,
+                    totalExpenses = figures.expenses,
+                    grossProfit = figures.grossProfit,
+                    netProfit = figures.netProfit,
+                    saleCount = sales.size,
+                    totalVat = figures.vat,
+                    totalCharges = figures.charges,
+                    points = points,
+                    topProducts = figures.topProducts(),
+                    paymentBreakdown = paymentBreakdown,
+                    dueCollectedCount = collectedInPeriod.size,
+                    totalDueCollected = collectedInPeriod.sumOf { it.amount },
+                    refundBreakdown = refundBreakdown,
+                    extraCharges = extraCharges,
+                    totalRoundOff = figures.roundOff,
+                    outstandingDue = outstandingDue,
+                    totalAdvanceReceived = totalAdvanceReceived,
+                    totalAdvanceGivenBack = totalAdvanceGivenBack,
+                    totalAdvanceUsed = sales.sumOf { it.advanceCredit ?: 0.0 },
+                    moneyInCount = moneyIn.size,
+                    moneyInBreakdown = moneyInBreakdown
+                )
+            }
         }
     }
 }
