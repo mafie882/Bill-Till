@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.billtill.app.data.entity.Product
@@ -133,6 +134,13 @@ class SmokeTest {
         tap(string(R.string.items_in_cart, "9"))
         type("9 kg", "3")
         waitForText("3 kg")
+        // A comma as the decimal point is refused out loud, and can be corrected.
+        type("3 kg", "2,5")
+        waitForText(string(R.string.field_needs_number, string(R.string.quantity)))
+        rule.onNodeWithText(string(R.string.quantity_unit, "kg")).performTextClearance()
+        rule.onNodeWithText(string(R.string.quantity_unit, "kg")).performTextInput("2.5")
+        tap(string(R.string.set))
+        waitForText("2.5 kg")
         tap("–")
         tap("–")
         tap("–") // empties the cart for the other tests

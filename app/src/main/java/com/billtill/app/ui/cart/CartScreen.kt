@@ -90,13 +90,22 @@ fun CartScreen(
         if (line != null) {
             // Starts empty, so a new quantity is typed without erasing the old one.
             var text by rememberSaveable(index) { mutableStateOf("") }
+            // Set on a figure that can't be used says so, instead of closing with the old quantity.
+            var refused by rememberSaveable(index) { mutableStateOf(false) }
             AlertDialog(
                 onDismissRequest = { editingQtyIndex = null },
                 title = { Text(str(R.string.quantity)) },
                 text = {
                     OutlinedTextField(
                         value = text,
-                        onValueChange = { text = it },
+                        onValueChange = {
+                            text = it
+                            refused = false
+                        },
+                        isError = refused,
+                        supportingText = if (refused) {
+                            { Text(str(R.string.field_needs_number, str(R.string.quantity))) }
+                        } else null,
                         label = { Text(str(R.string.quantity_unit, line.unit)) },
                         placeholder = { Text(line.quantity.qtyText()) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -106,8 +115,15 @@ fun CartScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         val qty = text.toAmountOrNull()
-                        if (qty != null && qty > 0) cartViewModel.setQuantity(index, qty)
-                        editingQtyIndex = null
+                        when {
+                            // Nothing typed keeps the quantity as it is.
+                            text.isBlank() -> editingQtyIndex = null
+                            qty != null && qty > 0 -> {
+                                cartViewModel.setQuantity(index, qty)
+                                editingQtyIndex = null
+                            }
+                            else -> refused = true
+                        }
                     }) { Text(str(R.string.set)) }
                 },
                 dismissButton = {
