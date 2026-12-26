@@ -96,6 +96,7 @@ fun SettingsScreen(
     // restored settings. Without it the screen would keep showing (and, on
     // the next edit of e.g. the bank list, write back) the old values.
     var settingsVersion by remember { mutableIntStateOf(0) }
+    var askQuantity by remember(settingsVersion) { mutableStateOf(SettingsPrefs.askQuantity(context)) }
     var currencySymbol by remember(settingsVersion) { mutableStateOf(Money.symbol) }
     var businessName by remember(settingsVersion) { mutableStateOf(SettingsPrefs.businessName(context)) }
     var businessAddress by remember(settingsVersion) { mutableStateOf(SettingsPrefs.businessAddress(context)) }
@@ -417,6 +418,23 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(32.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(16.dp))
+
+            Text(str(R.string.selling), style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(str(R.string.ask_quantity))
+                    Text(str(R.string.ask_quantity_hint), style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(
+                    checked = askQuantity,
+                    onCheckedChange = {
+                        askQuantity = it
+                        SettingsPrefs.setAskQuantity(context, it)
+                    }
+                )
+            }
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
 

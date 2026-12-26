@@ -22,8 +22,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -92,28 +90,44 @@ fun CartScreen(
         if (line != null) {
             // Starts empty, so a new quantity is typed without erasing the old one.
             var text by rememberSaveable(index) { mutableStateOf("") }
-            val focus = remember { FocusRequester() }
+            // Set on a figure that can't be used says so, instead of closing with the old quantity.
+            var refused by rememberSaveable(index) { mutableStateOf(false) }
             AlertDialog(
                 onDismissRequest = { editingQtyIndex = null },
                 title = { Text(str(R.string.quantity)) },
                 text = {
+                    Column {
+                    // Outside the box: a faint figure inside it looked like text that couldn't be edited.
+                    Text("${line.name}: ${line.quantity.qtyText()} ${line.unit}")
+                    Spacer(Modifier.height(8.dp))
                     OutlinedTextField(
                         value = text,
-                        onValueChange = { text = it },
+                        onValueChange = {
+                            text = it
+                            refused = false
+                        },
+                        isError = refused,
+                        supportingText = if (refused) {
+                            { Text(str(R.string.field_needs_number, str(R.string.quantity))) }
+                        } else null,
                         label = { Text(str(R.string.quantity_unit, line.unit)) },
-                        placeholder = { Text(line.quantity.qtyText()) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.focusRequester(focus)
+                        singleLine = true
                     )
-                    // Opens the keyboard with the box.
-                    LaunchedEffect(Unit) { focus.requestFocus() }
+                    }
                 },
                 confirmButton = {
                     TextButton(onClick = {
                         val qty = text.toAmountOrNull()
-                        if (qty != null && qty > 0) cartViewModel.setQuantity(index, qty)
-                        editingQtyIndex = null
+                        when {
+                            // Nothing typed keeps the quantity as it is.
+                            text.isBlank() -> editingQtyIndex = null
+                            qty != null && qty > 0 -> {
+                                cartViewModel.setQuantity(index, qty)
+                                editingQtyIndex = null
+                            }
+                            else -> refused = true
+                        }
                     }) { Text(str(R.string.set)) }
                 },
                 dismissButton = {

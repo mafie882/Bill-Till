@@ -8,12 +8,16 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
+import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.data.entity.Product
 import com.billtill.app.ui.theme.AccentPreset
 import com.billtill.app.ui.theme.ThemeState
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -35,6 +39,11 @@ class SmokeTest {
 
     @Before fun addProduct() = runBlocking {
         productId = repository.saveProduct(Product(name = productName, sellPrice = 100.0), 10.0)
+    }
+
+    // Left behind, products pile up and push a later test's tile off the screen.
+    @After fun removeProducts() = runBlocking {
+        repository.observeAllProducts().first().forEach { repository.deleteProduct(it) }
     }
 
     private fun string(@StringRes id: Int, vararg args: Any) = rule.activity.getString(id, *args)
@@ -106,6 +115,65 @@ class SmokeTest {
         completeCashSale("100")
         rule.waitUntil(10_000) { saleCount() == before + 1 }
         assertEquals(0.0, lastSale().discountAmount, 0.001)
+    }
+
+    @Test fun aQuantityCanBeTypedAndTypedAgain() {
+        val weighed = "Weighed ${System.nanoTime()}"
+        runBlocking { repository.saveProduct(Product(name = weighed, sellPrice = 100.0, unit = "kg"), 50.0) }
+        fun type(shown: String, quantity: String) {
+            tap(shown)
+            waitForText(string(R.string.set))
+            rule.onNodeWithText(string(R.string.quantity_unit, "kg")).performTextInput(quantity)
+            tap(string(R.string.set))
+            rule.waitForIdle()
+        }
+        // Sold by weight: the Sell screen asks how much.
+        fun buy(quantity: String) {
+            tap(weighed)
+            waitForText(string(R.string.add))
+            rule.onNodeWithText(string(R.string.quantity_unit, "kg")).performTextInput(quantity)
+            tap(string(R.string.add))
+            rule.waitForIdle()
+        }
+        buy("1")
+        tap(string(R.string.items_in_cart, "1"))
+        type("1 kg", "2.5")
+        waitForText("2.5 kg")
+        type("2.5 kg", "40")
+        waitForText("40 kg")
+        type("40 kg", "7")
+        waitForText("7 kg")
+        tap("+")
+        waitForText("8 kg")
+        back()
+        buy("1") // adds to what is in the cart
+        tap(string(R.string.items_in_cart, "9"))
+        type("9 kg", "3")
+        waitForText("3 kg")
+        // A comma as the decimal point is refused out loud, and can be corrected.
+        type("3 kg", "2,5")
+        waitForText(string(R.string.field_needs_number, string(R.string.quantity)))
+        rule.onNodeWithText(string(R.string.quantity_unit, "kg")).performTextClearance()
+        rule.onNodeWithText(string(R.string.quantity_unit, "kg")).performTextInput("2.5")
+        tap(string(R.string.set))
+        waitForText("2.5 kg")
+        tap("–")
+        tap("–")
+        tap("–") // empties the cart for the other tests
+    }
+
+    @Test fun askingTheQuantityCanBeSwitchedOff() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val weighed = "Loose ${System.nanoTime()}"
+        runBlocking { repository.saveProduct(Product(name = weighed, sellPrice = 100.0, unit = "kg"), 50.0) }
+        SettingsPrefs.setAskQuantity(context, false)
+        try {
+            tap(weighed)
+            tap(string(R.string.items_in_cart, "1")) // added at once, no box
+            tap("–") // empties the cart for the other tests
+        } finally {
+            SettingsPrefs.setAskQuantity(context, true)
+        }
     }
 
     @Test fun typedExpenseSurvivesARestartedScreen() {

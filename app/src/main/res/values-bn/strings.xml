@@ -1235,4 +1235,8 @@
     <string name="split_needs_two">দুটি পেমেন্ট মাধ্যমেই পরিমাণ লিখুন।</string>
     <string name="split_same_method">দুটি আলাদা পেমেন্ট মাধ্যম বেছে নিন।</string>
     <string name="split_change_needs_cash">টাকা বেশি হয়ে গেছে। ফেরত শুধু নগদ থেকে দেওয়া যায়।</string>
+    <string name="already_in_cart">কার্টে আছে: %1$s। এর সাথে যোগ হবে।</string>
+    <string name="selling">বিক্রি</string>
+    <string name="ask_quantity">ওজনের পণ্যে পরিমাণ জিজ্ঞাসা করুন</string>
+    <string name="ask_quantity_hint">কেজি, ফুট, লিটার ইত্যাদিতে বিক্রি হওয়া পণ্যে চাপ দিলে পরিমাণ লেখার বাক্স খোলে। বন্ধ থাকলে প্রতি চাপে 1 যোগ হয়।</string>
 </resources>

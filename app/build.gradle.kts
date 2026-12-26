@@ -49,6 +49,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
+            // The same key as the debug build, so this installs over it and keeps the data.
+            signingConfig = signingConfigs.getByName("debug")
+            // Off: shrinking could break what Gson reads by name (backups).
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

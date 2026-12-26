@@ -28,6 +28,10 @@ reach a receipt printer you paired yourself).
   selling. Starring needs the permission to add and edit products; a cashier
   without it still sees the Favourites section but can't change it. Editing a
   product keeps its star; a duplicate starts without one
+- **Sold by weight or length** — tapping (or scanning) a product whose unit is
+  kg, ft, m, litre or the like asks how much, in an empty box, and adds that.
+  Pieces, boxes, packs, dozens and sheets still add one per tap. Turn it off
+  with *Settings → Selling → Ask quantity for weighed products*
 - **Cart** — change quantity with +/– or by typing (tap
   the quantity and the box opens empty); a description per item
   that prints on the bill; an internal "sourced from another shop" note, with
@@ -473,7 +477,7 @@ No networking library is included anywhere in this project, on purpose.
 
 ## How to build it
 
-**Just want the app?** Every push builds a debug APK on GitHub Actions and
+**Just want the app?** Every push builds a release APK on GitHub Actions and
 publishes it on the repository's **Releases** page (the newest one is the latest
 build; its notes say which commit it came from). Every build is signed with the same
 checked-in debug key, so a new APK installs over the old one without losing
