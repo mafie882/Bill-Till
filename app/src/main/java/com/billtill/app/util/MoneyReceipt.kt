@@ -1,5 +1,6 @@
 package com.billtill.app.util
 
+import com.billtill.app.data.received
 import com.billtill.app.receipt.BillData
 import com.billtill.app.receipt.BillOutput
 import com.billtill.app.receipt.DocData
@@ -54,6 +55,25 @@ fun paymentLabel(method: String?, bankName: String?, onBill: Boolean = false): S
     return if (!bankName.isNullOrBlank()) "$m (${bankName.trim()})" else m
 }
 
+/** What a payment's charge is called: its bank, or else the method. */
+fun chargeName(method: String?, bankName: String?, onBill: Boolean = false): String =
+    if (method == "Bank transfer" && !bankName.isNullOrBlank()) bankName.trim()
+    else StoredText.paymentMethod(method?.ifBlank { null } ?: "Cash", onBill)
+
+/** "bKash charge", in the bill's language: what is printed and saved on a bill. */
+fun chargeLabel(method: String?, bankName: String?): String =
+    docStr(R.string.payment_charge_label, chargeName(method, bankName, onBill = true))
+
+/** The charge lines of a money receipt; all blank, so hidden, when there was no charge. */
+private fun chargeFields(charge: Double?, total: Double, method: String?, bankName: String?): Map<String, String> {
+    val has = (charge ?: 0.0) > 0.0
+    return mapOf(
+        "charge_label" to if (has) chargeLabel(method, bankName) else "",
+        "charge" to if (has) Money.format(charge ?: 0.0) else "",
+        "total_paid" to if (has) Money.format(total) else ""
+    )
+}
+
 object MoneyReceipts {
 
     fun advanceOrder(order: AdvanceOrder): MoneyReceipt {
@@ -71,7 +91,7 @@ object MoneyReceipts {
             createdAt = order.createdAt,
             customerName = order.customerName,
             staffName = null,
-            amountReceived = order.advanceAmount,
+            amountReceived = order.received(),
             status = status,
             statusIsDue = order.status == "PENDING" && balanceDue,
             note = order.note,
@@ -80,8 +100,9 @@ object MoneyReceipts {
                 "order" to order.itemsDescription,
                 "order_total" to if (hasTotal) Money.format(order.totalEstimate) else "",
                 "advance" to Money.format(order.advanceAmount),
-                "balance_to_pay" to if (hasTotal) Money.format(balance) else ""
-            )
+                "balance_to_pay" to if (hasTotal) Money.format(balance) else "",
+                "paid_by" to (order.paymentMethod?.let { paymentLabel(it, order.bankName, onBill = true) }.orEmpty())
+            ) + chargeFields(order.charge, order.received(), order.paymentMethod, order.bankName)
         )
     }
 
@@ -93,7 +114,7 @@ object MoneyReceipts {
         // Its own line in the design, so it prints even with customer names switched off.
         customerName = null,
         staffName = entry.staffName,
-        amountReceived = entry.amount,
+        amountReceived = entry.received(),
         status = docStr(R.string.doc_received_status),
         note = entry.note,
         kind = DocKind.MONEY_IN_RECEIPT,
@@ -103,7 +124,7 @@ object MoneyReceipts {
             "reason" to entry.reason.orEmpty(),
             "paid_by" to paymentLabel(entry.paymentMethod, entry.bankName, onBill = true),
             "amount_received" to Money.format(entry.amount)
-        )
+        ) + chargeFields(entry.charge, entry.received(), entry.paymentMethod, entry.bankName)
     )
 
     /** A receipt for [payment], one of the payments received later against [sale]. */
@@ -117,7 +138,7 @@ object MoneyReceipts {
             createdAt = payment.createdAt,
             customerName = sale.customerName,
             staffName = payment.staffName,
-            amountReceived = payment.amount,
+            amountReceived = payment.received(),
             status = if (stillDue) docStr(R.string.doc_balance_due_line, Money.format(dueAfter)) else docStr(R.string.doc_bill_fully_paid),
             statusIsDue = stillDue,
             note = payment.note,
@@ -134,7 +155,7 @@ object MoneyReceipts {
                 "due_before" to Money.format(payment.dueBefore),
                 "received_now" to Money.format(payment.amount),
                 "balance_due" to Money.format(dueAfter)
-            )
+            ) + chargeFields(payment.charge, payment.received(), payment.paymentMethod, payment.bankName)
         )
     }
 }
@@ -144,13 +165,20 @@ object MoneyReceiptRender {
 
     private fun renderer(context: Context, r: MoneyReceipt) = ReceiptRenderer(DocData.moneyReceipt(context, r))
 
+    /** The saved design; one that shows no charge gets the lines when this receipt has one. */
+    private fun template(context: Context, r: MoneyReceipt): ReceiptTemplate {
+        val saved = TemplateStore.load(context, r.kind)
+        if (r.fields["charge"].isNullOrBlank()) return saved
+        return saved.withChargeLines(listOf("{{charge_label}}||{{charge}}", docStr(R.string.total_paid) + "||{{total_paid}}"))
+    }
+
     /** The renderer and design for the on-screen preview. */
     fun forPreview(context: Context, r: MoneyReceipt): Pair<ReceiptRenderer, ReceiptTemplate> =
-        renderer(context, r) to TemplateStore.load(context, r.kind)
+        renderer(context, r) to template(context, r)
 
     /** Plain text, for the share sheet (WhatsApp, SMS, …): the lines the design prints. */
     fun text(context: Context, r: MoneyReceipt): String =
-        renderer(context, r).plainText(TemplateStore.load(context, r.kind))
+        renderer(context, r).plainText(template(context, r))
 
     /**
      * ESC/POS bytes for a 58 mm / 80 mm Bluetooth thermal printer: the design, sent as a picture.
@@ -159,15 +187,15 @@ object MoneyReceiptRender {
      */
     suspend fun thermal(context: Context, r: MoneyReceipt): ByteArray {
         val renderer = renderer(context, r)
-        val template = TemplateStore.load(context, r.kind)
-        return withContext(Dispatchers.Default) { BillOutput.thermalBytes(renderer, template) }
+        val design = template(context, r)
+        return withContext(Dispatchers.Default) { BillOutput.thermalBytes(renderer, design) }
     }
 
     /** Prints the design on a full page (any printer, or "Save as PDF"). */
     fun printA4(context: Context, r: MoneyReceipt) =
-        BillOutput.printDesign(context, r.number, renderer(context, r), TemplateStore.load(context, r.kind))
+        BillOutput.printDesign(context, r.number, renderer(context, r), template(context, r))
 
     /** Writes the design as a PDF and opens the share sheet. */
     suspend fun sharePdf(context: Context, r: MoneyReceipt) =
-        BillOutput.shareDesignPdf(context, r.number, renderer(context, r), TemplateStore.load(context, r.kind))
+        BillOutput.shareDesignPdf(context, r.number, renderer(context, r), template(context, r))
 }

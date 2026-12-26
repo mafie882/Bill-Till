@@ -1,8 +1,8 @@
 package com.billtill.app.ui.cart
 
+import com.billtill.app.ui.common.PaymentChargeField
 import com.billtill.app.data.PayPart
 import com.billtill.app.data.PaymentCharge
-import com.billtill.app.data.PaymentRate
 import com.billtill.app.data.ResolvedCharge
 import com.billtill.app.i18n.docStr
 import com.billtill.app.data.SplitPayment
@@ -99,13 +99,8 @@ fun CheckoutScreen(
         else -> toPay
     }.coerceAtLeast(0.0)
     val secondBase = minOf(secondAmount, toPay).coerceAtLeast(0.0)
-    fun chargeOn(rate: PaymentRate?, typed: String, base: Double): Double = when {
-        rate == null || base <= 0.0 -> 0.0
-        typed.isBlank() -> PaymentCharge.on(rate, base)
-        else -> money(typed.toAmountOrNull() ?: 0.0)
-    }
-    val firstCharge = chargeOn(firstRate, firstChargeText, firstBase)
-    val secondCharge = chargeOn(secondRate, secondChargeText, secondBase)
+    val firstCharge = PaymentCharge.charge(firstRate, firstChargeText, firstBase)
+    val secondCharge = PaymentCharge.charge(secondRate, secondChargeText, secondBase)
     val charges = money(firstCharge + secondCharge)
     // Paid in full one way, with a charge: there is no amount to type and no change.
     val chargedInFull = !splitOn && !isDueSale && firstRate != null
@@ -294,7 +289,7 @@ fun CheckoutScreen(
 
             if (firstRate != null) {
                 PaymentChargeField(
-                    chargeName(selectedMethod, bankName), firstRate, firstBase, firstCharge, firstChargeText
+                    chargeName(selectedMethod, bankName), PaymentCharge.on(firstRate, firstBase), firstBase, firstCharge, firstChargeText
                 ) { firstChargeText = it }
             }
 
@@ -342,7 +337,7 @@ fun CheckoutScreen(
                 if (secondRate != null) {
                     Spacer(Modifier.height(8.dp))
                     PaymentChargeField(
-                        chargeName(secondMethod, secondBank), secondRate, secondBase, secondCharge, secondChargeText
+                        chargeName(secondMethod, secondBank), PaymentCharge.on(secondRate, secondBase), secondBase, secondCharge, secondChargeText
                     ) { secondChargeText = it }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -447,37 +442,9 @@ fun CheckoutScreen(
     }
 }
 
-/** The charge for one method: filled from the owner's rate, and can be typed over. */
-@Composable
-private fun PaymentChargeField(
-    name: String,
-    rate: PaymentRate,
-    base: Double,
-    charge: Double,
-    typed: String,
-    onTyped: (String) -> Unit
-) {
-    val automatic = PaymentCharge.on(rate, base)
-    OutlinedTextField(
-        value = typed,
-        onValueChange = { if ('-' !in it) onTyped(it) },
-        label = { Text(str(R.string.payment_charge_label, name)) },
-        placeholder = { Text(automatic.trimZeros()) },
-        supportingText = { Text(str(R.string.charge_from_rate, Money.format(automatic))) },
-        isError = typed.isNotBlank() && typed.toAmountOrNull() == null,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth()
-    )
-    if (base > 0.0) {
-        Text(str(R.string.customer_pays_by, name, Money.format(money(base + charge))), style = MaterialTheme.typography.titleMedium)
-    }
-    Spacer(Modifier.height(12.dp))
-}
-
 /** The method chips, and the bank when it is a bank transfer. */
 @Composable
-private fun PaymentMethodPicker(
+internal fun PaymentMethodPicker(
     method: String,
     bankName: String,
     banks: List<String>,

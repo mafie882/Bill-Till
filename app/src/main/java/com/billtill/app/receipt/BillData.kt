@@ -1,5 +1,6 @@
 package com.billtill.app.receipt
 
+import com.billtill.app.util.chargeLabel
 import com.billtill.app.data.paymentParts
 import com.billtill.app.i18n.docStr
 import com.billtill.app.R
@@ -116,6 +117,9 @@ class BillData(
                             p.staffName?.let { docStr(R.string.received_by_name, it) }
                         )
                         add("    " + clean(by.joinToString(" ")))
+                        p.charge?.takeIf { it > 0.0 }?.let {
+                            add("    " + clean(chargeLabel(p.paymentMethod, p.bankName)) + "||" + Money.format(it))
+                        }
                     }
                     add(docStr(R.string.total_paid) + "||" + Money.format(sale.amountPaid))
                 }

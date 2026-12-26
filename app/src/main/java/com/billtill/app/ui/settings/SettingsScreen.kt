@@ -96,6 +96,8 @@ fun SettingsScreen(
     // restored settings. Without it the screen would keep showing (and, on
     // the next edit of e.g. the bank list, write back) the old values.
     var settingsVersion by remember { mutableIntStateOf(0) }
+    // A catalog taken on this screen can bring new banks and charge rates.
+    LaunchedEffect(CatalogApply.done) { if (CatalogApply.done != null) settingsVersion++ }
     var askQuantity by remember(settingsVersion) { mutableStateOf(SettingsPrefs.askQuantity(context)) }
     var currencySymbol by remember(settingsVersion) { mutableStateOf(Money.symbol) }
     var businessName by remember(settingsVersion) { mutableStateOf(SettingsPrefs.businessName(context)) }

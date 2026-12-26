@@ -90,6 +90,7 @@ object DocDefaults {
             when (kind) {
                 DocKind.ADVANCE_RECEIPT -> {
                     text(docStr(R.string.doc_order) + ": {{order}}")
+                    text(docStr(R.string.doc_paid_by) + ": {{paid_by}}")
                     divider(ElementShape.DASHED_BOX)
                     text(docStr(R.string.doc_order_total) + "||{{order_total}}")
                     text(docStr(R.string.doc_advance_line) + "||{{advance}}", style = BillFontStyle.BOLD)
@@ -117,6 +118,9 @@ object DocDefaults {
                     text(docStr(R.string.amount_received) + "||{{amount_received}}", style = BillFontStyle.BOLD)
                 }
             }
+            // Both hide themselves when the payment had no charge.
+            text("{{charge_label}}||{{charge}}")
+            text(docStr(R.string.total_paid) + "||{{total_paid}}", style = BillFontStyle.BOLD)
             divider()
             text(docStr(R.string.doc_received_in_words, "{{total_in_words}}"), 20f)
             // Money still owed stands out; a settled one is plainly marked.

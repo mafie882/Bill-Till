@@ -1,5 +1,6 @@
 package com.billtill.app.data.outlets
 
+import com.billtill.app.data.received
 import com.billtill.app.data.paymentParts
 import com.billtill.app.data.nonTillCredit
 import com.billtill.app.R
@@ -127,13 +128,16 @@ class ShopFigures(
                 expenses = expenses.sumOf { it.amount },
                 refunds = returns.sumOf { it.refund.amount },
                 returns = money(deducted.sumOf { it.refund.amount - it.vatBack - it.chargesBack }),
-                dueCollected = duePayments.sumOf { it.amount },
+                dueCollected = duePayments.sumOf { it.received() },
                 payments = payments.filterValues { it > TINY },
                 products = products,
                 owedNow = owedNow,
                 owedCount = owedCount,
                 vat = money(sales.sumOf { it.sale.taxAmount } - deducted.sumOf { it.vatBack }),
-                charges = money(sales.sumOf { it.sale.chargesAmount() } - deducted.sumOf { it.chargesBack }),
+                charges = money(
+                    sales.sumOf { it.sale.chargesAmount() } - deducted.sumOf { it.chargesBack } +
+                        duePayments.sumOf { it.charge ?: 0.0 }
+                ),
                 roundOff = money(sales.sumOf { it.sale.roundOffShown() })
             )
         }

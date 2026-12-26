@@ -152,6 +152,31 @@ data class ReceiptTemplate(
         return copy(elements = placed, separateNote = true)
     }
 
+    /**
+     * This design with [lines] added, for a money receipt whose payment had a charge and whose
+     * design has no place for one. They go above the amount in words, or else the footer, or
+     * else at the end, styled like that block. A design that shows the charge is left alone.
+     */
+    fun withChargeLines(lines: List<String>): ReceiptTemplate {
+        if (elements.any { "{{charge}}" in it.content || "{{total_paid}}" in it.content }) return this
+        val anchor = elements.firstOrNull { "{{total_in_words}}" in it.content }
+            ?: elements.firstOrNull { "{{footer}}" in it.content }
+        val size = anchor?.fontSize ?: 22f
+        val height = ceil(size * 1.3f) + 4f
+        val top = anchor?.y ?: (elements.maxOfOrNull { it.y + it.height } ?: 0f) + 4f
+        val width = anchor?.width ?: (widthDp - 16f)
+        val added = lines.mapIndexed { i, content ->
+            BillElement(
+                type = ElementType.DYNAMIC_FIELD, content = content,
+                x = anchor?.x ?: 8f, y = top + i * (height + 4f), width = width, height = height,
+                fontSize = size, fontFamily = anchor?.fontFamily ?: BillFontFamily.DEFAULT
+            )
+        }
+        val shift = lines.size * (height + 4f)
+        val moved = elements.map { if (anchor != null && it.y >= anchor.y - 4f) it.copy(y = it.y + shift) else it }
+        return copy(elements = moved + added)
+    }
+
     /** The same design on another paper width: blocks move and stretch sideways. */
     fun resizedTo(mm: Int): ReceiptTemplate {
         val ratio = widthFor(mm) / widthDp

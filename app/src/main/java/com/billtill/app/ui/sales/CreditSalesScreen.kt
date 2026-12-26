@@ -1,5 +1,15 @@
 package com.billtill.app.ui.sales
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.platform.LocalContext
+import com.billtill.app.ui.cart.PaymentMethodPicker
+import com.billtill.app.ui.cart.paymentMethods
+import com.billtill.app.util.chargeName
+import com.billtill.app.ui.common.PaymentChargeField
+import com.billtill.app.data.SettingsPrefs
+import com.billtill.app.data.money
+import com.billtill.app.data.PaymentCharge
 import com.billtill.app.ui.customers.CustomerPickerDialog
 import com.billtill.app.ui.customers.CustomerViewModel
 import com.billtill.app.ui.common.appViewModel
@@ -189,6 +199,9 @@ private fun DuePaymentsReceivedList(
                                 payment.staffName?.let { str(R.string.received_by_name, it) }
                             ).joinToString(" · ")
                         )
+                        payment.charge?.takeIf { it > 0.0 }?.let {
+                            Text("+ ${str(R.string.payment_charge_label, chargeName(payment.paymentMethod, payment.bankName))} ${Money.format(it)}")
+                        }
                         if (!payment.note.isNullOrBlank()) Text(payment.note)
                     }
                 },
@@ -446,11 +459,21 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
         var totalText by rememberSaveable { mutableStateOf("") }
         var advanceText by rememberSaveable { mutableStateOf("") }
         var note by rememberSaveable { mutableStateOf("") }
+        val context = LocalContext.current
+        val banks = remember { SettingsPrefs.bankNames(context) }
+        val rates = remember { PaymentCharge.decode(SettingsPrefs.paymentRates(context)) }
+        var method by rememberSaveable { mutableStateOf(paymentMethods.first()) }
+        var bankName by rememberSaveable { mutableStateOf("") }
+        var chargeText by rememberSaveable(method, bankName) { mutableStateOf("") }
+        val advance = money(advanceText.toAmountOrNull() ?: 0.0)
+        val rate = PaymentCharge.rateFor(rates, method, bankName)
+        val charge = PaymentCharge.charge(rate, chargeText, advance)
+        val chargeUnreadable = rate != null && chargeText.isNotBlank() && chargeText.toAmountOrNull() == null
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
             title = { Text(str(R.string.new_advance_order)) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(
                         str(R.string.advance_explain),
                         style = MaterialTheme.typography.bodySmall
@@ -491,12 +514,21 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
+                    Text(str(R.string.paid_by), style = MaterialTheme.typography.labelLarge)
+                    PaymentMethodPicker(method, bankName, banks, onMethod = { method = it }, onBank = { bankName = it })
+                    if (rate != null) {
+                        Spacer(Modifier.height(8.dp))
+                        PaymentChargeField(
+                            chargeName(method, bankName), PaymentCharge.on(rate, advance), advance, charge, chargeText
+                        ) { chargeText = it }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     OutlinedTextField(note, { note = it }, label = { Text(str(R.string.note)) }, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
                 TextButton(
-                    enabled = customerName.isNotBlank() && itemsDescription.isNotBlank() && (advanceText.toAmountOrNull() ?: 0.0) > 0,
+                    enabled = customerName.isNotBlank() && itemsDescription.isNotBlank() && advance > 0 && !chargeUnreadable,
                     onClick = {
                         if (savingOrder) return@TextButton
                         savingOrder = true
@@ -510,8 +542,11 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
                                     customerId = customerId,
                                     itemsDescription = itemsDescription.trim(),
                                     totalEstimate = totalText.toAmountOrNull() ?: 0.0,
-                                    advanceAmount = advanceText.toAmountOrNull() ?: 0.0,
-                                    note = note.trim().ifBlank { null }
+                                    advanceAmount = advance,
+                                    note = note.trim().ifBlank { null },
+                                    paymentMethod = method,
+                                    bankName = if (method == "Bank transfer") bankName.trim().ifBlank { null } else null,
+                                    charge = charge.takeIf { it > 0.0 }
                                 )
                             )
                             showAddDialog = false
@@ -557,6 +592,12 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
                                 Text(order.itemsDescription)
                                 Text(DateFmt.full(order.createdAt))
                                 Text(str(R.string.advance_line, Money.format(order.advanceAmount), Money.format(balance), StoredText.orderStatus(order.status)))
+                                order.paymentMethod?.let { m ->
+                                    val extra = order.charge?.takeIf { it > 0.0 }?.let {
+                                        " + ${str(R.string.payment_charge_label, chargeName(m, order.bankName))} ${Money.format(it)}"
+                                    }.orEmpty()
+                                    Text(paymentLabel(m, order.bankName) + extra)
+                                }
                                 bills.forEach { bill ->
                                     Text(str(R.string.advance_used_on, Money.format(bill.advanceCredit ?: 0.0), bill.invoiceNo))
                                 }

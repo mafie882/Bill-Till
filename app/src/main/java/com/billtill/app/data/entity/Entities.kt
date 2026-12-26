@@ -290,7 +290,9 @@ data class DuePayment(
     val note: String? = null,
     val staffId: Long? = null,
     val staffName: String? = null,
-    val createdAt: Long
+    val createdAt: Long,
+    /** The payment charge the customer paid on top of [amount]; it doesn't count against the due. */
+    val charge: Double? = null
 )
 
 @Entity(
@@ -426,7 +428,12 @@ data class AdvanceOrder(
     val status: String = "PENDING", // PENDING, FULFILLED, CANCELLED
     /** Advance money handed back to the customer; null while none was. */
     val givenBackAmount: Double? = null,
-    val givenBackAt: Long? = null
+    val givenBackAt: Long? = null,
+    /** How the advance was paid; null on orders from before this was asked. */
+    val paymentMethod: String? = null,
+    val bankName: String? = null,
+    /** The payment charge paid on top of [advanceAmount]; it is not part of the advance held. */
+    val charge: Double? = null
 )
 
 /**
@@ -476,7 +483,9 @@ data class MoneyIn(
     val bankName: String? = null,
     val note: String? = null,
     val staffName: String? = null,
-    val createdAt: Long
+    val createdAt: Long,
+    /** The payment charge paid on top of [amount]. */
+    val charge: Double? = null
 )
 
 /**

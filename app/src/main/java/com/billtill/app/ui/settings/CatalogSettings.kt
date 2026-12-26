@@ -44,6 +44,7 @@ fun CatalogSendSection() {
     var stock by rememberSaveable { mutableStateOf(true) }
     var customers by rememberSaveable { mutableStateOf(false) }
     var staff by rememberSaveable { mutableStateOf(false) }
+    var charges by rememberSaveable { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
     var failed by rememberSaveable { mutableStateOf(false) }
@@ -58,8 +59,11 @@ fun CatalogSendSection() {
     TickRow(products && stock, products, str(R.string.cat_opt_stock), str(R.string.cat_opt_stock_hint)) { stock = it; status = null }
     TickRow(customers, true, str(R.string.cat_opt_customers), null) { customers = it; status = null }
     TickRow(staff, true, str(R.string.cat_opt_staff), str(R.string.cat_opt_staff_warn)) { staff = it; status = null }
+    TickRow(charges, true, str(R.string.cat_opt_charges), str(R.string.cat_opt_charges_hint)) { charges = it; status = null }
 
-    val options = CatalogOptions(products = products, stock = products && stock, customers = customers, staff = staff)
+    val options = CatalogOptions(
+        products = products, stock = products && stock, customers = customers, staff = staff, charges = charges
+    )
     Spacer(Modifier.height(8.dp))
     Button(
         enabled = !busy && options.anything,
@@ -266,6 +270,7 @@ private fun reportLines(r: CatalogSync.Report): List<String> {
             out += str(template, list.joinToString(", ") { it.name })
         }
     }
+    if (r.hasCharges) out += str(R.string.cat_line_charges, r.ratesNew, r.ratesChanged, r.banksNew)
     if (!r.changesAnything) out += str(R.string.cat_line_nothing)
     return out
 }
