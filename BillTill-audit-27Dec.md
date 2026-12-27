@@ -83,9 +83,7 @@ The drawing and file tests check that output is produced, not that it is correct
 
 ## 5. Not fully covered
 
-- Bill designer screen and bill renderer: not read line by line.
-- Printing: the Bluetooth, thermal, ESC/POS and A4 code was only skimmed. Label
-  printing, money receipts and amount in words were not read.
+- Bills, receipts, labels, printing and the designer: since reviewed, see section 7.
 - Product screens, inventory, labels, expenses, themes, Bangla wording: spot checks
   at most.
 - Sales history, Reports screen layout and export writing, expense saving, the held
@@ -102,3 +100,66 @@ The drawing and file tests check that output is produced, not that it is correct
   nullable, cleaned fields.
 - F8: partly open (see "Not confirmed").
 - A1 to A3 (branches, repo size, CI notes): not checked this time.
+
+## 7. Bills, receipts, labels and the designer (second pass, 27 Dec)
+
+Read line by line: `receipt/`, `ui/receipt/`, `util/A4Printer`, `BtPrinter`, `EscPos`,
+`ThermalPrint`, `LabelPrint`, `MoneyReceipt` and `NumberToWords`. No app code was changed.
+
+Branch `test/receipt-bugs` (from `test/emulator-bug-hunt` plus `master`, not merged) adds
+`ReceiptContentTest` and `DesignerTurnTest`. Run 52125950434: 41 tests each on Android 7,
+11 and 14, the same 15 failures on all three: the 8 in section 2 and the 7 below.
+
+### Reproduced on the emulator
+
+These tests call the code that builds the bill and read its text or layout. They do not
+tap through the screens, so the "Steps" were not performed by hand.
+
+| # | Bug | Steps | Where |
+|---|-----|-------|-------|
+| R1 | A return that only lowers the due prints "Refunded", though no money was handed back. A bill of 1000 with 400 paid, 500 returned, shows "Due cleared by return -500" and also "Refunded -500" | Sell on due, return an item worth less than the due, look at the bill | `receipt/BillData.kt:147`; `data/repository/PosRepository.kt:858` adds the whole credit to `refundedAmount` |
+| R2 | A due-payment receipt reprinted for a voided bill has no VOID mark and reads as a good receipt | Sell on due, take a payment, void the bill, tap the payment under the bill | `util/MoneyReceipt.kt:131-160` |
+| R3 | A cancelled advance order's receipt still prints "Balance to pay" | Cancel an order that has an estimate, then tap its print icon on Money > Advance | `util/MoneyReceipt.kt:103` |
+| R4 | A fulfilled advance order's receipt still prints "Balance to pay" | Same, with an order marked fulfilled | same line |
+| R5 | A voided bill prints with no VOID mark if the design has no items table and no payment status line | In the designer pick Compact, delete the items table, save, void a bill, print it | `receipt/ReceiptRenderer.kt:88` and `:347-351` (VOID is drawn only by the table) |
+| R6 | 58 mm paper with Large bill text: a total of 1,234,567.00 wraps onto a second line | Set bill text size to Large, make a bill of that amount on the default design | `receipt/ReceiptRenderer.kt:254` (the amount gets at most 65% of the width) |
+| R7 | A long bill printed on A4 shrinks to fit one page: with 60 items the item text is about 5.3 pt | Print a 60-line bill, "Full page (A4)" | `receipt/BillOutput.kt:117`, `:161-167` |
+
+R7: the test repeats the print adapter's sum (the adapter itself is private) with the whole
+842 pt page as usable height, so a real print is no bigger. The 6 pt limit in the test is
+a judgement. Shrinking is on purpose in the code; whether to add pages is the owner's call.
+R5 needs an unusual design.
+
+### Found by reading the code only
+
+- The "Refunded" line of R1 also covers credit used in an exchange, and the Classic A4
+  invoice prints it the same way (`ui/sales/ReceiptScreen.kt:575`).
+- An advance receipt never shows that the money was given back (`util/MoneyReceipt.kt:79-112`).
+- Turning the phone should close the money receipt window, including the one that opens
+  after saving a payment or an advance (plain `remember`: `ui/sales/ReceiptScreen.kt:73`,
+  `ui/sales/CreditSalesScreen.kt:58` and `:402`).
+- Turning the phone closes the "delete this saved design?" question
+  (`ui/receipt/PageAndDesignSheets.kt:153`). Nothing is lost.
+- The footer cannot be left empty: clearing it prints the default thank-you line
+  (`data/SettingsPrefs.kt:277-280`). This may be intended.
+
+### Passed on the emulator (Android 7, 11, 14)
+
+- All seven layouts on 58 and 80 mm: the text holds the total, paid, change, refunded and
+  due amounts, and the thermal picture is 384 or 576 dots wide.
+- A first-version saved design loads on 58 and 80 mm and prints the total, paid, due,
+  item and additional information.
+- Amount in words (zero, lakh, crore, paisa) and a Bangla bill's total, due and words.
+- A large DUE amount with Large text stays on one line.
+- A long Bangla product name on a 58 mm barcode label stays out of the bars.
+- In the designer, turning the phone keeps an unsaved layout and the reset question.
+
+### Not tested
+
+- A real Bluetooth printer (connection, ESC/POS output on paper, cutting, feed).
+- Android's print dialog, saving or sharing the PDF, and scanning a printed code.
+- How bills look: layouts were checked by their text and sizes, not by eye.
+- Labels on A4 pages, QR labels, and the Bangla name against a QR code.
+- The designer: dragging, resizing, the block sheets, import and export, and turning the
+  phone while the text editor is open.
+- The Classic A4 invoice (outside this pass except for the line noted above).
