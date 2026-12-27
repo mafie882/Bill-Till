@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.billtill.app.data.SettingsPrefs
@@ -78,7 +79,9 @@ class TourTest {
         scrollTap(R.string.open_bill_designer); turn()
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
-        tap(R.string.nav_sell)
+        // The bottom bar is last on screen: Settings has a heading with the same word in Bangla.
+        rule.onAllNodesWithText(str(R.string.nav_sell)).onLast().performClick()
+        rule.waitForIdle()
     }
 
     @Test fun everyScreenOpensInEnglish() = tour()

@@ -108,4 +108,24 @@ class ScreenBugTest {
         rule.waitForIdle()
         assertTrue("BUG: the typed category name is gone", count("Pipes") > 0)
     }
+
+    @Test fun theReceivePaymentDialogSurvivesARotation() {
+        val product = TestShop.product("Due item")
+        runBlocking {
+            repository.completeSale(
+                listOf(com.billtill.app.data.repository.PosRepository.CartLine(product, product.name, 1.0, 100.0, 0.0, 0.0, 0.0)),
+                0.0, 0.0, "Cash", "Karim", null
+            )
+        }
+        tap(string(R.string.money))
+        val receive = string(R.string.receive_payment)
+        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription(receive).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithContentDescription(receive).performClick()
+        rule.waitForIdle()
+        val before = count(string(R.string.cancel))
+        assertTrue("Setup: the dialog did not open", before > 0)
+        rule.activityRule.scenario.recreate()
+        rule.waitForIdle()
+        assertTrue("BUG: the receive-payment dialog closes when the phone is turned", count(string(R.string.cancel)) > 0)
+    }
 }
