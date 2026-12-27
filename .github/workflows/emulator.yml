@@ -14,6 +14,10 @@ jobs:
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [24, 30, 34]
     steps:
       - uses: actions/checkout@v7
 
@@ -44,7 +48,8 @@ jobs:
       - name: Run the tests on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.api == 34 && 'google_apis' || 'default' }}
           arch: x86_64
           profile: pixel_5
           disable-animations: true
@@ -54,6 +59,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: emulator-test-report
-          path: app/build/reports/androidTests/
+          name: emulator-test-report-${{ matrix.api }}
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
           if-no-files-found: ignore
