@@ -48,7 +48,8 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: |
+            adb logcat -G 16M; fail=0; ./gradlew connectedDebugAndroidTest --stacktrace || fail=1; echo ===== SHOTS =====; adb logcat -d -v raw -s SHOT:I; exit $fail
 
       - name: Keep the test report
         if: always()
