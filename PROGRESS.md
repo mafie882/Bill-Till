@@ -13,11 +13,11 @@ On GitHub Actions, for the last app change:
 
 - Release build: passed
 - Unit tests: passed
-- Emulator tests (Android 11 only): 77 run, 69 passed, 8 skipped, 0 failed
+- Emulator tests (Android 11 only): 74 run, 70 passed, 4 skipped, 0 failed
 
-The 8 skipped: 4 wait for your decisions (below), and 4 are large-text checks
-that the audit found to be false alarms. The audit's own runs also used Android
-7 and 14; these fixes were not run on those.
+The 4 skipped are large-text checks that the audit found to be false alarms.
+The audit's own runs also used Android 7 and 14; these fixes were not run on
+those.
 
 ## Completed
 
@@ -54,20 +54,29 @@ test checks that behaviour: please try it on a phone.
 | Code reading | Restock and Save expense did nothing, silently, on bad input | Code only |
 | Code reading | A control character in a name could damage a report export | Code only |
 
-The new Bangla wording (6 lines) needs a check by someone who reads Bangla.
+## Your decisions (28 Dec), now done
 
-## Not completed: your decision needed
+| Audit | What happens now | Check |
+|---|---|---|
+| Bug 5 | Only an admin can delete **Money in** and **Items from outside** records when the PIN lock is on | Money in tested; outside items code only |
+| C1 | "Gave item back" on a part-paid item records the money already paid as an expense, under "Outside items" | Tested |
+| C2 | Voiding a due bill asks whether to also give back the payment charge taken on a later payment. *Void sale* stays off until you choose | Tested (that the question appears and must be answered) |
+| R7 | A long bill still shrinks to fit one A4 page. No change to the app | |
+| Code reading | Only an admin can edit a saved customer when the PIN lock is on. Cashiers can still add and pick customers | Tested |
+| Code reading | The bill footer can be left empty | Tested |
+| Found while testing | A very fast double tap could save an outside item twice. Fixed, and the same guard added to Money in | Tested for outside items |
 
-| Audit | Question |
-|---|---|
-| Bug 5 | May a cashier with the money permission use "Delete record" on **Money in** and **Items from outside**, or admins only? |
-| C1 | An outside item is part-paid, then "Gave item back": the money paid disappears from all figures. Should it count as cost, as an expense, or should the shop be expected to refund it? That button also has no confirmation or undo |
-| C2 | When voiding a due bill, should "give back" include the payment charge taken on a due payment? (Charges paid at checkout are included today) |
-| R7 | Long bills shrink to fit one A4 page (60 items is about 5.3 pt). Use more pages instead? |
-| Code reading | A cashier with no permissions can edit a customer from Settings. Allow it? |
-| Code reading | The bill footer can't be left empty. Intended? |
+Things to know:
 
-The tests for bug 5, C1, C2 and R7 are marked `@Ignore` until you decide.
+- The expense is dated the day you tap "Gave item back", not the day you paid.
+  That button still has no confirmation or undo. If tapped by mistake, you can
+  delete the expense, but the item stays marked as given back.
+- The answer to the charge question is not saved. A voided bill is left out of
+  all reports, so a charge you keep does not show in any report.
+- The "Classic A4 invoice" option in the print dialog is a separate layout and
+  may still run onto a second page. It was not checked.
+
+The new Bangla wording (10 lines) needs a check by someone who reads Bangla.
 
 ## Not completed: other
 
