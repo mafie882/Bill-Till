@@ -69,7 +69,9 @@ internal fun MoneyInTab(staffName: String?, canDelete: Boolean) {
             staffName = staffName,
             canDelete = canDelete,
             onDismiss = { close() },
-            onSave = { entry ->
+            onSave = onSave@{ entry ->
+                // A second tap can land before the dialog is gone; save only once.
+                if (!showAdd && editingId == null) return@onSave
                 close()
                 scope.launch {
                     val id = repository.saveMoneyIn(entry)

@@ -77,8 +77,11 @@ private fun BorrowedItemsList(onOpenReceipt: (Long) -> Unit, canDelete: Boolean)
         AddBorrowedItemDialog(
             onDismiss = { showAdd = false },
             onSave = { item ->
-                showAdd = false
-                scope.launch { repository.addBorrowedItem(item) }
+                // A second tap can land before the dialog is gone; save only once.
+                if (showAdd) {
+                    showAdd = false
+                    scope.launch { repository.addBorrowedItem(item) }
+                }
             }
         )
     }
