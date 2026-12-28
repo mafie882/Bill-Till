@@ -221,11 +221,21 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     // SettingsPrefs.requireStaffPin). Never an internet account.
     var loggedInStaffId by mutableStateOf<Long?>(null)
     /**
-     * Goes up when the screens left open belong to someone else: the next
+     * Changes when the screens left open belong to someone else: the next
      * person to unlock, or an admin who has just lost that role. The nav graph
      * then starts again from the Sell screen.
      */
-    var navSession by mutableStateOf(0)
+    var navSession by mutableStateOf(0L)
+        private set
+
+    /**
+     * A number no earlier run of the app has used. Screens are saved under it, and
+     * Android hands them back after closing the app in the background: a count
+     * starting again from 0 would give them to whoever unlocks next.
+     */
+    fun startNavSession() {
+        navSession = System.nanoTime()
+    }
     var loggedInStaffName by mutableStateOf<String?>(null)
     var loggedInStaffRole by mutableStateOf<String?>(null)
     var loggedInStaffPermissions by mutableStateOf<Set<String>>(emptySet())
@@ -272,7 +282,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         } else if (me.name != loggedInStaffName || me.role != loggedInStaffRole ||
             me.permissionSet() != loggedInStaffPermissions
         ) {
-            if (loggedInStaffRole == "ADMIN" && me.role != "ADMIN") navSession++
+            if (loggedInStaffRole == "ADMIN" && me.role != "ADMIN") startNavSession()
             logInStaff(me)
         }
     }

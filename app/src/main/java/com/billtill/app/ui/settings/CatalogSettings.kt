@@ -94,6 +94,9 @@ fun CatalogSendSection() {
                 } catch (e: Exception) {
                     failed = true
                     status = str(R.string.cat_file_failed, e.message ?: e.javaClass.simpleName)
+                } catch (e: OutOfMemoryError) {
+                    failed = true
+                    status = str(R.string.cat_file_failed, e.javaClass.simpleName)
                 } finally {
                     busy = false
                 }

@@ -104,7 +104,7 @@ fun BillTillNavGraph() {
     if (requirePin && cartViewModel.loggedInStaffId == null) {
         PinLockScreen(onUnlocked = { staff ->
             cartViewModel.logInStaff(staff)
-            cartViewModel.navSession++
+            cartViewModel.startNavSession()
         })
         return
     }

@@ -129,6 +129,8 @@ class OutletsViewModel(
             }
         } catch (e: Exception) {
             listOf(str(R.string.stock_apply_failed, e.message ?: e.javaClass.simpleName))
+        } catch (e: OutOfMemoryError) {
+            listOf(str(R.string.stock_apply_failed, e.javaClass.simpleName))
         }
     }
 
