@@ -73,6 +73,29 @@ class ScreenBugTest {
         )
     }
 
+    @Test fun aCashierDoesNotGetTheScreenSavedBeforeAndroidClosedTheApp() {
+        runBlocking {
+            repository.saveStaff(StaffUser(name = "Admin", pin = "1111", role = "ADMIN"))
+            repository.saveStaff(StaffUser(name = "Cashier", pin = "3333"))
+        }
+        SettingsPrefs.setRequireStaffPin(TestShop.context, true)
+        enterPin("1111")
+        tap(string(R.string.nav_settings))
+        scrollTap(string(R.string.manage_staff))
+        waitForText(string(R.string.name_you, "Admin"))
+        // What Android closing the app in the background leaves behind: the saved
+        // screens, but none of the view models (so nobody is logged in).
+        rule.activityRule.scenario.onActivity { it.viewModelStore.clear() }
+        rule.activityRule.scenario.recreate()
+        enterPin("3333")
+        rule.waitUntil(10_000) { count(string(R.string.forgot_admin_pin)) == 0 }
+        rule.waitForIdle()
+        assertTrue(
+            "BUG: the cashier is on the Staff screen the admin left open",
+            rule.onAllNodesWithContentDescription(string(R.string.add_staff)).fetchSemanticsNodes().isEmpty()
+        )
+    }
+
     @Test fun aCashierCannotDeleteAMoneyInRecord() {
         runBlocking {
             repository.saveStaff(StaffUser(name = "Admin", pin = "1111", role = "ADMIN"))

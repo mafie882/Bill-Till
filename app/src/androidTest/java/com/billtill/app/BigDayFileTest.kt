@@ -6,6 +6,7 @@ import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.data.outlets.OutletDayBuilder
 import com.billtill.app.data.outlets.OutletDays
 import com.billtill.app.data.outlets.OutletStore
+import com.billtill.app.data.outlets.StockSync
 import com.billtill.app.data.repository.PosRepository
 import com.billtill.app.ui.outlets.OutletPeriod
 import com.billtill.app.ui.outlets.OutletsViewModel
@@ -112,14 +113,28 @@ class BigDayFileTest {
         open(OutletPeriod.MONTH, "30 files of ${size / 1024}KB, 1000 bills each")
     }
 
+    /** How many bills make a day file just under the 25MB import limit. */
+    private fun billsNearTheLimit(): Int {
+        val trial = write(days = 1, bills = 100, stockLines = 1)
+        OutletStore.root(context).deleteRecursively()
+        TestShop.wipe()
+        return (100L * 23 * 1024 * 1024 / trial).toInt()
+    }
+
+    /** Importing with shared stock, and sending a catalog, both go through every stored file. */
+    @Test fun veryLargeDayFilesDoNotCrashTheSharedStock() {
+        val size = write(days = 7, bills = billsNearTheLimit(), stockLines = 1)
+        val from = OutletDays.dayString(DateFmt.daysAgo(30))
+        val result = runCatching { runBlocking { StockSync.applyStored(context, repository, from) } }
+        val line = "Big files: shared stock over 7 files of ${size / 1024 / 1024}MB: " +
+            (result.exceptionOrNull()?.toString() ?: "${result.getOrNull()?.applied?.size} files applied")
+        Log.i("BILLTEST", line)
+        assertTrue(line, result.getOrNull()?.applied?.size == 7)
+    }
+
     @Test fun veryLargeDayFilesDoNotCrashTheScreen() {
         // Just under the 25MB import limit each.
-        val bills = run {
-            val trial = write(days = 1, bills = 100, stockLines = 1)
-            OutletStore.root(context).deleteRecursively()
-            TestShop.wipe()
-            (100L * 23 * 1024 * 1024 / trial).toInt()
-        }
+        val bills = billsNearTheLimit()
         val size = write(days = 7, bills = bills, stockLines = 1)
         val first = File(OutletStore.root(context), "BIG1").listFiles()!!.first()
         val copy = File(context.cacheDir, "big.json")
