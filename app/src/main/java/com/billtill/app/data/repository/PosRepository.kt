@@ -1,5 +1,8 @@
 package com.billtill.app.data.repository
 
+import com.billtill.app.R
+import com.billtill.app.i18n.str
+import com.billtill.app.util.qtyText
 import com.billtill.app.data.PayPart
 import com.billtill.app.data.AdvanceMath
 import androidx.room.withTransaction
@@ -587,8 +590,19 @@ class PosRepository(private val db: AppDatabase) {
         db.borrowedItemDao().update(
             item.copy(settledAt = System.currentTimeMillis(), settledBy = BorrowedItem.SETTLED_RETURNED)
         )
-        // Given back in kind: nothing was paid, so it cost what our own does.
+        // Given back in kind: the goods cost what our own do. Money already paid
+        // for them is gone all the same, so it becomes an expense (owner's rule, 28 Dec).
         recostSoldLine(item, null)
+        if (item.paidAmount > 0.0) {
+            db.expenseDao().insert(
+                Expense(
+                    categoryName = str(R.string.outside_item_category),
+                    amount = money(item.paidAmount),
+                    note = listOfNotNull(item.shopName, "${item.itemName} × ${item.quantity.qtyText()} ${item.unit}", item.invoiceNo).joinToString(" · "),
+                    createdAt = System.currentTimeMillis()
+                )
+            )
+        }
     }
 
     /**

@@ -1268,4 +1268,8 @@
     <string name="stock_below_zero">Stock can\'t be below 0.</string>
     <string name="expense_needs_both">Choose a category and enter an amount above 0.</string>
     <string name="enter_quantity">Enter a quantity above 0.</string>
+    <string name="outside_item_category">Outside items</string>
+    <string name="void_charge_question">A payment charge of %1$s was also taken with a later payment. Give it back too?</string>
+    <string name="void_charge_give">Yes, give the customer back %1$s</string>
+    <string name="void_charge_keep">No, give back only %1$s</string>
 </resources>

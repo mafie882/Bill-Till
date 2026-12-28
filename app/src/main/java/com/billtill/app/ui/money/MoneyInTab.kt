@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 
 /** Money that came in without a bill or sale, recorded in detail. */
 @Composable
-internal fun MoneyInTab(staffName: String?) {
+internal fun MoneyInTab(staffName: String?, canDelete: Boolean) {
     val repository = billTillApp().repository
     val scope = rememberCoroutineScope()
     val entries by remember { repository.observeMoneyIn() }.collectAsState(initial = emptyList())
@@ -67,6 +67,7 @@ internal fun MoneyInTab(staffName: String?) {
         MoneyInDialog(
             existing = existing,
             staffName = staffName,
+            canDelete = canDelete,
             onDismiss = { close() },
             onSave = { entry ->
                 close()
@@ -158,6 +159,7 @@ internal fun MoneyInTab(staffName: String?) {
 private fun MoneyInDialog(
     existing: MoneyIn?,
     staffName: String?,
+    canDelete: Boolean,
     onDismiss: () -> Unit,
     onSave: (MoneyIn) -> Unit,
     onDelete: (MoneyIn) -> Unit
@@ -211,7 +213,7 @@ private fun MoneyInDialog(
         }
     }
 
-    if (confirmDelete && existing != null) {
+    if (confirmDelete && canDelete && existing != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(str(R.string.delete_record_q)) },
@@ -288,7 +290,7 @@ private fun MoneyInDialog(
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(note, { note = it }, label = { Text(str(R.string.more_details_note)) }, modifier = Modifier.fillMaxWidth())
-                if (existing != null) {
+                if (existing != null && canDelete) {
                     TextButton(onClick = { confirmDelete = true }) {
                         Text(str(R.string.delete_record), color = MaterialTheme.colorScheme.error)
                     }

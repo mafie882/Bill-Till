@@ -1,5 +1,7 @@
 package com.billtill.app
 
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import android.content.pm.ActivityInfo
 import android.util.Log
 import androidx.annotation.StringRes
@@ -203,7 +205,6 @@ class ScreensBugTest {
         assertTrue("BUG: typing the phone in Bangla digits finds no customer", found)
     }
 
-    @Ignore("Owner to decide where money paid on a returned outside item goes")
     @Test fun moneyPaidForAnOutsideItemStaysInTheCostWhenTheItemIsGivenBack() {
         val id = runBlocking { repository.saveProduct(Product(name = "Elbow", sellPrice = 100.0, costPrice = 50.0), 10.0) }
         val product = runBlocking { repository.getProduct(id)!! }
@@ -239,7 +240,6 @@ class ScreensBugTest {
         assertTrue("CHOICE: the 30 already paid is in no figure. $line", after.cost + after.expenses >= 79.99)
     }
 
-    @Ignore("Owner to decide whether a payment charge is given back on void")
     @Test fun voidingADueBillGivesBackThePaymentChargeToo() {
         val product = TestShop.product("Due item")
         val invoice = runBlocking {
@@ -257,11 +257,13 @@ class ScreensBugTest {
         rule.waitForIdle()
         scrollTap(string(R.string.void_button))
         waitForText(string(R.string.void_title, invoice))
-        val withCharge = count(string(R.string.void_give_back, Money.format(62.0))) > 0
-        val without = count(string(R.string.void_give_back, Money.format(60.0))) > 0
-        val line = "Void after a 60 payment + 2 charge: says give back 62: $withCharge, says 60: $without"
-        Log.i("BILLTEST", line)
-        assertTrue("CHOICE: $line", withCharge)
+        val give = string(R.string.void_charge_give, Money.format(62.0))
+        waitForText(give)
+        assertTrue("no choice to keep the charge", count(string(R.string.void_charge_keep, Money.format(60.0))) > 0)
+        rule.onNodeWithText(string(R.string.void_reason)).performScrollTo().performTextInput("test")
+        rule.onNodeWithText(string(R.string.void_confirm)).assertIsNotEnabled()
+        scrollTap(give)
+        rule.onNodeWithText(string(R.string.void_confirm)).assertIsEnabled()
     }
 
     private fun checkMoneyTabs(language: AppLanguage) {

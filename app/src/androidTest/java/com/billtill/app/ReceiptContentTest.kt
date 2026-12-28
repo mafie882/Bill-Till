@@ -34,7 +34,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
-import kotlin.math.min
 
 /** What bills, receipts and labels say, not only that they draw. */
 class ReceiptContentTest {
@@ -141,15 +140,11 @@ class ReceiptContentTest {
         assertEquals("DUE wraps", lineHeight("{{due_amount}}", 100.0), lineHeight("{{due_amount}}", 1_234_567.0), 0.5f)
     }
 
-    /** The same sum as BillOutput's print adapter (private), for the most generous A4 page. */
-    @Ignore("Owner to decide whether long bills get more A4 pages")
-    @Test fun aSixtyLineBillIsStillReadableOnAFullPage() {
-        val items = (1..60).map { SaleItem(saleId = 0, productId = null, productName = "Item $it", quantity = 1.0, unitPrice = 10.0) }
-        val renderer = ReceiptRenderer(BillData.of(context, sale(600.0), items, emptyList()))
-        val laid = renderer.layout(TemplateStore.load(context))
-        val scale = min(100f * 72f / 25.4f / laid.widthDp, 842f / laid.canvasHeightDp)
-        val size = laid.elements.first { it.type == ElementType.ITEMS_TABLE }.fontSize * scale
-        assertTrue("item text prints at $size pt on a page ${laid.canvasHeightDp} dots tall", size >= 6f)
+    @Test fun theFooterCanBeLeftEmpty() {
+        SettingsPrefs.setFooterMessage(context, "")
+        assertEquals("", SettingsPrefs.footerMessage(context))
+        // What older versions stored for "none of my own": puts the default back for the other tests.
+        SettingsPrefs.setFooterMessage(context, "Thank you!")
     }
 
     /** The first picture in an ESC/POS label stream, one Boolean per dot, row by row. */

@@ -273,15 +273,15 @@ object SettingsPrefs {
         prefs(context).edit().putString(KEY_BUSINESS_LOGO_PATH, path).apply()
     }
 
-    /** The closing line on every bill: the owner's own, or "Thank you!" in the bill language. */
+    /** The closing line on every bill: the owner's own (which may be empty), or "Thank you!" in the bill language. */
     fun footerMessage(context: Context): String =
         prefs(context).getString(KEY_FOOTER_MESSAGE, null)
-            ?.takeUnless { it.isBlank() || it == OLD_DEFAULT_FOOTER }
+            ?.takeUnless { it == OLD_DEFAULT_FOOTER }
             ?: docStr(R.string.doc_thank_you)
 
     fun setFooterMessage(context: Context, value: String) {
         prefs(context).edit().apply {
-            if (value.isBlank()) remove(KEY_FOOTER_MESSAGE) else putString(KEY_FOOTER_MESSAGE, value)
+            putString(KEY_FOOTER_MESSAGE, value)
         }.apply()
     }
 

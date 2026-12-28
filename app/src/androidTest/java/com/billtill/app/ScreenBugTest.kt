@@ -73,7 +73,6 @@ class ScreenBugTest {
         )
     }
 
-    @Ignore("Owner to decide who may delete Money in records")
     @Test fun aCashierCannotDeleteAMoneyInRecord() {
         runBlocking {
             repository.saveStaff(StaffUser(name = "Admin", pin = "1111", role = "ADMIN"))
@@ -88,6 +87,25 @@ class ScreenBugTest {
         rule.onAllNodesWithText("Rahim", substring = true).onFirst().performClick()
         rule.waitForIdle()
         assertTrue("BUG: a cashier is offered Delete record", count(string(R.string.delete_record)) == 0)
+    }
+
+    @Test fun aCashierCannotEditACustomer() {
+        runBlocking {
+            repository.saveStaff(StaffUser(name = "Admin", pin = "1111", role = "ADMIN"))
+            repository.saveStaff(StaffUser(name = "Cashier", pin = "3333"))
+            repository.saveCustomer(com.billtill.app.data.entity.Customer(name = "Karim"))
+        }
+        SettingsPrefs.setRequireStaffPin(TestShop.context, true)
+        enterPin("3333")
+        tap(string(R.string.nav_settings))
+        scrollTap(string(R.string.manage_customers))
+        rule.waitUntil(10_000) { count("Karim") > 0 }
+        tap("Karim")
+        rule.waitUntil(10_000) { count(string(R.string.no_sales_for_customer)) > 0 }
+        assertTrue(
+            "a cashier is offered Edit on a customer",
+            rule.onAllNodesWithContentDescription(string(R.string.edit)).fetchSemanticsNodes().isEmpty()
+        )
     }
 
     @Test fun aHalfTypedCustomerSurvivesARotation() {

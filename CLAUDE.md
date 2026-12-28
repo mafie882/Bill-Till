@@ -295,7 +295,16 @@ on it.
 - Deleting a product, customer, category or expense asks first
   (`ConfirmDeleteDialog`).
 - Borrowed money and advance orders can be deleted (owner asked, 22 Dec),
-  after a confirmation, by an admin only when the PIN lock is on. Deleting an
+  after a confirmation, by an admin only when the PIN lock is on. The same
+  holds for Money in and Items from outside, and for editing a saved customer
+  (owner's rule, 28 Dec).
+- "Gave item back" on a part-paid outside item records what was paid as an
+  expense (owner's rule, 28 Dec; `markBorrowedReturned`).
+- Voiding a due bill asks whether to give back the payment charges taken with
+  later due payments (owner's rule, 28 Dec). The answer isn't stored.
+- The bill footer may be left empty: a stored "" stays empty, only a missing
+  setting gives "Thank you!".
+- A long bill is shrunk to fit one A4 page (owner's choice, 28 Dec). Deleting an
   expense category leaves saved expenses as they are.
 - Invoice numbers are checked to be unused (`DocumentNumbers.nextInvoiceNo`).
   There is deliberately no unique index: old data or a backup holding a repeat

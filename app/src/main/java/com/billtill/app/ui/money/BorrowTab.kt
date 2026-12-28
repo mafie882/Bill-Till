@@ -43,7 +43,7 @@ internal fun BorrowTab(onOpenReceipt: (Long) -> Unit, canDelete: Boolean) {
             FilterChip(selected = !showItems, onClick = { showItems = false }, label = { Text(str(R.string.money)) })
             FilterChip(selected = showItems, onClick = { showItems = true }, label = { Text(str(R.string.items_from_outside)) })
         }
-        if (showItems) BorrowedItemsList(onOpenReceipt) else PayablesTab(canDelete)
+        if (showItems) BorrowedItemsList(onOpenReceipt, canDelete) else PayablesTab(canDelete)
     }
 }
 
@@ -61,7 +61,7 @@ private fun BorrowedItem.state(): String = when {
 }
 
 @Composable
-private fun BorrowedItemsList(onOpenReceipt: (Long) -> Unit) {
+private fun BorrowedItemsList(onOpenReceipt: (Long) -> Unit, canDelete: Boolean) {
     val repository = billTillApp().repository
     val scope = rememberCoroutineScope()
     val items by remember { repository.observeBorrowedItems() }.collectAsState(initial = emptyList())
@@ -84,7 +84,7 @@ private fun BorrowedItemsList(onOpenReceipt: (Long) -> Unit) {
     }
     // Looked up by id each time, so the dialog follows what was just saved.
     items.firstOrNull { it.id == openId }?.let { item ->
-        BorrowedItemDialog(item = item, onOpenReceipt = onOpenReceipt, onDismiss = { openId = null })
+        BorrowedItemDialog(item = item, canDelete = canDelete, onOpenReceipt = onOpenReceipt, onDismiss = { openId = null })
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -151,7 +151,7 @@ private fun BorrowedItemsList(onOpenReceipt: (Long) -> Unit) {
 
 /** One item: set its price, pay it, give it back, open its bill or delete it. */
 @Composable
-private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit, onDismiss: () -> Unit) {
+private fun BorrowedItemDialog(item: BorrowedItem, canDelete: Boolean, onOpenReceipt: (Long) -> Unit, onDismiss: () -> Unit) {
     val repository = billTillApp().repository
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -162,7 +162,7 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val isOpen = item.settledAt == null
 
-    if (confirmDelete) {
+    if (confirmDelete && canDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(str(R.string.delete_record_q)) },
@@ -248,8 +248,10 @@ private fun BorrowedItemDialog(item: BorrowedItem, onOpenReceipt: (Long) -> Unit
                         }
                     }) { Text(str(R.string.open_bill, invoiceNo)) }
                 }
-                TextButton(onClick = { confirmDelete = true }) {
-                    Text(str(R.string.delete_record), color = MaterialTheme.colorScheme.error)
+                if (canDelete) {
+                    TextButton(onClick = { confirmDelete = true }) {
+                        Text(str(R.string.delete_record), color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         },

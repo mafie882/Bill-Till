@@ -326,7 +326,9 @@ fun BillTillNavGraph() {
                 CustomerDetailScreen(
                     customerId = customerId,
                     onBack = { navController.popBackStack() },
-                    onOpenReceipt = { id -> navController.navigate(Screen.Receipt.create(id)) }
+                    onOpenReceipt = { id -> navController.navigate(Screen.Receipt.create(id)) },
+                    // Changing a saved customer is for admins once the PIN lock is on.
+                    canEdit = !cartViewModel.requireStaffPin || cartViewModel.loggedInStaffRole == "ADMIN"
                 )
             }
         }

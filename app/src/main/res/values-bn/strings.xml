@@ -1255,4 +1255,8 @@
     <string name="stock_below_zero">স্টক ০ এর কম হতে পারে না।</string>
     <string name="expense_needs_both">একটি ক্যাটাগরি বেছে নিন এবং ০ এর বেশি পরিমাণ লিখুন।</string>
     <string name="enter_quantity">০ এর বেশি পরিমাণ লিখুন।</string>
+    <string name="outside_item_category">বাইরের পণ্য</string>
+    <string name="void_charge_question">পরে টাকা নেওয়ার সময় %1$s পেমেন্ট চার্জও নেওয়া হয়েছিল। সেটাও ফেরত দেবেন?</string>
+    <string name="void_charge_give">হ্যাঁ, গ্রাহককে %1$s ফেরত দিন</string>
+    <string name="void_charge_keep">না, শুধু %1$s ফেরত দিন</string>
 </resources>

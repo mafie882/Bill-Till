@@ -27,7 +27,8 @@ import com.billtill.app.util.Money
 fun CustomerDetailScreen(
     customerId: Long,
     onBack: () -> Unit,
-    onOpenReceipt: (Long) -> Unit
+    onOpenReceipt: (Long) -> Unit,
+    canEdit: Boolean
 ) {
     val vm = appViewModel { app -> CustomerViewModel(app.repository) }
     var customer by remember { mutableStateOf<Customer?>(null) }
@@ -41,7 +42,7 @@ fun CustomerDetailScreen(
     }
 
     // Not until the customer is loaded: without one the dialog would add a new customer.
-    if (showEditDialog && customer != null) {
+    if (canEdit && showEditDialog && customer != null) {
         CustomerEditDialog(
             initial = customer,
             onDismiss = { showEditDialog = false },
@@ -64,8 +65,10 @@ fun CustomerDetailScreen(
                     IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = str(R.string.back)) }
                 },
                 actions = {
-                    IconButton(onClick = { showEditDialog = true }) {
-                        Icon(Icons.Default.Edit, contentDescription = str(R.string.edit))
+                    if (canEdit) {
+                        IconButton(onClick = { showEditDialog = true }) {
+                            Icon(Icons.Default.Edit, contentDescription = str(R.string.edit))
+                        }
                     }
                 }
             )
