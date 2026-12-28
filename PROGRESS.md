@@ -7,6 +7,17 @@ The fixes were **merged into `master` on 28 Dec**, and `latest-master` (the
 download your users get) was rebuilt with them. Nothing was run on a real phone
 or printer. There is no database change.
 
+## Two gaps found on 29 Dec (branch `fix/staff-guard-and-outlet-memory`, not merged)
+
+Both were reproduced on the emulator (Android 11) before being fixed. With the
+fixes: release build and unit tests passed; 76 emulator tests run, 72 passed,
+4 skipped, 0 failed. Not run on a real phone. No database change.
+
+- Bug 1 was only partly fixed: if Android closed the app in the background while
+  an admin was on the Staff screen, a cashier who unlocked next got that screen.
+- S8 was only partly fixed: with shared stock, importing day files and sending a
+  catalog still held every file in memory, and ran out on very large files.
+
 ## Test results
 
 On GitHub Actions, for the last app change:
