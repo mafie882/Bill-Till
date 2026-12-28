@@ -65,7 +65,7 @@ object DocData {
             add(if (r.statusIsDue) ShowWhen.DUE else ShowWhen.PAID)
             if (customer.isNotBlank()) add(ShowWhen.HAS_CUSTOMER)
         }
-        return BillData(values, emptyList(), emptyList(), logo, tags = tags)
+        return BillData(values, emptyList(), emptyList(), logo, voided = r.voided, tags = tags)
     }
 
     fun quotation(

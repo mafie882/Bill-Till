@@ -1,5 +1,7 @@
 package com.billtill.app.ui.customers
 
+import com.billtill.app.util.latinDigits
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import androidx.compose.foundation.clickable
@@ -30,17 +32,17 @@ fun CustomerListScreen(
 ) {
     val vm = appViewModel { app -> CustomerViewModel(app.repository) }
     val customers by vm.customers.collectAsState()
-    var showAddDialog by remember { mutableStateOf(false) }
+    var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Customer?>(null) }
-    var searchText by remember { mutableStateOf("") }
+    var searchText by rememberSaveable { mutableStateOf("") }
     val filteredCustomers = remember(customers, searchText) {
         if (searchText.isBlank()) {
             customers
         } else {
-            val q = searchText.trim().lowercase()
+            val q = searchText.latinDigits().trim().lowercase()
             customers.filter {
-                it.name.lowercase().contains(q) ||
-                    (it.phone?.lowercase()?.contains(q) == true) ||
+                it.name.latinDigits().lowercase().contains(q) ||
+                    (it.phone?.latinDigits()?.lowercase()?.contains(q) == true) ||
                     (it.email?.lowercase()?.contains(q) == true)
             }
         }
@@ -132,10 +134,10 @@ fun CustomerEditDialog(
     onDismiss: () -> Unit,
     onSave: (Customer) -> Unit
 ) {
-    var name by remember { mutableStateOf(initial?.name ?: "") }
-    var phone by remember { mutableStateOf(initial?.phone ?: "") }
-    var email by remember { mutableStateOf(initial?.email ?: "") }
-    var note by remember { mutableStateOf(initial?.note ?: "") }
+    var name by rememberSaveable(initial?.id) { mutableStateOf(initial?.name ?: "") }
+    var phone by rememberSaveable(initial?.id) { mutableStateOf(initial?.phone ?: "") }
+    var email by rememberSaveable(initial?.id) { mutableStateOf(initial?.email ?: "") }
+    var note by rememberSaveable(initial?.id) { mutableStateOf(initial?.note ?: "") }
 
     AlertDialog(
         onDismissRequest = onDismiss,

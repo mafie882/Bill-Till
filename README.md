@@ -201,7 +201,8 @@ reach a receipt printer you paired yourself).
   it, with a reason. Its stock goes back, and the bill and the payments taken
   on it drop out of sales, profit, dues and reports. It stays in sales history
   marked VOID (search "void" to find them) and prints and shares with a VOID
-  mark. A bill with returns on it, or one part-paid with exchanged goods, is
+  mark. If a payment charge was taken with a later due payment, it asks whether
+  to give that back too. A bill with returns on it, or one part-paid with exchanged goods, is
   returned instead
 - **Sales history** (in the Sell screen's ⋮ menu) — every past sale, tap
   through to its receipt. Search bills by invoice number, customer name, phone
@@ -210,8 +211,8 @@ reach a receipt printer you paired yourself).
 
 ### Customers
 
-- A customer list with search by name, phone or email; add and edit with name,
-  phone, email and note; a customer page with their sales and total spent
+- A customer list with search by name, phone or email; add and edit (editing
+  is for admins when the PIN lock is on) with name, phone, email and note; a customer page with their sales and total spent
 - A search picker on checkout and on new quotations to find a saved customer
   by name or phone number
 
@@ -258,7 +259,8 @@ The **Money** tab in the bottom bar has five sections:
 - **Borrow → Items from outside** — items taken from other shops. A cart item
   marked "sourced from another shop" is listed here once sold (with its bill
   number), and others can be added by hand. Enter what is owed for an item,
-  record full or partial payments, or mark that the same item was given back
+  record full or partial payments, or mark that the same item was given back.
+  Money already paid on a given-back item is recorded as an expense
 - **Advance** — take a deposit for stock that isn't in yet, print an advance
   receipt (thermal or A4) or share it. Type the customer's name, or search
   saved customers by name or phone number. When the goods are sold, *Use an
@@ -269,8 +271,9 @@ The **Money** tab in the bottom bar has five sections:
 - **Expenses** — categorized expense tracking with custom categories. To delete
   a category, open an expense, select it and tap *Delete category*; saved
   expenses keep the name
-- **Deleting mistakes** — borrowed-money entries and advance orders have a
-  *Delete* button that asks first (admins only when the PIN lock is on)
+- **Deleting mistakes** — borrowed-money entries, items from outside, money in
+  and advance orders have a *Delete* button that asks first (admins only when
+  the PIN lock is on)
 - **Money in** — money that comes in without any bill or sale: amount, what it
   is for, who it came from and their phone, date, how it was received and a
   note, with a money receipt to print or share
@@ -427,7 +430,7 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
 - **Printer** — thermal paper width, 58 mm or 80 mm
 - **Bill design** — the bill designer (above); its *Fields* button shows or
   hides staff name, customer name, address, phone, item notes and amount in
-  words, and sets the footer message. These also apply to money receipts
+  words, and sets the footer message (it can be left empty). These also apply to money receipts
 - **Backup & restore** — save everything in the app to a single .zip file you
   choose where to keep: sales and refunds (with credit/due details and the
   due payments received), products,

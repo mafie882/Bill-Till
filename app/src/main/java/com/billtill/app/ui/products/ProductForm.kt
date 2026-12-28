@@ -29,6 +29,7 @@ internal fun productFormProblem(
         notANumber(costPrice) || negative(costPrice) -> needsNumber(str(R.string.cost_price))
         notANumber(taxPercent) || negative(taxPercent) -> needsNumber(str(R.string.tax_percent))
         notANumber(stockQty) -> needsNumber(str(R.string.stock_on_hand))
+        negative(stockQty) -> str(R.string.stock_below_zero)
         notANumber(lowStockThreshold) -> needsNumber(str(R.string.low_stock_alert_at))
         else -> null
     }

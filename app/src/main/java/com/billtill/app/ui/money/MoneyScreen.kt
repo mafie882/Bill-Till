@@ -71,7 +71,7 @@ fun MoneyScreen(
                 MoneyTab.BORROW -> BorrowTab(onOpenReceipt, canDelete)
                 MoneyTab.ADVANCE -> AdvanceOrdersTab(canDelete)
                 MoneyTab.EXPENSES -> ExpensesTab(onAdd = onAddExpense, onEdit = onEditExpense)
-                MoneyTab.MONEY_IN -> MoneyInTab(cartViewModel.loggedInStaffName)
+                MoneyTab.MONEY_IN -> MoneyInTab(cartViewModel.loggedInStaffName, canDelete)
             }
         }
     }

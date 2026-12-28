@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 
 /** Money that came in without a bill or sale, recorded in detail. */
 @Composable
-internal fun MoneyInTab(staffName: String?) {
+internal fun MoneyInTab(staffName: String?, canDelete: Boolean) {
     val repository = billTillApp().repository
     val scope = rememberCoroutineScope()
     val entries by remember { repository.observeMoneyIn() }.collectAsState(initial = emptyList())
@@ -52,7 +52,7 @@ internal fun MoneyInTab(staffName: String?) {
     // The entry being edited is found again by id (a MoneyIn can't go in a Bundle).
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val editing = entries.firstOrNull { it.id == editingId }
-    var receiptToShow by remember { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
+    var receiptToShow by rememberSaveable { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
 
     receiptToShow?.let { (receipt, heading) ->
         MoneyReceiptDialog(receipt = receipt, heading = heading, onDismiss = { receiptToShow = null })
@@ -67,8 +67,11 @@ internal fun MoneyInTab(staffName: String?) {
         MoneyInDialog(
             existing = existing,
             staffName = staffName,
+            canDelete = canDelete,
             onDismiss = { close() },
-            onSave = { entry ->
+            onSave = onSave@{ entry ->
+                // A second tap can land before the dialog is gone; save only once.
+                if (!showAdd && editingId == null) return@onSave
                 close()
                 scope.launch {
                     val id = repository.saveMoneyIn(entry)
@@ -158,6 +161,7 @@ internal fun MoneyInTab(staffName: String?) {
 private fun MoneyInDialog(
     existing: MoneyIn?,
     staffName: String?,
+    canDelete: Boolean,
     onDismiss: () -> Unit,
     onSave: (MoneyIn) -> Unit,
     onDelete: (MoneyIn) -> Unit
@@ -211,7 +215,7 @@ private fun MoneyInDialog(
         }
     }
 
-    if (confirmDelete && existing != null) {
+    if (confirmDelete && canDelete && existing != null) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text(str(R.string.delete_record_q)) },
@@ -288,7 +292,7 @@ private fun MoneyInDialog(
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(note, { note = it }, label = { Text(str(R.string.more_details_note)) }, modifier = Modifier.fillMaxWidth())
-                if (existing != null) {
+                if (existing != null && canDelete) {
                     TextButton(onClick = { confirmDelete = true }) {
                         Text(str(R.string.delete_record), color = MaterialTheme.colorScheme.error)
                     }

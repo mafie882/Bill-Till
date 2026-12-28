@@ -334,4 +334,22 @@ class ShopFiguresTest {
         assertEquals(600.0, all.payments.getValue("Cash"), delta)
         assertEquals(400.0, all.payments.getValue("Bank transfer (City Bank)"), delta)
     }
+
+    @Test
+    fun `reading day files one at a time gives the same figures`() {
+        fun day(total: Double, spent: Double) = OutletDayFile(
+            sales = listOf(OutletSale(sale(total), listOf(item("Rice", 1.0, total, total / 2)), 0.0)),
+            expenses = listOf(expense(spent))
+        )
+        val files = listOf(day(100.0, 5.0), day(250.0, 0.0), day(40.0, 7.0))
+        val together = ShopFigures.fromDayFiles(files, 90.0, 2)
+        val apart = ShopFigures.fromDayFilesOneByOne(files.asSequence(), 90.0, 2)
+        assertEquals(together.saleCount, apart.saleCount)
+        assertEquals(together.totalSales, apart.totalSales, delta)
+        assertEquals(together.netProfit, apart.netProfit, delta)
+        assertEquals(together.payments, apart.payments)
+        assertEquals(together.products, apart.products)
+        assertEquals(together.owedNow, apart.owedNow, delta)
+        assertEquals(together.owedCount, apart.owedCount)
+    }
 }

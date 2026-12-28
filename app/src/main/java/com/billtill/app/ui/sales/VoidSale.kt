@@ -1,5 +1,12 @@
 package com.billtill.app.ui.sales
 
+import com.billtill.app.data.money
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.selection.selectable
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -70,7 +77,11 @@ internal fun VoidSaleDialog(
     val context = LocalContext.current
     var checked by remember { mutableStateOf(false) }
     var blocker by remember { mutableStateOf<VoidResult?>(null) }
+    // Payment charges taken with later due payments; they are on top of what the bill counts as paid.
+    var laterCharges by remember { mutableStateOf(0.0) }
+    var giveCharge by rememberSaveable { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(sale.id) {
+        laterCharges = money(vm.getDuePayments(sale.id).sumOf { it.charge ?: 0.0 })
         blocker = vm.voidBlocker(sale)
         checked = true
     }
@@ -100,11 +111,28 @@ internal fun VoidSaleDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(str(R.string.void_explain))
                 Spacer(Modifier.height(8.dp))
-                Text(
-                    if (giveBack > 0.009) str(R.string.void_give_back, Money.format(giveBack))
-                    else str(R.string.void_nothing_to_give),
-                    fontWeight = FontWeight.Bold
-                )
+                if (laterCharges > 0.009) {
+                    Text(str(R.string.void_charge_question, Money.format(laterCharges)), fontWeight = FontWeight.Bold)
+                    listOf(
+                        true to str(R.string.void_charge_give, Money.format(money(giveBack + laterCharges))),
+                        false to str(R.string.void_charge_keep, Money.format(giveBack))
+                    ).forEach { (value, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().selectable(selected = giveCharge == value, onClick = { giveCharge = value }),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = giveCharge == value, onClick = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(label, Modifier.padding(vertical = 8.dp))
+                        }
+                    }
+                } else {
+                    Text(
+                        if (giveBack > 0.009) str(R.string.void_give_back, Money.format(giveBack))
+                        else str(R.string.void_nothing_to_give),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
                 if (advance > 0.009) {
                     Spacer(Modifier.height(8.dp))
                     Text(str(R.string.void_advance_note, Money.format(advance), sale.advanceOrderNo.orEmpty()))
@@ -128,7 +156,7 @@ internal fun VoidSaleDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = reason.isNotBlank() && !saving,
+                enabled = reason.isNotBlank() && !saving && (laterCharges <= 0.009 || giveCharge != null),
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 onClick = {
                     saving = true

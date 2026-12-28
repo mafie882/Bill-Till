@@ -159,6 +159,12 @@ class OutletsViewModel(
                 outlets = emptyList()
                 allShops = null
                 loadError = str(R.string.outlets_load_failed, e.message ?: e.javaClass.simpleName)
+            } catch (e: OutOfMemoryError) {
+                if (thisLoad != latestLoad) return@launch
+                thisShop = null
+                outlets = emptyList()
+                allShops = null
+                loadError = str(R.string.outlets_load_failed, e.javaClass.simpleName)
             }
             loading = false
         }
@@ -171,14 +177,16 @@ class OutletsViewModel(
         return OutletStore.shops(appContext).map { code ->
             val have = OutletStore.days(appContext, code).toSet()
             val inPeriod = periodDays.filter { it in have }
-            val files = inPeriod.mapNotNull { OutletStore.load(appContext, code, it) }
             // Dues and stock are "as of now", so they come from the newest file, whatever day it covers.
             val latest = have.maxOrNull()?.let { OutletStore.load(appContext, code, it) }
             val dues = latest?.dues.orEmpty()
             OutletView(
                 code = code,
                 name = latest?.shopName.orEmpty().ifBlank { code },
-                figures = ShopFigures.fromDayFiles(files, dues.sumOf { it.dueAmount ?: 0.0 }, dues.size),
+                figures = ShopFigures.fromDayFilesOneByOne(
+                    inPeriod.asSequence().mapNotNull { OutletStore.load(appContext, code, it) },
+                    dues.sumOf { it.dueAmount ?: 0.0 }, dues.size
+                ),
                 daysReceived = inPeriod.size,
                 periodDays = periodDays.size,
                 missingDays = periodDays.filter { it !in have },

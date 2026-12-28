@@ -46,8 +46,10 @@ data class MoneyReceipt(
      * This receipt's own lines, already formatted, by placeholder name ("order_total", "received_now", …).
      * A blank value hides the line that shows it.
      */
-    val fields: Map<String, String> = emptyMap()
-)
+    val fields: Map<String, String> = emptyMap(),
+    /** The bill it belongs to was voided, so it prints marked as such. */
+    val voided: Boolean = false
+) : java.io.Serializable // kept while the phone is turned
 
 /** Payment method as shown: "Bank transfer (DBBL)", "Cash", … in the screen's language, or the bill's when [onBill]. */
 fun paymentLabel(method: String?, bankName: String?, onBill: Boolean = false): String {
@@ -92,7 +94,9 @@ object MoneyReceipts {
             customerName = order.customerName,
             staffName = null,
             amountReceived = order.received(),
-            status = status,
+            // Money already handed back is said on the paper, whatever became of the order.
+            status = order.givenBackAmount?.takeIf { it > 0.0 }
+                ?.let { status + "\n" + docStr(R.string.doc_given_back_line, Money.format(it)) } ?: status,
             statusIsDue = order.status == "PENDING" && balanceDue,
             note = order.note,
             kind = DocKind.ADVANCE_RECEIPT,
@@ -100,7 +104,8 @@ object MoneyReceipts {
                 "order" to order.itemsDescription,
                 "order_total" to if (hasTotal) Money.format(order.totalEstimate) else "",
                 "advance" to Money.format(order.advanceAmount),
-                "balance_to_pay" to if (hasTotal) Money.format(balance) else "",
+                // A cancelled or fulfilled order has nothing left to ask for.
+                "balance_to_pay" to if (hasTotal && order.status == "PENDING") Money.format(balance) else "",
                 "paid_by" to (order.paymentMethod?.let { paymentLabel(it, order.bankName, onBill = true) }.orEmpty())
             ) + chargeFields(order.charge, order.received(), order.paymentMethod, order.bankName)
         )
@@ -139,8 +144,12 @@ object MoneyReceipts {
             customerName = sale.customerName,
             staffName = payment.staffName,
             amountReceived = payment.received(),
-            status = if (stillDue) docStr(R.string.doc_balance_due_line, Money.format(dueAfter)) else docStr(R.string.doc_bill_fully_paid),
-            statusIsDue = stillDue,
+            status = when {
+                sale.isVoided -> docStr(R.string.doc_void)
+                stillDue -> docStr(R.string.doc_balance_due_line, Money.format(dueAfter))
+                else -> docStr(R.string.doc_bill_fully_paid)
+            },
+            statusIsDue = stillDue && !sale.isVoided,
             note = payment.note,
             kind = DocKind.DUE_RECEIPT,
             fields = mapOf(
@@ -155,7 +164,8 @@ object MoneyReceipts {
                 "due_before" to Money.format(payment.dueBefore),
                 "received_now" to Money.format(payment.amount),
                 "balance_due" to Money.format(dueAfter)
-            ) + chargeFields(payment.charge, payment.received(), payment.paymentMethod, payment.bankName)
+            ) + chargeFields(payment.charge, payment.received(), payment.paymentMethod, payment.bankName),
+            voided = sale.isVoided
         )
     }
 }

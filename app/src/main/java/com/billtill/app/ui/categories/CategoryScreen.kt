@@ -1,5 +1,6 @@
 package com.billtill.app.ui.categories
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import androidx.compose.foundation.layout.*
@@ -21,7 +22,7 @@ import com.billtill.app.ui.common.appViewModel
 fun CategoryScreen(onBack: () -> Unit) {
     val vm = appViewModel { app -> CategoryViewModel(app.repository) }
     val categories by vm.categories.collectAsState()
-    var newName by remember { mutableStateOf("") }
+    var newName by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf<Category?>(null) }
 
     deleting?.let { category ->

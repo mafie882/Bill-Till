@@ -125,6 +125,8 @@ private fun RestockDialog(
 ) {
     var qtyText by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
+    // Set by a press of Add that had nothing it could add.
+    var refused by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -135,8 +137,12 @@ private fun RestockDialog(
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = qtyText,
-                    onValueChange = { qtyText = it },
+                    onValueChange = { qtyText = it; refused = false },
                     label = { Text(str(R.string.qty_to_add)) },
+                    isError = refused,
+                    supportingText = if (refused) {
+                        { Text(str(R.string.enter_quantity)) }
+                    } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -152,7 +158,7 @@ private fun RestockDialog(
         confirmButton = {
             TextButton(onClick = {
                 val qty = qtyText.toAmountOrNull() ?: 0.0
-                if (qty > 0) onConfirm(qty, note.ifBlank { null })
+                if (qty > 0) onConfirm(qty, note.ifBlank { null }) else refused = true
             }) { Text(str(R.string.add_stock)) }
         },
         dismissButton = {

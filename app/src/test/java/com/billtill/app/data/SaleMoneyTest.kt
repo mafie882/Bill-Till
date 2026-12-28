@@ -70,4 +70,22 @@ class SaleMoneyTest {
         val s = sale(total = 100.0, paid = 10.0, due = 90.0)
         assertEquals(0.0, s.moneyAtSale(listOf(payment(30.0))), delta)
     }
+
+    // ------------------------------------------------------------ moneyRefunded
+
+    private fun returned(refunded: Double, paid: Double, due: Double) =
+        sale(total = 1000.0, paid = paid, due = due).copy(refundedAmount = refunded)
+
+    @Test fun aReturnThatOnlyLoweredTheDueHandedNothingBack() {
+        assertEquals(0.0, returned(refunded = 500.0, paid = 400.0, due = 100.0).moneyRefunded(), delta)
+    }
+
+    @Test fun whatIsLeftAfterClearingTheDueWasHandedBack() {
+        // 600 was owed; an 800 return clears it and hands back 200.
+        assertEquals(200.0, returned(refunded = 800.0, paid = 400.0, due = 0.0).moneyRefunded(), delta)
+    }
+
+    @Test fun creditUsedInAnExchangeWasNotHandedBack() {
+        assertEquals(50.0, returned(refunded = 300.0, paid = 1000.0, due = 0.0).moneyRefunded(usedInExchange = 250.0), delta)
+    }
 }

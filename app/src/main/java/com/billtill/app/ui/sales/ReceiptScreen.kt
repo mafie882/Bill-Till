@@ -1,5 +1,6 @@
 package com.billtill.app.ui.sales
 
+import com.billtill.app.data.moneyRefunded
 import com.billtill.app.util.chargeLabel
 import com.billtill.app.util.chargeName
 import com.billtill.app.data.paymentParts
@@ -70,8 +71,9 @@ fun ReceiptScreen(
     var items by remember { mutableStateOf<List<SaleItem>>(emptyList()) }
     var duePayments by remember { mutableStateOf<List<DuePayment>>(emptyList()) }
     var showReceivePayment by rememberSaveable { mutableStateOf(false) }
-    var moneyReceipt by remember { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
+    var moneyReceipt by rememberSaveable { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
     var returns by remember { mutableStateOf<List<Pair<Refund, List<RefundItem>>>>(emptyList()) }
+    val refunds = remember(returns) { returns.map { it.first } }
     var returnedQty by remember { mutableStateOf<Map<Long, Double>>(emptyMap()) }
     var showPrintMethodDialog by rememberSaveable { mutableStateOf(false) }
     var showPrinterPicker by rememberSaveable { mutableStateOf(false) }
@@ -138,7 +140,7 @@ fun ReceiptScreen(
                         TextButton(onClick = {
                             showPrintMethodDialog = false
                             val businessName = SettingsPrefs.businessName(context).ifBlank { "Bill Till" }
-                            val html = buildReceiptHtml(context, businessName, s, items, duePayments)
+                            val html = buildReceiptHtml(context, businessName, s, items, duePayments, refunds)
                             A4Printer.printHtml(context, s.invoiceNo, html)
                         }) { Text(str(R.string.a4_classic_invoice)) }
                     }
@@ -146,7 +148,7 @@ fun ReceiptScreen(
                 confirmButton = {
                     TextButton(onClick = {
                         showPrintMethodDialog = false
-                        BillOutput.printA4(context, s, items, duePayments)
+                        BillOutput.printA4(context, s, items, duePayments, refunds)
                     }) { Text(str(R.string.full_page_a4)) }
                 },
                 dismissButton = {
@@ -167,7 +169,8 @@ fun ReceiptScreen(
                     showPrinterPicker = false
                     val lines = items
                     val payments = duePayments
-                    ThermalPrint.send(context, address) { BillOutput.thermal(it, s, lines, payments) }
+                    val returned = refunds
+                    ThermalPrint.send(context, address) { BillOutput.thermal(it, s, lines, payments, returned) }
                 }
             )
         }
@@ -183,7 +186,7 @@ fun ReceiptScreen(
                     TextButton(onClick = {
                         showShareDialog = false
                         scope.launch {
-                            runCatching { BillOutput.sharePdf(context, s, items, duePayments) }.onFailure {
+                            runCatching { BillOutput.sharePdf(context, s, items, duePayments, refunds) }.onFailure {
                                 android.widget.Toast.makeText(context, str(R.string.couldnt_make_pdf), android.widget.Toast.LENGTH_SHORT).show()
                             }
                         }
@@ -194,7 +197,7 @@ fun ReceiptScreen(
                         showShareDialog = false
                         val intent = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, BillOutput.plainText(context, s, items, duePayments))
+                            putExtra(Intent.EXTRA_TEXT, BillOutput.plainText(context, s, items, duePayments, refunds))
                         }
                         context.startActivity(Intent.createChooser(intent, str(R.string.share_receipt)))
                     }) { Text(str(R.string.text_option)) }
@@ -273,7 +276,7 @@ fun ReceiptScreen(
                     Spacer(Modifier.height(12.dp))
                 }
                 // The bill itself is drawn from the saved bill design, so it looks like what prints.
-                DesignedBill(s, items, duePayments)
+                DesignedBill(s, items, duePayments, refunds)
                 Spacer(Modifier.height(16.dp))
 
                 // From here down is for the person at the till: none of it prints.
@@ -408,7 +411,8 @@ private fun buildReceiptHtml(
     businessName: String,
     sale: Sale,
     items: List<SaleItem>,
-    duePayments: List<DuePayment>
+    duePayments: List<DuePayment>,
+    refunds: List<Refund>
 ): String {
     val businessAddress = SettingsPrefs.businessAddress(context)
     val businessPhone = SettingsPrefs.businessPhone(context)
@@ -463,6 +467,8 @@ private fun buildReceiptHtml(
     }
 
     val exchanged = sale.exchangeCredit ?: 0.0
+    val returnedIntoExchange = refunds.sumOf { it.exchangeCredit ?: 0.0 }
+    val handedBack = sale.moneyRefunded(returnedIntoExchange)
     val exchangeRow = if (exchanged > 0) {
         "<tr><td class=\"label\">${escapeHtml(docStr(R.string.doc_exchange_credit, sale.exchangeForInvoice.orEmpty()))}</td><td class=\"num\">${Money.format(exchanged)}</td></tr>"
     } else ""
@@ -572,7 +578,8 @@ private fun buildReceiptHtml(
             <tr class="grand"><td class="label">${docStr(R.string.doc_total_caps)}</td><td class="num">${Money.format(sale.total)}</td></tr>
             $paidRows
             ${if (sale.changeDue > 0) "<tr><td class=\"label\">${docStr(R.string.change)}</td><td class=\"num\">${Money.format(sale.changeDue)}</td></tr>" else ""}
-            ${if (sale.refundedAmount > 0) "<tr><td class=\"label\">${docStr(R.string.refunded)}</td><td class=\"num\">-${Money.format(sale.refundedAmount)}</td></tr>" else ""}
+            ${if (handedBack > 0) "<tr><td class=\"label\">${docStr(R.string.refunded)}</td><td class=\"num\">-${Money.format(handedBack)}</td></tr>" else ""}
+            ${if (returnedIntoExchange > 0.009) "<tr><td class=\"label\">${docStr(R.string.doc_return_used_exchange)}</td><td class=\"num\">-${Money.format(returnedIntoExchange)}</td></tr>" else ""}
             ${if (sale.dueClearedByReturns() > 0) "<tr><td class=\"label\">${docStr(R.string.due_cleared_return)}</td><td class=\"num\">-${Money.format(sale.dueClearedByReturns())}</td></tr>" else ""}
           </table>
           ${if (showAmountInWords) "<div class=\"words\">${escapeHtml(docStr(R.string.doc_in_words, NumberToWords.amountInWords(sale.total, onBill = true)))}</div>" else ""}

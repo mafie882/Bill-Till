@@ -1,0 +1,119 @@
+package com.billtill.app
+
+import android.net.Uri
+import androidx.room.testing.MigrationTestHelper
+import androidx.room.migration.Migration
+import androidx.test.platform.app.InstrumentationRegistry
+import com.billtill.app.data.AppDatabase
+import com.billtill.app.data.BackupManager
+import com.billtill.app.data.LabelCode
+import com.billtill.app.data.entity.Customer
+import com.billtill.app.data.repository.PosRepository
+import com.billtill.app.receipt.BillOutput
+import com.billtill.app.receipt.DocData
+import com.billtill.app.receipt.DocKind
+import com.billtill.app.receipt.PreviewScenario
+import com.billtill.app.receipt.ReceiptPreset
+import com.billtill.app.receipt.ReceiptPresets
+import com.billtill.app.receipt.ReceiptRenderer
+import com.billtill.app.receipt.TemplateStore
+import com.billtill.app.util.LabelPrint
+import com.billtill.app.util.ProductLabel
+import com.billtill.app.util.ReportCell
+import com.billtill.app.util.ReportExport
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.lang.reflect.Modifier
+
+/** Printing, export, backup and database upgrades on a real Android system. */
+class DeviceTest {
+    @get:Rule val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), AppDatabase::class.java)
+
+    private val context get() = TestShop.context
+    private val repository get() = TestShop.repository
+
+    @Before fun clean() = TestShop.wipe()
+    @After fun cleanAfter() = TestShop.wipe()
+
+    @Test fun everyLayoutSampleAndPaperCanBeDrawnForThermalAndPdf() {
+        val file = File(context.cacheDir, "t.pdf")
+        for (width in listOf(58, 80)) {
+            for (scenario in PreviewScenario.entries) {
+                val renderer = ReceiptRenderer(ReceiptPresets.previewData(context, scenario, null))
+                for (preset in ReceiptPreset.entries) {
+                    val template = renderer.normalize(ReceiptPresets.build(context, preset, width))
+                    assertTrue(BillOutput.thermalBytes(renderer, template).size > 100)
+                    BillOutput.writePdf(renderer, template, file)
+                    assertTrue(file.length() > 100)
+                    renderer.plainText(template)
+                }
+            }
+            for (kind in DocKind.entries) {
+                val renderer = ReceiptRenderer(DocData.sample(context, kind, PreviewScenario.SAMPLE, null))
+                val template = TemplateStore.default(context, width, kind)
+                assertTrue(BillOutput.thermalBytes(renderer, template).size > 100)
+                BillOutput.writePdf(renderer, template, file)
+            }
+        }
+    }
+
+    @Test fun labelsAndReportFilesCanBeBuilt() {
+        val labels = listOf(
+            ProductLabel("P00000001", "A very long product name ".repeat(5), "৳ 100", 3),
+            ProductLabel("বাংলা-কোড", "পণ্য", "৳ 5", 1)
+        )
+        for (type in LabelCode.entries) for (width in listOf(58, 80)) {
+            LabelPrint.thermalBytes(labels, type, width)
+        }
+        val rows = listOf(listOf(ReportCell("Total <&\"> বাংলা"), ReportCell("1,234.50", 1234.5)))
+        assertTrue(ReportExport.buildXlsx("Sales", rows).size > 100)
+        assertTrue(ReportExport.buildDocx("Sales", rows).size > 100)
+        val zip = File(context.cacheDir, "r.zip")
+        ReportExport.writePasswordProtectedZip(zip, "r.xlsx", byteArrayOf(1, 2, 3), "secret1")
+        assertTrue(zip.length() > 0)
+    }
+
+    private fun roundTrip(password: String?) = runBlocking {
+        val product = TestShop.product("Backed up item")
+        repository.saveCustomer(Customer(name = "Karim", phone = "01700000000"))
+        val saleId = repository.completeSale(
+            listOf(PosRepository.CartLine(product, product.name, 2.0, 100.0, 0.0, 0.0, 0.0)),
+            0.0, 50.0, "Cash", "Karim", "note"
+        )
+        repository.receiveDuePayment(saleId, 25.0, "Cash", null, null, null, null)
+        val products = repository.allProducts()
+        val sales = repository.allSales()
+        val manager: BackupManager = TestShop.app.backupManager
+        val file = File(context.cacheDir, "backup-test.zip")
+        manager.exportTo(context, Uri.fromFile(file), BackupManager.BackupPart.entries.toSet(), password)
+        repository.rawDb().clearAllTables()
+        manager.restoreFrom(context, Uri.fromFile(file), password)
+        assertEquals(products, repository.allProducts())
+        assertEquals(sales, repository.allSales())
+        assertEquals(1, repository.duePaymentsForSale(saleId).size)
+        assertEquals(1, repository.getSaleItems(saleId).size)
+    }
+
+    @Test fun aPlainBackupRestoresTheSameData() { roundTrip(null) }
+    @Test fun aPasswordBackupRestoresTheSameData() { roundTrip("secret123") }
+
+    @Test fun everyOlderDatabaseUpgradesToTheNewest() {
+        val migrations = AppDatabase::class.java.declaredFields
+            .filter { Modifier.isStatic(it.modifiers) && Migration::class.java.isAssignableFrom(it.type) }
+            .map { it.isAccessible = true; it.get(null) as Migration }
+            .toTypedArray()
+        assertEquals(14, migrations.size)
+        for (from in 14..18) {
+            val name = "upgrade-$from.db"
+            context.deleteDatabase(name)
+            helper.createDatabase(name, from).close()
+            helper.runMigrationsAndValidate(name, 19, true, *migrations).close()
+        }
+    }
+}
