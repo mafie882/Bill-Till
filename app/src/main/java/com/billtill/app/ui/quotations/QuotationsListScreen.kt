@@ -1,5 +1,6 @@
 package com.billtill.app.ui.quotations
 
+import android.widget.Toast
 import com.billtill.app.data.money
 import com.billtill.app.i18n.docStr
 import com.billtill.app.R
@@ -81,6 +82,13 @@ fun QuotationsListScreen(
     var pendingLoad by remember { mutableStateOf<Quotation?>(null) }
     var pendingDelete by remember { mutableStateOf<Quotation?>(null) }
 
+    fun load(q: Quotation) {
+        cartViewModel.exchange?.let {
+            Toast.makeText(context, str(R.string.exchange_cancelled, it.invoiceNo), Toast.LENGTH_LONG).show()
+        }
+        cartViewModel.loadQuotationIntoCart(q, onDone = onConvertToSale)
+    }
+
     pendingLoad?.let { q ->
         AlertDialog(
             onDismissRequest = { pendingLoad = null },
@@ -89,7 +97,7 @@ fun QuotationsListScreen(
             confirmButton = {
                 TextButton(onClick = {
                     pendingLoad = null
-                    cartViewModel.loadQuotationIntoCart(q, onDone = onConvertToSale)
+                    load(q)
                 }) { Text(str(R.string.replace)) }
             },
             dismissButton = {
@@ -187,7 +195,7 @@ fun QuotationsListScreen(
                                             if (cartViewModel.lines.value.isNotEmpty()) {
                                                 pendingLoad = q
                                             } else {
-                                                cartViewModel.loadQuotationIntoCart(q, onDone = onConvertToSale)
+                                                load(q)
                                             }
                                         }) { Icon(Icons.Default.ShoppingCart, contentDescription = str(R.string.load_into_cart)) }
                                         IconButton(onClick = { pendingDelete = q }) { Icon(Icons.Default.Delete, contentDescription = str(R.string.delete)) }

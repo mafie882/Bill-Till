@@ -31,6 +31,8 @@ data class ReportCell(val text: String, val number: Double? = null)
 object ReportExport {
 
     private fun xmlEscape(s: String): String = s
+        // XML has no way to hold these, and one in a name would spoil the whole file.
+        .filter { it == '\t' || it == '\n' || it == '\r' || (it >= ' ' && it != '\uFFFE' && it != '\uFFFF') }
         .replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")

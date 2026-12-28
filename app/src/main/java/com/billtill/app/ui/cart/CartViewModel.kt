@@ -220,6 +220,12 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     // Local, on-device staff session (optional, off by default — see
     // SettingsPrefs.requireStaffPin). Never an internet account.
     var loggedInStaffId by mutableStateOf<Long?>(null)
+    /**
+     * Goes up when the screens left open belong to someone else: the next
+     * person to unlock, or an admin who has just lost that role. The nav graph
+     * then starts again from the Sell screen.
+     */
+    var navSession by mutableStateOf(0)
     var loggedInStaffName by mutableStateOf<String?>(null)
     var loggedInStaffRole by mutableStateOf<String?>(null)
     var loggedInStaffPermissions by mutableStateOf<Set<String>>(emptySet())
@@ -266,6 +272,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         } else if (me.name != loggedInStaffName || me.role != loggedInStaffRole ||
             me.permissionSet() != loggedInStaffPermissions
         ) {
+            if (loggedInStaffRole == "ADMIN" && me.role != "ADMIN") navSession++
             logInStaff(me)
         }
     }
@@ -295,7 +302,10 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
 
     fun addProduct(product: Product, quantity: Double = 1.0) {
         val existing = lines.value.toMutableList()
-        val idx = existing.indexOfFirst { it.product?.id == product.id && !it.measured }
+        // A line sourced from another shop isn't our stock, so ours never adds onto it.
+        val idx = existing.indexOfFirst {
+            it.product?.id == product.id && !it.measured && it.sourcedFromShop == null
+        }
         if (idx >= 0) {
             val line = existing[idx]
             existing[idx] = line.copy(quantity = line.quantity + quantity)
@@ -363,6 +373,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     private fun onCartEmptied() {
         advance = null
         orderDiscount = 0.0
+        extraCharges = emptyList()
         clearRoundOff()
     }
 
@@ -446,6 +457,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 )
             }
             lines.value = restored
+            // Another customer's goods must not be paid for by the waiting return.
+            exchange = null
             advance = null
             orderDiscount = quotation.orderDiscount
             customerName = quotation.customerName ?: ""
@@ -520,6 +533,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 )
             }
             lines.value = restored
+            // Another customer's goods must not be paid for by the waiting return.
+            exchange = null
             advance = null
             orderDiscount = order.orderDiscount
             customerName = order.customerName ?: ""

@@ -1,5 +1,7 @@
 package com.billtill.app.ui.navigation
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import androidx.compose.animation.core.tween
@@ -72,12 +74,15 @@ private val bottomDestinations = listOf(
 
 @Composable
 fun BillTillNavGraph() {
-    val navController = rememberNavController()
     val app = billTillApp()
     val context = LocalContext.current
     val cartViewModel: CartViewModel = viewModel(factory = com.billtill.app.ui.common.SimpleViewModelFactory {
         CartViewModel(app.repository).also { it.requireStaffPin = SettingsPrefs.requireStaffPin(context) }
     })
+
+    // A new controller for each navSession, so nobody inherits the screen the
+    // person before them left open.
+    val navController = key(cartViewModel.navSession) { rememberNavController() }
 
     // Live, so switching the lock on/off (or a restore doing it) applies at
     // once — and "Lock now" works in the same session the lock was turned on.
@@ -97,7 +102,10 @@ fun BillTillNavGraph() {
     }
 
     if (requirePin && cartViewModel.loggedInStaffId == null) {
-        PinLockScreen(onUnlocked = { staff -> cartViewModel.logInStaff(staff) })
+        PinLockScreen(onUnlocked = { staff ->
+            cartViewModel.logInStaff(staff)
+            cartViewModel.navSession++
+        })
         return
     }
 
@@ -113,6 +121,11 @@ fun BillTillNavGraph() {
                     cartViewModel.exchange?.let { exchange ->
                         ExchangeBanner(exchange, onCancel = { cartViewModel.cancelExchange() })
                     }
+                    // Five names share the width: larger text than this breaks them mid-word.
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(
+                        LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.15f))
+                    ) {
                     NavigationBar {
                         bottomDestinations.forEach { dest ->
                             val selected = currentRoute?.hierarchy?.any { it.route == dest.screen.route } == true
@@ -126,9 +139,10 @@ fun BillTillNavGraph() {
                                     }
                                 },
                                 icon = { Icon(dest.icon, contentDescription = dest.label) },
-                                label = { Text(dest.label) }
+                                label = { Text(dest.label, maxLines = 1, softWrap = false) }
                             )
                         }
+                    }
                     }
                 }
             }

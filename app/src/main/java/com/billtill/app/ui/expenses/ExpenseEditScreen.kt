@@ -1,5 +1,8 @@
 package com.billtill.app.ui.expenses
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.billtill.app.util.qtyText
 import com.billtill.app.util.toAmountOrNull
 import com.billtill.app.R
 import com.billtill.app.i18n.str
@@ -38,12 +41,15 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
     LaunchedEffect(existing) {
         if (!formFilled && existing != null) {
             categoryName = existing.categoryName
-            amountText = existing.amount.toString()
+            // Not toString(): that shows 1,50,00,000 as 1.5E7.
+            amountText = existing.amount.qtyText()
             note = existing.note ?: ""
             formFilled = true
         }
     }
     var newCategoryText by rememberSaveable { mutableStateOf("") }
+    // Why the last press of Save didn't save.
+    var problem by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
     var deletingCategory by remember { mutableStateOf<ExpenseCategory?>(null) }
@@ -89,7 +95,8 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
             )
         }
     ) { padding ->
-        Column(Modifier.padding(padding).padding(16.dp)) {
+        // Scrolls, so Save can be reached with the phone sideways or with large text.
+        Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
             Text(str(R.string.category), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -138,11 +145,19 @@ fun ExpenseEditScreen(expenseId: Long, onDone: () -> Unit) {
                 label = { Text(str(R.string.note)) },
                 modifier = Modifier.fillMaxWidth()
             )
+            problem?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = MaterialTheme.colorScheme.error)
+            }
             Spacer(Modifier.height(24.dp))
             Button(
                 onClick = {
                     val amount = amountText.toAmountOrNull() ?: 0.0
-                    if (amount <= 0.0 || categoryName.isBlank() || saved) return@Button
+                    if (saved) return@Button
+                    if (amount <= 0.0 || categoryName.isBlank()) {
+                        problem = str(R.string.expense_needs_both)
+                        return@Button
+                    }
                     saved = true
                     vm.save(
                         Expense(

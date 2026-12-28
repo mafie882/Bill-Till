@@ -1,5 +1,6 @@
 package com.billtill.app.ui.sales
 
+import com.billtill.app.data.entity.Refund
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -38,12 +39,13 @@ fun DesignedBill(
     sale: Sale,
     items: List<SaleItem>,
     duePayments: List<DuePayment>,
+    refunds: List<Refund>,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     // Built on the main thread, once per bill: it reads the settings and decodes the logo.
-    val bill = remember(sale, items, duePayments) {
-        ReceiptRenderer(BillData.of(context, sale, items, duePayments)) to TemplateStore.load(context)
+    val bill = remember(sale, items, duePayments, refunds) {
+        ReceiptRenderer(BillData.of(context, sale, items, duePayments, refunds = refunds)) to TemplateStore.load(context)
     }
     DesignedDocument(bill.first, bill.second, modifier)
 }

@@ -52,7 +52,7 @@ internal fun MoneyInTab(staffName: String?) {
     // The entry being edited is found again by id (a MoneyIn can't go in a Bundle).
     var editingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val editing = entries.firstOrNull { it.id == editingId }
-    var receiptToShow by remember { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
+    var receiptToShow by rememberSaveable { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
 
     receiptToShow?.let { (receipt, heading) ->
         MoneyReceiptDialog(receipt = receipt, heading = heading, onDismiss = { receiptToShow = null })

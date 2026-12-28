@@ -349,7 +349,8 @@ fun ReportsScreen() {
                 Spacer(Modifier.height(8.dp))
                 summary.topProducts.forEach { (name, revenue) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(name)
+                        // The name takes what the amount leaves, never all of the row.
+                        Text(name, Modifier.weight(1f).padding(end = 8.dp))
                         Text(Money.format(revenue), fontWeight = FontWeight.Medium)
                     }
                 }

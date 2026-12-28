@@ -1262,4 +1262,10 @@
     <string name="cat_opt_charges">Payment charges</string>
     <string name="cat_opt_charges_hint">Your charge rates and bank names. The outlet\'s own extra rates and banks stay.</string>
     <string name="cat_line_charges">Payment charges: %1$d new, %2$d changed. Banks added: %3$d.</string>
+    <string name="exchange_cancelled">The exchange with %1$s was cancelled. Nothing was saved for it.</string>
+    <string name="doc_return_used_exchange">Returned, used in exchange</string>
+    <string name="doc_given_back_line">ADVANCE GIVEN BACK: %1$s</string>
+    <string name="stock_below_zero">Stock can\'t be below 0.</string>
+    <string name="expense_needs_both">Choose a category and enter an amount above 0.</string>
+    <string name="enter_quantity">Enter a quantity above 0.</string>
 </resources>

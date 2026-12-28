@@ -266,6 +266,8 @@ private fun AddBorrowedItemDialog(onDismiss: () -> Unit, onSave: (BorrowedItem) 
     var amountText by rememberSaveable { mutableStateOf("") }
     var note by rememberSaveable { mutableStateOf("") }
     val quantity = quantityText.toAmountOrNull() ?: 0.0
+    // Never saved as 0 without a word.
+    val amountUnreadable = amountText.isNotBlank() && amountText.toAmountOrNull() == null
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -295,6 +297,10 @@ private fun AddBorrowedItemDialog(onDismiss: () -> Unit, onSave: (BorrowedItem) 
                 OutlinedTextField(
                     amountText, { amountText = it },
                     label = { Text(str(R.string.total_we_owe_optional)) },
+                    isError = amountUnreadable,
+                    supportingText = if (amountUnreadable) {
+                        { Text(str(R.string.field_needs_number, str(R.string.total_we_owe_optional))) }
+                    } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -305,7 +311,7 @@ private fun AddBorrowedItemDialog(onDismiss: () -> Unit, onSave: (BorrowedItem) 
         },
         confirmButton = {
             TextButton(
-                enabled = shop.isNotBlank() && itemName.isNotBlank() && quantity > 0.0,
+                enabled = shop.isNotBlank() && itemName.isNotBlank() && quantity > 0.0 && !amountUnreadable,
                 onClick = {
                     onSave(
                         BorrowedItem(

@@ -172,6 +172,14 @@ class ShopFigures(
                 owedCount = owedCount
             )
 
+        /**
+         * The same figures as [fromDayFiles], reading one day at a time: a busy month's
+         * files together can be more than a cheap phone's memory holds.
+         */
+        fun fromDayFilesOneByOne(days: Sequence<OutletDayFile>, owedNow: Double, owedCount: Int): ShopFigures = sum(
+            days.map { fromDayFiles(listOf(it), 0.0, 0) }.toList() + fromDayFiles(emptyList(), owedNow, owedCount)
+        )
+
         /** All of [list] added together: the "all shops" figures. */
         fun sum(list: List<ShopFigures>): ShopFigures = ShopFigures(
             saleCount = list.sumOf { it.saleCount },

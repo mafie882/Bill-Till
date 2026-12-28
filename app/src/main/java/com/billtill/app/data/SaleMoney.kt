@@ -11,6 +11,13 @@ import com.billtill.app.data.entity.SaleItem
 fun Sale.dueClearedByReturns(): Double =
     (total - amountPaid - dueAmount).let { if (it > 0.009) it else 0.0 }
 
+/**
+ * Money actually handed back for returns: not what only lowered the due, and
+ * not [usedInExchange], which paid for new goods on another bill.
+ */
+fun Sale.moneyRefunded(usedInExchange: Double = 0.0): Double =
+    money(refundedAmount - dueClearedByReturns() - usedInExchange).let { if (it > 0.009) it else 0.0 }
+
 /** Money handed over when the bill was made: not the later due payments, not exchanged goods, not an advance. */
 fun Sale.moneyAtSale(duePayments: List<DuePayment>): Double =
     (amountPaid - duePayments.sumOf { it.amount } - nonTillCredit()).coerceAtLeast(0.0)

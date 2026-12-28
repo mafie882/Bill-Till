@@ -1,5 +1,6 @@
 package com.billtill.app.ui.sales
 
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.platform.LocalContext
@@ -54,8 +55,18 @@ internal fun DueTab(onOpenReceipt: (Long) -> Unit, staffId: Long?, staffName: St
     val repository = app.repository
     val dueSales by repository.observeCreditSales().collectAsState(initial = emptyList())
     var showReceived by rememberSaveable { mutableStateOf(false) }
+    // The bill is a copy taken when the dialog opens, so paying it off doesn't close the
+    // dialog early. Its id is saved, to bring the dialog back after the phone is turned.
     var receivingFor by remember { mutableStateOf<Sale?>(null) }
-    var receiptToShow by remember { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
+    var receivingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var receiptToShow by rememberSaveable { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
+    LaunchedEffect(Unit) {
+        receivingId?.let { receivingFor = repository.getSale(it) }
+    }
+    fun closeReceiving() {
+        receivingFor = null
+        receivingId = null
+    }
 
     val totalDue = dueSales.sumOf { it.dueAmount }
 
@@ -64,9 +75,9 @@ internal fun DueTab(onOpenReceipt: (Long) -> Unit, staffId: Long?, staffName: St
             sale = sale,
             staffId = staffId,
             staffName = staffName,
-            onDismiss = { receivingFor = null },
+            onDismiss = { closeReceiving() },
             onReceived = { payment ->
-                receivingFor = null
+                closeReceiving()
                 receiptToShow = MoneyReceipts.duePayment(sale, payment) to str(R.string.payment_saved)
             }
         )
@@ -90,7 +101,7 @@ internal fun DueTab(onOpenReceipt: (Long) -> Unit, staffId: Long?, staffName: St
                 onShowReceipt = { receiptToShow = it to null }
             )
         } else {
-            StillOwedList(dueSales, totalDue, onOpenReceipt, onReceive = { receivingFor = it })
+            StillOwedList(dueSales, totalDue, onOpenReceipt, onReceive = { receivingFor = it; receivingId = it.id })
         }
     }
 }
@@ -399,7 +410,7 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
     val scope = rememberCoroutineScope()
     val orders by repository.observeAdvanceOrders().collectAsState(initial = emptyList())
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
-    var receiptToShow by remember { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
+    var receiptToShow by rememberSaveable { mutableStateOf<Pair<MoneyReceipt, String?>?>(null) }
     var deletingOrder by remember { mutableStateOf<AdvanceOrder?>(null) }
     var givingBack by remember { mutableStateOf<Pair<AdvanceOrder, Double>?>(null) }
     var fulfilling by remember { mutableStateOf<AdvanceOrder?>(null) }

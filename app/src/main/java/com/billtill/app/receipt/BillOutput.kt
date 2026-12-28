@@ -1,5 +1,6 @@
 package com.billtill.app.receipt
 
+import com.billtill.app.data.entity.Refund
 import com.billtill.app.i18n.str
 import com.billtill.app.R
 import android.content.ClipData
@@ -31,24 +32,24 @@ import kotlin.math.roundToInt
 /** A saved sale through the bill design, out to the thermal printer or a PDF. Call from the main thread. */
 object BillOutput {
 
-    suspend fun thermal(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>): ByteArray {
-        val renderer = ReceiptRenderer(BillData.of(context, sale, items, duePayments))
+    suspend fun thermal(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>, refunds: List<Refund>): ByteArray {
+        val renderer = ReceiptRenderer(BillData.of(context, sale, items, duePayments, refunds = refunds))
         val template = TemplateStore.load(context)
         return withContext(Dispatchers.Default) { thermalBytes(renderer, template) }
     }
 
     /** The bill as plain text for the share sheet, laid out as the bill design lists it. Call from the main thread. */
-    fun plainText(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>): String =
-        ReceiptRenderer(BillData.of(context, sale, items, duePayments)).plainText(TemplateStore.load(context))
+    fun plainText(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>, refunds: List<Refund>): String =
+        ReceiptRenderer(BillData.of(context, sale, items, duePayments, refunds = refunds)).plainText(TemplateStore.load(context))
 
     /**
      * Prints the bill design on a full page through Android's print dialog (any printer, or
      * "Save as PDF"). The design is drawn bigger than on a till roll, centred under the top margin.
      * Call from the main thread.
      */
-    fun printA4(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>) =
+    fun printA4(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>, refunds: List<Refund>) =
         printDesign(
-            context, sale.invoiceNo, ReceiptRenderer(BillData.of(context, sale, items, duePayments)),
+            context, sale.invoiceNo, ReceiptRenderer(BillData.of(context, sale, items, duePayments, refunds = refunds)),
             TemplateStore.load(context)
         )
 
@@ -65,9 +66,9 @@ object BillOutput {
         EscPos.buildRaster(renderer.bitmap(template))
 
     /** Writes the bill as a PDF and opens the share sheet (save, send or print from there). */
-    suspend fun sharePdf(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>) =
+    suspend fun sharePdf(context: Context, sale: Sale, items: List<SaleItem>, duePayments: List<DuePayment>, refunds: List<Refund>) =
         shareDesignPdf(
-            context, sale.invoiceNo, ReceiptRenderer(BillData.of(context, sale, items, duePayments)),
+            context, sale.invoiceNo, ReceiptRenderer(BillData.of(context, sale, items, duePayments, refunds = refunds)),
             TemplateStore.load(context)
         )
 

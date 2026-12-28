@@ -1,5 +1,6 @@
 package com.billtill.app.ui.labels
 
+import com.billtill.app.util.latinDigits
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -44,11 +45,12 @@ fun LabelsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
 
     val active = allProducts.filter { it.isActive }
+    val query = vm.searchQuery.latinDigits()
     val visible = active.filter { p ->
-        vm.searchQuery.isBlank() ||
-            p.name.contains(vm.searchQuery, ignoreCase = true) ||
-            p.sku?.contains(vm.searchQuery, ignoreCase = true) == true ||
-            p.barcode?.contains(vm.searchQuery, ignoreCase = true) == true
+        query.isBlank() ||
+            p.name.latinDigits().contains(query, ignoreCase = true) ||
+            p.sku?.latinDigits()?.contains(query, ignoreCase = true) == true ||
+            p.barcode?.latinDigits()?.contains(query, ignoreCase = true) == true
     }
     // Picked products count even while the search hides them.
     val picked = active.filter { (vm.copies[it.id] ?: 0) > 0 }

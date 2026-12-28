@@ -1,5 +1,7 @@
 package com.billtill.app.receipt
 
+import com.billtill.app.data.entity.Refund
+import com.billtill.app.data.moneyRefunded
 import com.billtill.app.util.chargeLabel
 import com.billtill.app.data.paymentParts
 import com.billtill.app.i18n.docStr
@@ -82,7 +84,9 @@ class BillData(
             sale: Sale,
             items: List<SaleItem>,
             duePayments: List<DuePayment>,
-            logo: Bitmap? = loadLogo(context)
+            logo: Bitmap? = loadLogo(context),
+            /** The bill's returns; needed to tell an exchange from money handed back. */
+            refunds: List<Refund> = emptyList()
         ): BillData {
             // "||" splits a line into left and right, so typed data must not contain it.
             fun clean(s: String?) = s.orEmpty().replace("||", "|")
@@ -99,6 +103,8 @@ class BillData(
             val exchanged = sale.exchangeCredit ?: 0.0
             val atSale = sale.moneyAtSale(duePayments)
             val advance = sale.advanceCredit ?: 0.0
+            val returnedIntoExchange = refunds.sumOf { it.exchangeCredit ?: 0.0 }
+            val handedBack = sale.moneyRefunded(returnedIntoExchange)
             val showAtSale = atSale > 0.009 || (exchanged <= 0 && advance <= 0)
             val payments = buildList {
                 if (exchanged > 0) add(docStr(R.string.doc_exchange_credit, clean(sale.exchangeForInvoice)) + "||" + Money.format(exchanged))
@@ -126,6 +132,9 @@ class BillData(
                 if (sale.dueClearedByReturns() > 0) {
                     add(docStr(R.string.due_cleared_return) + "||-" + Money.format(sale.dueClearedByReturns()))
                 }
+                if (returnedIntoExchange > 0.009) {
+                    add(docStr(R.string.doc_return_used_exchange) + "||-" + Money.format(returnedIntoExchange))
+                }
             }.joinToString("\n")
 
             val values = mapOf(
@@ -144,7 +153,7 @@ class BillData(
                 "payments" to payments,
                 "payment_method" to method,
                 "change" to if (sale.changeDue > 0) Money.format(sale.changeDue) else "",
-                "refunded" to if (sale.refundedAmount > 0) "-" + Money.format(sale.refundedAmount) else "",
+                "refunded" to if (handedBack > 0) "-" + Money.format(handedBack) else "",
                 "payment_status" to when {
                     sale.isVoided -> docStr(R.string.doc_void)
                     sale.isPaid -> sale.settledLabel(onBill = true)

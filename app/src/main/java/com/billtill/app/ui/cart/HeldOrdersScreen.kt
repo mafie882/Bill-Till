@@ -1,5 +1,7 @@
 package com.billtill.app.ui.cart
 
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import com.billtill.app.data.money
 import com.billtill.app.ui.common.ConfirmDeleteDialog
 import com.billtill.app.util.DateFmt
@@ -75,6 +77,14 @@ fun HeldOrdersScreen(
         }
     }
 
+    val context = LocalContext.current
+    fun resume(order: HeldOrder) {
+        cartViewModel.exchange?.let {
+            Toast.makeText(context, str(R.string.exchange_cancelled, it.invoiceNo), Toast.LENGTH_LONG).show()
+        }
+        cartViewModel.resumeHeldOrder(order, onDone = onResumed)
+    }
+
     pendingResume?.let { order ->
         AlertDialog(
             onDismissRequest = { pendingResume = null },
@@ -83,7 +93,7 @@ fun HeldOrdersScreen(
             confirmButton = {
                 TextButton(onClick = {
                     pendingResume = null
-                    cartViewModel.resumeHeldOrder(order, onDone = onResumed)
+                    resume(order)
                 }) { Text(str(R.string.replace)) }
             },
             dismissButton = {
@@ -171,7 +181,7 @@ fun HeldOrdersScreen(
                                     if (cartHasItems) {
                                         pendingResume = order
                                     } else {
-                                        cartViewModel.resumeHeldOrder(order, onDone = onResumed)
+                                        resume(order)
                                     }
                                 }
                             )

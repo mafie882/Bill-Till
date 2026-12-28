@@ -1,5 +1,6 @@
 package com.billtill.app.ui.cart
 
+import com.billtill.app.util.qtyText
 import com.billtill.app.ui.common.PaymentChargeField
 import com.billtill.app.data.PayPart
 import com.billtill.app.data.PaymentCharge
@@ -49,7 +50,7 @@ fun CheckoutScreen(
     // Typing a lower amount due is a discount too, so it needs the same permission.
     // Round to 5 / 10 stays open to everyone: it's a small, recorded round-off.
     val canGiveDiscounts = cartViewModel.can(com.billtill.app.data.Permission.GIVE_DISCOUNTS)
-    var discountText by remember { mutableStateOf(if (cartViewModel.appliedDiscount == 0.0) "" else cartViewModel.appliedDiscount.toString()) }
+    var discountText by remember { mutableStateOf(if (cartViewModel.appliedDiscount == 0.0) "" else cartViewModel.appliedDiscount.qtyText()) }
     var amountPaidText by rememberSaveable { mutableStateOf("") }
     var selectedMethod by rememberSaveable { mutableStateOf(paymentMethods.first()) }
     var bankName by rememberSaveable { mutableStateOf("") }
@@ -348,7 +349,7 @@ fun CheckoutScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.error
                     )
-                } else if (!chargedInFull) {
+                } else if (!chargedInFull && (splitOn || selectedMethod == "Cash")) {
                     Text(str(R.string.change_due, Money.format(change)), style = MaterialTheme.typography.titleMedium)
                 }
             }
@@ -422,6 +423,8 @@ fun CheckoutScreen(
                         !takingPayment -> 0.0
                         isDueSale -> money(amountPaid + firstCharge)
                         selectedMethod == "Cash" -> amountPaid
+                        // Less than the bill was typed: don't record it as paid in full.
+                        !chargedInFull && amountPaidText.isNotBlank() && amountPaid < toPay - 0.005 -> amountPaid
                         else -> money(toPay + firstCharge)
                     }
                     cartViewModel.checkout(

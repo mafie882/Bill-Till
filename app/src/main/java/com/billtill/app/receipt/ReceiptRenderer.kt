@@ -64,9 +64,28 @@ class ReceiptRenderer(private val data: BillData) {
     private fun withNote(template: ReceiptTemplate): ReceiptTemplate =
         template.withNoteBlock(docStr(R.string.mr_note_line, "{{note}}"))
 
+    /**
+     * A voided paper must say so whatever its design holds. The items table draws the mark;
+     * a design without one (or a money receipt) gets a block of its own at the top. Only for
+     * what is printed, never [normalize]: that result can be saved as the design.
+     */
+    private fun withVoidMark(design: ReceiptTemplate): ReceiptTemplate {
+        if (!data.voided) return design
+        if (design.elements.any { it.type == ElementType.ITEMS_TABLE && !isHidden(it) }) return design
+        val mark = BillElement(
+            type = ElementType.TEXT, content = docStr(R.string.doc_void),
+            x = 0f, y = 0f, width = design.widthDp, height = VOID_HEIGHT,
+            fontSize = 34f, fontStyle = BillFontStyle.BOLD, textAlign = BillAlign.CENTER
+        )
+        return design.copy(
+            elements = listOf(mark) + design.elements.map { it.copy(y = it.y + VOID_HEIGHT) },
+            canvasHeightDp = design.canvasHeightDp + VOID_HEIGHT
+        )
+    }
+
     /** The design as it prints for this sale: hidden blocks removed, table expanded. */
     fun layout(template: ReceiptTemplate): ReceiptTemplate {
-        val design = withNote(template)
+        val design = withVoidMark(withNote(template))
         val hidden = design.elements.filter(::isHidden).map { it.id }.toSet()
         return design.withElements(BillLayout.flow(BillLayout.collapse(design.elements, hidden), ::heightFor))
     }
@@ -77,7 +96,7 @@ class ReceiptRenderer(private val data: BillData) {
      */
     fun plainText(template: ReceiptTemplate): String {
         val lines = mutableListOf<String>()
-        withNote(template).elements.filterNot(::isHidden).sortedWith(compareBy({ it.y }, { it.x })).forEach { e ->
+        withVoidMark(withNote(template)).elements.filterNot(::isHidden).sortedWith(compareBy({ it.y }, { it.x })).forEach { e ->
             when (e.type) {
                 ElementType.TEXT, ElementType.DYNAMIC_FIELD ->
                     TextTools.applyCase(data.resolve(e.content), e.textCase).split('\n').forEach {
@@ -251,10 +270,28 @@ class ReceiptRenderer(private val data: BillData) {
         }
         val left = text.substring(0, cut).trimEnd()
         val right = text.substring(cut + 2).trimStart()
-        val rightWidth = min(ceil(paint.measureText(right)) + 1, width * 0.65f)
-        val leftHeight = place(canvas, left, paint, Layout.Alignment.ALIGN_NORMAL, width - rightWidth - 6, 0f, y, spacing)
-        val rightHeight = place(canvas, right, paint, Layout.Alignment.ALIGN_OPPOSITE, rightWidth, width - rightWidth, y, spacing)
-        return max(leftHeight, rightHeight)
+        var used = paint
+        val rightNeeds = ceil(paint.measureText(right)) + 1
+        var rightWidth = min(rightNeeds, width * 0.65f)
+        var fullHeight = 0f
+        // A wrapped amount reads as two numbers: give it the room the label leaves free,
+        // and only if that is not enough print this one line smaller.
+        if (rightNeeds > rightWidth && right.length <= 24 && right.any { it.isDigit() }) {
+            val leftNeeds = if (left.isEmpty()) 0f else ceil(paint.measureText(left)) + 1
+            rightWidth = max(rightWidth, min(rightNeeds, width - 6 - leftNeeds))
+            if (rightNeeds > rightWidth) {
+                val scale = max(0.6f, (width - 8) / (leftNeeds + rightNeeds))
+                used = TextPaint(paint).apply {
+                    textSize = paint.textSize * scale
+                    strokeWidth = paint.strokeWidth * scale
+                }
+                rightWidth = ceil(used.measureText(right)) + 1
+                fullHeight = place(null, "0", paint, Layout.Alignment.ALIGN_NORMAL, width, 0f, y, spacing)
+            }
+        }
+        val leftHeight = place(canvas, left, used, Layout.Alignment.ALIGN_NORMAL, width - rightWidth - 6, 0f, y, spacing)
+        val rightHeight = place(canvas, right, used, Layout.Alignment.ALIGN_OPPOSITE, rightWidth, width - rightWidth, y, spacing)
+        return max(fullHeight, max(leftHeight, rightHeight))
     }
 
     private fun place(
@@ -564,6 +601,7 @@ class ReceiptRenderer(private val data: BillData) {
     private companion object {
         const val PAD = 2f
         const val FRAME = 2f
+        const val VOID_HEIGHT = 44f
         const val COLUMN_GAP = 8f
     }
 }

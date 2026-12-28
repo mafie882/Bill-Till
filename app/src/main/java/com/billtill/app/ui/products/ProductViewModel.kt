@@ -1,5 +1,6 @@
 package com.billtill.app.ui.products
 
+import com.billtill.app.util.latinDigits
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import androidx.compose.runtime.getValue
@@ -33,13 +34,14 @@ class ProductViewModel(private val repository: PosRepository) : ViewModel() {
     var selectedCategoryId by mutableStateOf<Long?>(null)
 
     fun filtered(products: List<Product>): List<Product> {
+        val query = searchQuery.latinDigits()
         return products.filter { p ->
             p.isActive &&
                 (selectedCategoryId == null || p.categoryId == selectedCategoryId) &&
-                (searchQuery.isBlank() ||
-                    p.name.contains(searchQuery, ignoreCase = true) ||
-                    (p.sku?.contains(searchQuery, ignoreCase = true) == true) ||
-                    (p.barcode?.contains(searchQuery, ignoreCase = true) == true))
+                (query.isBlank() ||
+                    p.name.latinDigits().contains(query, ignoreCase = true) ||
+                    (p.sku?.latinDigits()?.contains(query, ignoreCase = true) == true) ||
+                    (p.barcode?.latinDigits()?.contains(query, ignoreCase = true) == true))
         }
     }
 

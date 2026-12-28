@@ -150,7 +150,8 @@ fun DesignsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit, onExport: () 
     var designs by remember { mutableStateOf(TemplateStore.savedDesigns(context)) }
     var name by rememberSaveable { mutableStateOf("") }
     var replacing by rememberSaveable { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf<SavedDesign?>(null) }
+    // By name, so the question survives the phone being turned.
+    var deletingName by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun toast(message: String) = Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 
@@ -198,7 +199,7 @@ fun DesignsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit, onExport: () 
                                 toast(str(R.string.design_loaded, design.name))
                                 onDismiss()
                             }) { Text(str(R.string.use_design)) }
-                            IconButton(onClick = { deleting = design }) {
+                            IconButton(onClick = { deletingName = design.name }) {
                                 Icon(Icons.Default.Delete, contentDescription = str(R.string.delete))
                             }
                         }
@@ -233,9 +234,9 @@ fun DesignsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit, onExport: () 
         )
     }
 
-    deleting?.let { design ->
+    designs.firstOrNull { it.name == deletingName }?.let { design ->
         AlertDialog(
-            onDismissRequest = { deleting = null },
+            onDismissRequest = { deletingName = null },
             title = { Text(str(R.string.delete_design_q, design.name)) },
             text = { Text(str(R.string.delete_design_note)) },
             confirmButton = {
@@ -243,10 +244,10 @@ fun DesignsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit, onExport: () 
                     val updated = DesignLibrary.without(designs, design.name)
                     TemplateStore.setSavedDesigns(context, updated)
                     designs = updated
-                    deleting = null
+                    deletingName = null
                 }) { Text(str(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(str(R.string.cancel)) } }
+            dismissButton = { TextButton(onClick = { deletingName = null }) { Text(str(R.string.cancel)) } }
         )
     }
 }

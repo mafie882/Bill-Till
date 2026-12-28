@@ -1,5 +1,6 @@
 package com.billtill.app.ui.products
 
+import com.billtill.app.util.qtyText
 import com.billtill.app.util.latinDigits
 import com.billtill.app.util.toAmountOrNull
 import com.billtill.app.R
@@ -186,11 +187,11 @@ fun ProductEditScreen(
                     name = p.name
                     sku = p.sku ?: ""
                     barcode = p.barcode ?: ""
-                    sellPrice = p.sellPrice.toString()
-                    costPrice = p.costPrice.toString()
-                    taxPercent = p.taxPercent.toString()
-                    stockQty = p.stockQty.toString()
-                    lowStockThreshold = p.lowStockThreshold.toString()
+                    sellPrice = p.sellPrice.qtyText()
+                    costPrice = p.costPrice.qtyText()
+                    taxPercent = p.taxPercent.qtyText()
+                    stockQty = p.stockQty.qtyText()
+                    lowStockThreshold = p.lowStockThreshold.qtyText()
                     trackStock = p.trackStock
                     categoryId = p.categoryId
                     imageUri = p.imageUri
@@ -398,7 +399,8 @@ fun ProductEditScreen(
                         sellPrice = sellPrice,
                         costPrice = costPrice,
                         taxPercent = taxPercent,
-                        stockQty = if (trackStock && stockEditable) stockQty else "",
+                        // An untouched count isn't checked: overselling can leave it below zero.
+                        stockQty = if (trackStock && stockEditable && stockQty != filledStock?.qtyText()) stockQty else "",
                         lowStockThreshold = if (trackStock) lowStockThreshold else ""
                     )
                     val specForm = SpecForm.decode(specText)
@@ -407,7 +409,7 @@ fun ProductEditScreen(
                     // Null leaves the saved count alone, so saving a price can't
                     // undo a sale or a count made since this screen opened.
                     val typedStock = stockQty.toAmountOrNull()
-                    val newStock = if (!trackStock || !stockEditable || typedStock == filledStock) null else typedStock
+                    val newStock = if (!trackStock || !stockEditable || stockQty == filledStock?.qtyText()) null else typedStock
                     val product = Product(
                         id = productId,
                         name = name.trim(),

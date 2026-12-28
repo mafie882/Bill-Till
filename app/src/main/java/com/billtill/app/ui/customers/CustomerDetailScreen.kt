@@ -1,5 +1,6 @@
 package com.billtill.app.ui.customers
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import androidx.compose.foundation.clickable
@@ -31,7 +32,7 @@ fun CustomerDetailScreen(
     val vm = appViewModel { app -> CustomerViewModel(app.repository) }
     var customer by remember { mutableStateOf<Customer?>(null) }
     var sales by remember { mutableStateOf<List<Sale>>(emptyList()) }
-    var showEditDialog by remember { mutableStateOf(false) }
+    var showEditDialog by rememberSaveable { mutableStateOf(false) }
     var refreshTrigger by remember { mutableStateOf(0) }
 
     LaunchedEffect(customerId, refreshTrigger) {
@@ -39,7 +40,8 @@ fun CustomerDetailScreen(
         sales = vm.salesFor(customerId).sortedByDescending { it.createdAt }
     }
 
-    if (showEditDialog) {
+    // Not until the customer is loaded: without one the dialog would add a new customer.
+    if (showEditDialog && customer != null) {
         CustomerEditDialog(
             initial = customer,
             onDismiss = { showEditDialog = false },
