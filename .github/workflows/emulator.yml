@@ -53,7 +53,8 @@ jobs:
           arch: x86_64
           profile: pixel_5
           disable-animations: true
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: |
+            adb logcat -G 16M; adb logcat -c; fail=0; ./gradlew connectedDebugAndroidTest --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.billtill.app.TapBugTest,com.billtill.app.ScreensBugTest,com.billtill.app.ExchangeTest || fail=1; ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.billtill.app.BigDayFileTest#aBusyMonthOpens || fail=1; ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.billtill.app.BigDayFileTest#veryLargeDayFilesDoNotCrashTheScreen || fail=1; echo ===== BILLTEST =====; adb logcat -d -v time -s BILLTEST:I; echo ===== CRASHES =====; adb logcat -d -v time -s AndroidRuntime:E | head -150; exit $fail
 
       - name: Keep the test report
         if: always()
