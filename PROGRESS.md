@@ -3,8 +3,8 @@
 Last updated 28 Dec 2026. Source: the three `BillTill-audit-27Dec*.md` files (the
 `(2)` file is the fullest).
 
-The fixes are on branch `fix/audit-27dec`. **They are not merged into `master`**,
-so the APK your users download has not changed. Nothing was run on a real phone
+The fixes were **merged into `master` on 28 Dec**, and `latest-master` (the
+download your users get) was rebuilt with them. Nothing was run on a real phone
 or printer. There is no database change.
 
 ## Test results
@@ -91,5 +91,5 @@ The new Bangla wording (10 lines) needs a check by someone who reads Bangla.
 
 ## Next step
 
-Try the branch build on a spare phone (release `latest-fix-audit-27dec`). Export
-a backup first. If it behaves, say so and it can be merged into `master`.
+Export a backup, install the new `latest-master` build and try the changes
+above on a phone, printing included.
