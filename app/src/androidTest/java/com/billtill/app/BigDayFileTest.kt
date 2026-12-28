@@ -106,6 +106,12 @@ class BigDayFileTest {
         open(OutletPeriod.MONTH, "30 files of ${size / 1024}KB")
     }
 
+    /** A heavy but believable outlet: 1,000 three-line bills a day. */
+    @Test fun aVeryBusyMonthOpens() {
+        val size = write(days = 30, bills = 1000, stockLines = 1500)
+        open(OutletPeriod.MONTH, "30 files of ${size / 1024}KB, 1000 bills each")
+    }
+
     @Test fun veryLargeDayFilesDoNotCrashTheScreen() {
         // Just under the 25MB import limit each.
         val bills = run {

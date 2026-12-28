@@ -107,6 +107,7 @@ class ScreensBugTest {
     }
 
     private fun assertSaveUsable(situation: String) {
+        Finger.shot("expense_" + situation.substringBefore(',').replace(' ', '_'))
         val node = rule.onNodeWithText(string(R.string.save_expense)).fetchSemanticsNode()
         val shown = node.boundsInRoot.height
         rule.onNodeWithText(string(R.string.save_expense)).performClick()
@@ -166,6 +167,7 @@ class ScreensBugTest {
         waitForText(name)
         rule.onNodeWithText(name).performScrollTo()
         rule.waitForIdle()
+        Finger.shot("reports_long_name")
         val nameBox = rule.onNodeWithText(name).fetchSemanticsNode().boundsInRoot
         val amounts = rule.onAllNodesWithText(Money.format(12345.0)).fetchSemanticsNodes()
         val beside = amounts.filter { it.boundsInRoot.top >= nameBox.top - 5 && it.boundsInRoot.top < nameBox.bottom }
@@ -263,6 +265,7 @@ class ScreensBugTest {
             R.string.tab_due, R.string.tab_borrow, R.string.tab_advance, R.string.tab_expenses, R.string.tab_money_in
         ).map { string(it) }
         waitForText(labels.last())
+        Finger.shot("money_tabs_$language")
         val cutOff = labels.filter { label ->
             val nodes = rule.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes()
             nodes.isNotEmpty() && cut(nodes.first())
@@ -282,6 +285,7 @@ class ScreensBugTest {
         look(size, language)
         tap(string(R.string.nav_inventory))
         waitForText(name)
+        Finger.shot("inventory_${size}_$language")
         val box = rule.onNodeWithText(name, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val line = "Inventory row, $size $language: name gets ${dp(box.width)}dp wide, ${dp(box.height)}dp tall"
         Log.i("BILLTEST", line)
@@ -298,6 +302,7 @@ class ScreensBugTest {
         press(string(R.string.more_options))
         tap(string(R.string.print_labels))
         waitForText(string(R.string.label_show_price))
+        Finger.shot("labels_$language")
         val first = rule.onNodeWithText(string(R.string.label_show_name)).fetchSemanticsNode()
         val second = rule.onNodeWithText(string(R.string.label_show_price)).fetchSemanticsNode()
         val a = first.boundsInRoot

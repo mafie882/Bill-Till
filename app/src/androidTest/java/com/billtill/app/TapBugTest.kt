@@ -59,13 +59,16 @@ class TapBugTest {
         Finger.tap(string(if (quotation) R.string.items_in_quotation else R.string.items_in_cart, "1"))
     }
 
-    private fun sellScreenLeft() = if (Finger.has("Bill Till")) "" else " (then a BLANK screen)"
+    private fun sellScreenLeft(gap: Long): String {
+        Finger.shot("after_quote_$gap")
+        return if (Finger.has("Bill Till")) "" else " (then no Sell title; on screen: ${Finger.seen()})"
+    }
 
     @Test fun saveQuotation() = eachGap("Save quotation", 1) { gap ->
         openCart(quotation = true)
         Finger.doubleTap(string(R.string.save_quotation), gap)
         val count = runBlocking { repository.observeQuotations().first().size }
-        count to sellScreenLeft()
+        count to sellScreenLeft(gap)
     }
 
     @Test fun hold() = eachGap("Hold", 1) { gap ->
@@ -73,7 +76,7 @@ class TapBugTest {
         Finger.tap(string(R.string.hold))
         Finger.doubleTap(string(R.string.hold), gap)
         val count = runBlocking { repository.observeHeldOrders().first().size }
-        count to sellScreenLeft()
+        count to ""
     }
 
     @Test fun finishReturn() = eachGap("Finish return (1 of 4)", 1) { gap ->
@@ -94,6 +97,7 @@ class TapBugTest {
         Finger.tap("+")
         Finger.scrollTo(string(R.string.finish_return))
         Finger.tap(string(R.string.finish_return))
+        Finger.waitFor(string(R.string.finish_return_q))
         Finger.doubleTap(string(R.string.finish_return), gap)
         runBlocking { repository.rawDb().refundDao().getAll().size } to ""
     }

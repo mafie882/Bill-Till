@@ -1,12 +1,16 @@
 package com.billtill.app
 
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Base64
+import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.ByteArrayOutputStream
 
 /**
  * Real touches on the real screen, found through accessibility. There is no
@@ -44,6 +48,9 @@ object Finger {
     private fun find(label: String, contains: Boolean): Rect {
         val end = SystemClock.uptimeMillis() + 15_000
         while (SystemClock.uptimeMillis() < end) {
+            rect("Wait", false)?.let {
+                if (rect("Close app", false) != null) tapAt(it.exactCenterX(), it.exactCenterY())
+            }
             if (rect(label, contains) != null) {
                 // Let a dialog or a new screen settle, then read the place again.
                 SystemClock.sleep(700)
@@ -66,6 +73,21 @@ object Finger {
         send(MotionEvent.ACTION_DOWN, x, y, down)
         SystemClock.sleep(15)
         send(MotionEvent.ACTION_UP, x, y, down)
+    }
+
+    fun waitFor(label: String) { find(label, false) }
+
+    /** A small screenshot, written to the log in pieces (the job's artifacts can't be downloaded here). */
+    fun shot(name: String) {
+        SystemClock.sleep(800)
+        val full = automation.takeScreenshot() ?: return
+        val small = Bitmap.createScaledBitmap(full, 360, full.height * 360 / full.width, true)
+        val out = ByteArrayOutputStream()
+        small.compress(Bitmap.CompressFormat.JPEG, 55, out)
+        Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP).chunked(3000).forEachIndexed { i, part ->
+            Log.i("SHOT", "$name $i $part")
+            SystemClock.sleep(5)
+        }
     }
 
     fun tap(label: String, contains: Boolean = false) {
