@@ -18,6 +18,15 @@ fixes: release build and unit tests passed; 76 emulator tests run, 72 passed,
 - S8 was only partly fixed: with shared stock, importing day files and sending a
   catalog still held every file in memory, and ran out on very large files.
 
+## Admin screens now lock themselves (same branch, 29 Dec, not merged)
+
+With the PIN lock on: 5 minutes without use on an admin's login goes to the PIN
+screen; 1 minute where an admin's PIN unlocked Settings on another login locks
+Settings again. Release build and unit tests passed; emulator tests (Android
+11): 79 run, 75 passed, 4 skipped, 0 failed. Not tried on a real phone, and no
+emulator test covers typing on the phone's keyboard, the file pickers or the
+bill designer's sheets.
+
 ## Test results
 
 On GitHub Actions, for the last app change:
