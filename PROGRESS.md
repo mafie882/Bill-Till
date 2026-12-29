@@ -7,6 +7,26 @@ The fixes were **merged into `master` on 28 Dec**, and `latest-master` (the
 download your users get) was rebuilt with them. Nothing was run on a real phone
 or printer. There is no database change.
 
+## Two gaps found on 29 Dec (branch `fix/staff-guard-and-outlet-memory`, not merged)
+
+Both were reproduced on the emulator (Android 11) before being fixed. With the
+fixes: release build and unit tests passed; 76 emulator tests run, 72 passed,
+4 skipped, 0 failed. Not run on a real phone. No database change.
+
+- Bug 1 was only partly fixed: if Android closed the app in the background while
+  an admin was on the Staff screen, a cashier who unlocked next got that screen.
+- S8 was only partly fixed: with shared stock, importing day files and sending a
+  catalog still held every file in memory, and ran out on very large files.
+
+## Admin screens now lock themselves (same branch, 29 Dec, not merged)
+
+With the PIN lock on: 5 minutes without use on an admin's login goes to the PIN
+screen; 1 minute where an admin's PIN unlocked Settings on another login locks
+Settings again. Release build and unit tests passed; emulator tests (Android
+11): 79 run, 75 passed, 4 skipped, 0 failed. Not tried on a real phone, and no
+emulator test covers typing on the phone's keyboard, the file pickers or the
+bill designer's sheets.
+
 ## Test results
 
 On GitHub Actions, for the last app change:

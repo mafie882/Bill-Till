@@ -1,5 +1,7 @@
 package com.billtill.app.ui.receipt
 
+import com.billtill.app.ui.common.AdminIdle
+import com.billtill.app.ui.common.countsAsUse
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -50,7 +52,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BlockStyleSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.countsAsUse()) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
             val e = vm.selected
             if (e == null) {
@@ -203,7 +205,7 @@ private fun SliderRow(
     SectionTitle(title)
     Slider(
         value = value.coerceIn(range.start, range.endInclusive),
-        onValueChange = {
+        onValueChange = { AdminIdle.touch();
             vm.beginGesture()
             onChange(it)
         },

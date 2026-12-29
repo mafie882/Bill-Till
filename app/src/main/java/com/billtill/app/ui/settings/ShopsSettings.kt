@@ -1,5 +1,7 @@
 package com.billtill.app.ui.settings
 
+import com.billtill.app.ui.common.AdminIdle
+import com.billtill.app.ui.common.countsAsUse
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import android.content.Intent
@@ -74,6 +76,7 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
 
     if (confirmChange) {
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { confirmChange = false },
             title = { Text(str(R.string.shop_change_title)) },
             text = { Text(str(R.string.shop_change_warning)) },
@@ -87,6 +90,7 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
     if (showPicker) {
         val pickerState = rememberDatePickerState()
         DatePickerDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { showPicker = false },
             confirmButton = {
                 TextButton(
@@ -137,7 +141,7 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = code,
-            onValueChange = { code = ShopIdentity.cleanCode(it); message = null },
+            onValueChange = { AdminIdle.touch(); code = ShopIdentity.cleanCode(it); message = null },
             label = { Text(str(R.string.shop_code)) },
             placeholder = { Text(if (mode == ShopMode.MAIN) "MAIN" else "OUT1") },
             singleLine = true,
@@ -147,7 +151,7 @@ fun ShopsSettingsSection(refreshKey: Int, onChanged: () -> Unit) {
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it; message = null },
+            onValueChange = { AdminIdle.touch(); name = it; message = null },
             label = { Text(str(R.string.shop_name_field)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()

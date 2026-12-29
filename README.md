@@ -340,6 +340,11 @@ The **Money** tab in the bottom bar has five sections:
   copy is stored, so the code can't be read back from the phone or a backup.
   An admin can make a new code in Settings, which stops the old one working.
   Restoring a backup keeps this phone's current code
+- **Locks itself** — with the lock on, the admin's screens close when nobody
+  touches the phone: an admin's own login goes back to the PIN screen after 5
+  minutes on Settings, Staff or the bill designer; Settings unlocked with an
+  admin PIN on a cashier's login locks again after 1 minute. Anything not saved
+  in the bill designer or an open dialog is lost then
 - **Lock now / switch user** from Settings
 
 ### Main shop and outlets

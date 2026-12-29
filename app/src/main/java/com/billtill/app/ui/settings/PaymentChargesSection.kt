@@ -1,5 +1,7 @@
 package com.billtill.app.ui.settings
 
+import com.billtill.app.ui.common.AdminIdle
+import com.billtill.app.ui.common.countsAsUse
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -65,6 +67,7 @@ internal fun PaymentChargesSection(banks: List<String>, refreshKey: Int) {
         val value = if (text.isBlank()) 0.0 else text.toAmountOrNull()
         val usable = value != null && value >= 0.0 && (type == ChargeType.FIXED || value <= 100.0)
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { editing = null },
             title = { Text(shown(name)) },
             text = {
@@ -76,7 +79,7 @@ internal fun PaymentChargesSection(banks: List<String>, refreshKey: Int) {
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
                         value = text,
-                        onValueChange = { text = it },
+                        onValueChange = { AdminIdle.touch(); text = it },
                         label = { Text(if (type == ChargeType.PERCENT) str(R.string.percent) else str(R.string.amount)) },
                         supportingText = { Text(str(R.string.charge_empty_for_none)) },
                         isError = !usable,

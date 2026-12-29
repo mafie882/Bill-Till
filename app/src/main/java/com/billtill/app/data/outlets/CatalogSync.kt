@@ -503,7 +503,8 @@ object StockSync {
         val unlinked: Int
     )
 
-    private class Stored(val code: String, val day: String, val file: OutletDayFile)
+    /** Only what counting needs: all the files whole can be more than the phone's memory. */
+    private class Stored(val code: String, val day: String, val exportedAt: Long?, val movements: List<OutletMovement>?)
 
     /**
      * Applies every stored outlet file from [from] on. Safe to run again and
@@ -515,7 +516,7 @@ object StockSync {
         withContext(Dispatchers.IO) {
             val stored = OutletStore.shops(context).flatMap { code ->
                 OutletStore.days(context, code).filter { it >= from }.mapNotNull { day ->
-                    OutletStore.load(context, code, day)?.let { Stored(code, day, it) }
+                    OutletStore.load(context, code, day)?.let { Stored(code, day, it.exportedAt, it.movements) }
                 }
             }
             val db = repository.rawDb()
@@ -538,7 +539,7 @@ object StockSync {
                 val now = System.currentTimeMillis()
                 for (s in stored) {
                     // A file with no movements at all (an older app's) adds nothing, so it isn't "applied".
-                    val lines = s.file.movements ?: continue
+                    val lines = s.movements ?: continue
                     val note = SharedStock.outletNote(s.code, s.day)
                     // Lines don't claim a product: two lines for one product add up.
                     val links = ProductMatch.link(
@@ -554,7 +555,7 @@ object StockSync {
                     applied += CatalogApplied(
                         shopCode = s.code,
                         day = s.day,
-                        exportedAt = s.file.exportedAt ?: 0L,
+                        exportedAt = s.exportedAt ?: 0L,
                         missed = missed.ifEmpty { null }
                     )
                     val net = LinkedHashMap<Long, Double>()

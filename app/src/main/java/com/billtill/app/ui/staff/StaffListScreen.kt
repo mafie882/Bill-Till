@@ -1,5 +1,7 @@
 package com.billtill.app.ui.staff
 
+import com.billtill.app.ui.common.AdminIdle
+import com.billtill.app.ui.common.countsAsUse
 import com.billtill.app.util.latinDigits
 import com.billtill.app.R
 import com.billtill.app.i18n.str
@@ -74,6 +76,7 @@ fun StaffListScreen(
     deleting?.let { target ->
         val problem = lastAdminProblem(requireStaffPin, staff, target, null)
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { deletingId = null },
             title = { Text(if (problem == null) str(R.string.delete_name_title, target.name) else str(R.string.cant_delete_name, target.name)) },
             text = {
@@ -192,14 +195,15 @@ private fun StaffEditDialog(
     }
 
     AlertDialog(
+        modifier = Modifier.countsAsUse(),
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) str(R.string.new_staff) else str(R.string.edit_staff)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(name, { name = it }, label = { Text(str(R.string.name_required)) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { AdminIdle.touch(); name = it }, label = { Text(str(R.string.name_required)) }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
-                    pin, { pin = it.latinDigits().filter { c -> c.isDigit() }.take(8) },
+                    pin, { AdminIdle.touch(); pin = it.latinDigits().filter { c -> c.isDigit() }.take(8) },
                     label = { Text(str(R.string.pin_label)) },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.fillMaxWidth()

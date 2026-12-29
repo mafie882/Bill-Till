@@ -175,6 +175,11 @@ on it.
   itself. A new code is only made in memory (`RecoveryCode.newCode`); its hash is
   stored (`store`) when the owner ticks "written down", because a screen turned
   while the code is showing would lose it, and the old code must still work then.
+- Admin screens lock after no use (owner's rule, 29 Dec; `data/IdleLock.kt`,
+  tested): 5 minutes on an admin's login (to the PIN screen), 1 minute where an
+  admin's PIN unlocked Settings on another login. A new dialog or sheet on those
+  screens needs `Modifier.countsAsUse()`, and a text field or file picker there
+  calls `AdminIdle.touch()`, or the admin is locked out in the middle of it.
 - `android:allowBackup` is `false`, agreed with the owner: Android's Auto Backup
   copied the database, staff PINs included, into the phone's Google account.
   Don't turn it back on. The in-app export is the backup.

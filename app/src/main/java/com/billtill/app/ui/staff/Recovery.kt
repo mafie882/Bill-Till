@@ -1,5 +1,6 @@
 package com.billtill.app.ui.staff
 
+import com.billtill.app.ui.common.countsAsUse
 import com.billtill.app.util.latinDigits
 import com.billtill.app.R
 import com.billtill.app.i18n.str
@@ -34,6 +35,7 @@ import com.billtill.app.data.pinTakenBy
 fun NewRecoveryCodeDialog(code: String, onDone: () -> Unit) {
     var confirmed by remember { mutableStateOf(false) }
     AlertDialog(
+        modifier = Modifier.countsAsUse(),
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         title = { Text(str(R.string.write_down_code)) },
