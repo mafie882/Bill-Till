@@ -1,5 +1,7 @@
 package com.billtill.app.ui.receipt
 
+import com.billtill.app.ui.common.AdminIdle
+import com.billtill.app.ui.common.countsAsUse
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import android.net.Uri
@@ -76,12 +78,14 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
         vm.refresh(context)
     }
     val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) AdminIdle.touch()
         if (uri != null) ImageStore.copyToInternal(context, uri, ImageStore.BUSINESS_LOGO_DIR)?.let(::setLogo)
     }
     val pickLogo = { logoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
 
     // The design as a file, to keep or to move to another phone. Plain text, like a backup: no network.
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+        if (uri != null) AdminIdle.touch()
         val json = vm.template?.toJson()
         if (uri != null && json != null) {
             val saved = runCatching {
@@ -91,6 +95,7 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) AdminIdle.touch()
         if (uri != null) {
             val text = runCatching {
                 context.contentResolver.openInputStream(uri)?.use { readLimited(it, MAX_DESIGN_FILE_BYTES) }
@@ -208,6 +213,7 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
 
     if (confirmReset) {
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { confirmReset = false },
             title = { Text(str(R.string.reset_to_default_q)) },
             text = { Text(str(R.string.reset_design_warning)) },
@@ -224,6 +230,7 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
             pendingKind = null
         } else {
             AlertDialog(
+                modifier = Modifier.countsAsUse(),
                 onDismissRequest = { pendingKind = null },
                 title = { Text(str(R.string.discard_changes_q)) },
                 text = { Text(str(R.string.design_unsaved_switch, str(vm.kind.label))) },
@@ -237,6 +244,7 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
 
     if (confirmDiscard) {
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { confirmDiscard = false },
             title = { Text(str(R.string.discard_changes_q)) },
             text = { Text(str(R.string.design_unsaved)) },

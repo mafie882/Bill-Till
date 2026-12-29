@@ -1,5 +1,9 @@
 package com.billtill.app.ui.navigation
 
+import com.billtill.app.ui.common.countsAsUse
+import com.billtill.app.ui.common.AdminIdleWatcher
+import com.billtill.app.ui.common.AdminIdle
+import com.billtill.app.data.IdleLock
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
 import com.billtill.app.R
@@ -114,7 +118,29 @@ fun BillTillNavGraph() {
 
     val showBottomBar = bottomDestinations.any { it.screen.route == currentRoute?.route }
 
+    AdminIdleWatcher(
+        limit = IdleLock.limit(
+            lockOn = requirePin,
+            isAdmin = cartViewModel.loggedInStaffRole == "ADMIN",
+            onSettings = currentRoute?.route == Screen.Settings.route,
+            onAdminScreen = currentRoute?.route == Screen.Staff.route ||
+                currentRoute?.route == Screen.BillDesigner.route,
+            pinUnlocked = cartViewModel.settingsPinUnlocked,
+            adminMs = AdminIdle.adminMs,
+            pinMs = AdminIdle.pinMs
+        ),
+        busy = { app.backupManager.busy.value != null }
+    ) {
+        if (cartViewModel.loggedInStaffRole == "ADMIN") {
+            cartViewModel.logOutStaff()
+        } else {
+            cartViewModel.settingsRelocks++
+            navController.popBackStack(Screen.Settings.route, inclusive = false)
+        }
+    }
+
     Scaffold(
+        modifier = Modifier.countsAsUse(),
         bottomBar = {
             if (showBottomBar) {
                 Column {
@@ -275,17 +301,19 @@ fun BillTillNavGraph() {
                 }
             }
             composable(Screen.Settings.route) {
-                SettingsScreen(
-                    cartViewModel = cartViewModel,
-                    onOpenCustomers = { navController.navigate(Screen.Customers.route) },
-                    onOpenStaff = { navController.navigate(Screen.Staff.route) },
-                    onOpenOutlets = { navController.navigate(Screen.Outlets.route) },
-                    onOpenBillDesigner = { navController.navigate(Screen.BillDesigner.route) },
-                    onLockNow = {
-                        cartViewModel.logOutStaff()
-                        navController.navigate(Screen.Products.route) { popUpTo(Screen.Products.route) }
-                    }
-                )
+                key(cartViewModel.settingsRelocks) {
+                    SettingsScreen(
+                        cartViewModel = cartViewModel,
+                        onOpenCustomers = { navController.navigate(Screen.Customers.route) },
+                        onOpenStaff = { navController.navigate(Screen.Staff.route) },
+                        onOpenOutlets = { navController.navigate(Screen.Outlets.route) },
+                        onOpenBillDesigner = { navController.navigate(Screen.BillDesigner.route) },
+                        onLockNow = {
+                            cartViewModel.logOutStaff()
+                            navController.navigate(Screen.Products.route) { popUpTo(Screen.Products.route) }
+                        }
+                    )
+                }
             }
             // Reached only through the admin section of Settings.
             composable(Screen.BillDesigner.route) {

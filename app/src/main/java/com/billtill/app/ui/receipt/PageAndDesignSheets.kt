@@ -1,5 +1,7 @@
 package com.billtill.app.ui.receipt
 
+import com.billtill.app.ui.common.AdminIdle
+import com.billtill.app.ui.common.countsAsUse
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +58,7 @@ import kotlin.math.roundToInt
 @Composable
 fun PageSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
     val template = vm.template ?: return
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.countsAsUse()) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
             Text(str(R.string.page_options), style = MaterialTheme.typography.titleMedium)
             Text(str(R.string.page_options_note), style = MaterialTheme.typography.bodySmall)
@@ -69,7 +71,7 @@ fun PageSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
             Text(str(R.string.page_feed_n, template.feedMm), style = MaterialTheme.typography.titleSmall)
             Slider(
                 value = template.feedMm.toFloat(),
-                onValueChange = {
+                onValueChange = { AdminIdle.touch();
                     vm.beginGesture()
                     vm.setFeed(it.roundToInt())
                 },
@@ -88,7 +90,7 @@ fun BlocksSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val template = vm.template ?: return
     val order = template.elements.sortedWith(compareBy({ it.y }, { it.x }))
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.countsAsUse()) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Text(str(R.string.blocks_list), style = MaterialTheme.typography.titleMedium)
@@ -168,7 +170,7 @@ fun DesignsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit, onExport: () 
         name = ""
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.countsAsUse()) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Text(str(R.string.my_designs), style = MaterialTheme.typography.titleMedium)
@@ -176,7 +178,7 @@ fun DesignsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit, onExport: () 
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it.take(DesignLibrary.MAX_NAME) },
+                    onValueChange = { AdminIdle.touch(); name = it.take(DesignLibrary.MAX_NAME) },
                     label = { Text(str(R.string.design_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -224,6 +226,7 @@ fun DesignsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit, onExport: () 
 
     if (replacing) {
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { replacing = false },
             title = { Text(str(R.string.replace_design_q, DesignLibrary.cleanName(name))) },
             text = { Text(str(R.string.replace_design_note)) },
@@ -236,6 +239,7 @@ fun DesignsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit, onExport: () 
 
     designs.firstOrNull { it.name == deletingName }?.let { design ->
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { deletingName = null },
             title = { Text(str(R.string.delete_design_q, design.name)) },
             text = { Text(str(R.string.delete_design_note)) },

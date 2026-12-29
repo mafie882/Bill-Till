@@ -236,6 +236,12 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     fun startNavSession() {
         navSession = System.nanoTime()
     }
+    /** An admin's PIN has opened the admin part of Settings on this login. */
+    var settingsPinUnlocked by mutableStateOf(false)
+
+    /** Goes up to lock Settings again: the screen is rebuilt, its dialogs closed. */
+    var settingsRelocks by mutableStateOf(0)
+
     var loggedInStaffName by mutableStateOf<String?>(null)
     var loggedInStaffRole by mutableStateOf<String?>(null)
     var loggedInStaffPermissions by mutableStateOf<Set<String>>(emptySet())

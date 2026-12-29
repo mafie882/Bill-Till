@@ -1,5 +1,8 @@
 package com.billtill.app.ui.settings
 
+import com.billtill.app.ui.common.AdminIdle
+import com.billtill.app.ui.common.countsAsUse
+import androidx.compose.runtime.DisposableEffect
 import com.billtill.app.util.latinDigits
 import com.billtill.app.i18n.Lang
 import com.billtill.app.i18n.BillLanguage
@@ -129,6 +132,11 @@ fun SettingsScreen(
     var showAdminPinDialog by rememberSaveable { mutableStateOf(false) }
     var adminPinError by rememberSaveable { mutableStateOf<String?>(null) }
     val isAdmin = !requireStaffPin || cartViewModel.loggedInStaffRole == "ADMIN" || adminUnlockedThisVisit
+    // Told to the nav graph, which locks it again after a minute without use.
+    DisposableEffect(adminUnlockedThisVisit) {
+        cartViewModel.settingsPinUnlocked = adminUnlockedThisVisit
+        onDispose { cartViewModel.settingsPinUnlocked = false }
+    }
 
     if (showAdminPinDialog) {
         var pin by remember { mutableStateOf("") }
@@ -137,6 +145,7 @@ fun SettingsScreen(
             while (waitMs > 0) { delay(500); waitMs = PinGuard.remainingMs(context) }
         }
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { showAdminPinDialog = false },
             title = { Text(str(R.string.admin_pin_required)) },
             text = {
@@ -145,7 +154,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
                         value = pin,
-                        onValueChange = { pin = it.latinDigits().filter { c -> c.isDigit() }.take(8); adminPinError = null },
+                        onValueChange = { AdminIdle.touch(); pin = it.latinDigits().filter { c -> c.isDigit() }.take(8); adminPinError = null },
                         label = { Text(str(R.string.admin_pin)) },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         modifier = Modifier.fillMaxWidth()
@@ -188,6 +197,7 @@ fun SettingsScreen(
         var pin by remember { mutableStateOf("") }
         var error by remember { mutableStateOf<String?>(null) }
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { showEnableLockDialog = false },
             title = { Text(if (hasAdmin) str(R.string.turn_on_pin_lock) else str(R.string.add_admin_first)) },
             text = {
@@ -203,7 +213,7 @@ fun SettingsScreen(
                         Spacer(Modifier.height(10.dp))
                         OutlinedTextField(
                             value = pin,
-                            onValueChange = { pin = it.latinDigits().filter { c -> c.isDigit() }.take(8); error = null },
+                            onValueChange = { AdminIdle.touch(); pin = it.latinDigits().filter { c -> c.isDigit() }.take(8); error = null },
                             label = { Text(str(R.string.admin_pin)) },
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             modifier = Modifier.fillMaxWidth()
@@ -259,6 +269,7 @@ fun SettingsScreen(
 
     if (confirmReplaceRecovery) {
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { confirmReplaceRecovery = false },
             title = { Text(str(R.string.new_recovery_q)) },
             text = { Text(str(R.string.new_recovery_explain)) },
@@ -307,6 +318,7 @@ fun SettingsScreen(
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
     ) { uri: Uri? ->
+        if (uri != null) AdminIdle.touch()
         val parts = pendingExportParts
         pendingExportParts = null
         val password = pendingExportPassword
@@ -370,6 +382,7 @@ fun SettingsScreen(
     val importLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
+        if (uri != null) AdminIdle.touch()
         if (uri != null) readForRestore(uri, "")
     }
 
@@ -513,7 +526,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = currencySymbol,
-                    onValueChange = {
+                    onValueChange = { AdminIdle.touch();
                         currencySymbol = it
                         Money.symbol = it.ifBlank { "৳" }
                         SettingsPrefs.setCurrencySymbol(context, it)
@@ -534,21 +547,21 @@ fun SettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = businessName,
-                    onValueChange = { businessName = it; SettingsPrefs.setBusinessName(context, it) },
+                    onValueChange = { AdminIdle.touch(); businessName = it; SettingsPrefs.setBusinessName(context, it) },
                     label = { Text(str(R.string.business_name)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = businessAddress,
-                    onValueChange = { businessAddress = it; SettingsPrefs.setBusinessAddress(context, it) },
+                    onValueChange = { AdminIdle.touch(); businessAddress = it; SettingsPrefs.setBusinessAddress(context, it) },
                     label = { Text(str(R.string.address)) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = businessPhone,
-                    onValueChange = { businessPhone = it; SettingsPrefs.setBusinessPhone(context, it) },
+                    onValueChange = { AdminIdle.touch(); businessPhone = it; SettingsPrefs.setBusinessPhone(context, it) },
                     label = { Text(str(R.string.phone)) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -581,7 +594,7 @@ fun SettingsScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = newBankText,
-                        onValueChange = { newBankText = it },
+                        onValueChange = { AdminIdle.touch(); newBankText = it },
                         label = { Text(str(R.string.add_bank)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
@@ -787,6 +800,7 @@ fun SettingsScreen(
 
     if (showBackupPartsDialog) {
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { showBackupPartsDialog = false },
             title = { Text(str(R.string.backup_what_q)) },
             text = {
@@ -860,7 +874,7 @@ fun SettingsScreen(
                     if (protectBackup) {
                         OutlinedTextField(
                             value = backupPassword,
-                            onValueChange = { backupPassword = it },
+                            onValueChange = { AdminIdle.touch(); backupPassword = it },
                             label = { Text(str(R.string.backup_password)) },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
@@ -869,7 +883,7 @@ fun SettingsScreen(
                         )
                         OutlinedTextField(
                             value = backupPasswordAgain,
-                            onValueChange = { backupPasswordAgain = it },
+                            onValueChange = { AdminIdle.touch(); backupPasswordAgain = it },
                             label = { Text(str(R.string.backup_password_again)) },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
@@ -918,8 +932,10 @@ fun SettingsScreen(
     }
 
     lockedRestore?.let { uri ->
+        if (uri != null) AdminIdle.touch()
         var typed by remember { mutableStateOf("") }
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { lockedRestore = null },
             title = { Text(str(R.string.backup_password)) },
             text = {
@@ -928,7 +944,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(10.dp))
                     OutlinedTextField(
                         value = typed,
-                        onValueChange = { typed = it; restorePasswordWrong = false },
+                        onValueChange = { AdminIdle.touch(); typed = it; restorePasswordWrong = false },
                         label = { Text(str(R.string.backup_password)) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
@@ -955,6 +971,7 @@ fun SettingsScreen(
 
     pendingRestore?.let { (uri, preview) ->
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { pendingRestore = null },
             title = { Text(str(R.string.restore_q)) },
             text = {
@@ -1048,6 +1065,7 @@ private fun BackupHistoryDialog(
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     if (confirmClear) {
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { confirmClear = false },
             title = { Text(str(R.string.clear_history_q)) },
             text = { Text(str(R.string.clear_history_explain)) },
@@ -1060,6 +1078,7 @@ private fun BackupHistoryDialog(
         )
     }
     AlertDialog(
+        modifier = Modifier.countsAsUse(),
         onDismissRequest = onDismiss,
         title = { Text(str(R.string.backup_history)) },
         text = {

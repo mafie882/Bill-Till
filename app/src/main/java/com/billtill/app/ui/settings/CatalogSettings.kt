@@ -1,5 +1,7 @@
 package com.billtill.app.ui.settings
 
+import com.billtill.app.ui.common.AdminIdle
+import com.billtill.app.ui.common.countsAsUse
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -140,6 +142,7 @@ fun CatalogReceiveSection() {
     }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) AdminIdle.touch()
         if (uri != null) {
             status = null
             CatalogApply.clear()
@@ -184,6 +187,7 @@ fun CatalogReceiveSection() {
 
     preview?.let { report ->
         AlertDialog(
+            modifier = Modifier.countsAsUse(),
             onDismissRequest = { closePreview() },
             title = { Text(str(R.string.cat_preview_title, report.file.shopName.orEmpty().ifBlank { report.file.shopCode.orEmpty() })) },
             text = {

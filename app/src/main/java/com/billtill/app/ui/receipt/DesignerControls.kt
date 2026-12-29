@@ -1,5 +1,7 @@
 package com.billtill.app.ui.receipt
 
+import com.billtill.app.ui.common.AdminIdle
+import com.billtill.app.ui.common.countsAsUse
 import com.billtill.app.R
 import com.billtill.app.i18n.docStr
 import com.billtill.app.i18n.str
@@ -59,7 +61,7 @@ fun PropertyBar(
                     Spacer(Modifier.width(8.dp))
                     Slider(
                         value = e.fontSize,
-                        onValueChange = {
+                        onValueChange = { AdminIdle.touch();
                             vm.beginGesture()
                             vm.update(e.copy(fontSize = it), reflow = false)
                         },
@@ -259,7 +261,7 @@ fun PreviewHint() {
 @Composable
 fun LayoutsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.countsAsUse()) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Text(str(R.string.ready_layouts), style = MaterialTheme.typography.titleMedium)
@@ -291,7 +293,7 @@ fun AddBlockSheet(vm: BillDesignerViewModel, onPickLogo: () -> Unit, onDismiss: 
         content = content, x = 8f, y = 0f, width = full, height = height, textAlign = align
     )
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.countsAsUse()) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             @Composable
             fun option(label: String, detail: String, onClick: () -> Unit) = ListItem(
@@ -367,7 +369,7 @@ fun AddBlockSheet(vm: BillDesignerViewModel, onPickLogo: () -> Unit, onDismiss: 
 @Composable
 fun FieldsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = Modifier.countsAsUse()) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
             Text(str(R.string.fields_on_bill), style = MaterialTheme.typography.titleMedium)
             Text(str(R.string.applies_at_once), style = MaterialTheme.typography.bodySmall)
@@ -392,7 +394,7 @@ fun FieldsSheet(vm: BillDesignerViewModel, onDismiss: () -> Unit) {
             var footer by remember { mutableStateOf(SettingsPrefs.footerMessage(context)) }
             OutlinedTextField(
                 value = footer,
-                onValueChange = {
+                onValueChange = { AdminIdle.touch();
                     footer = it
                     SettingsPrefs.setFooterMessage(context, it)
                     vm.refresh(context)
@@ -426,11 +428,12 @@ fun TextEditorDialog(
         )
     }
     AlertDialog(
+        modifier = Modifier.countsAsUse(),
         onDismissRequest = onDismiss,
         title = { Text(str(R.string.edit_text)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(value = value, onValueChange = { value = it }, modifier = Modifier.fillMaxWidth(), maxLines = 6)
+                OutlinedTextField(value = value, onValueChange = { AdminIdle.touch(); value = it }, modifier = Modifier.fillMaxWidth(), maxLines = 6)
                 Text(str(R.string.split_hint), style = MaterialTheme.typography.bodySmall)
 
                 Spacer(Modifier.height(8.dp))
