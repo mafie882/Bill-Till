@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.data.money
 import com.billtill.app.ui.customers.CustomerNameField
+import com.billtill.app.ui.customers.NewCustomerPhoneField
 import com.billtill.app.util.Money
 import com.billtill.app.util.trimZeros
 
