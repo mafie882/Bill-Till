@@ -1272,4 +1272,9 @@
     <string name="void_charge_question">A payment charge of %1$s was also taken with a later payment. Give it back too?</string>
     <string name="void_charge_give">Yes, give the customer back %1$s</string>
     <string name="void_charge_keep">No, give back only %1$s</string>
+    <string name="customer_phone_optional">Phone number (optional)</string>
+    <string name="customer_will_be_saved">New customer: saved when you complete the sale.</string>
+    <string name="customer_already_saved">Saved customer: %1$s. This bill goes under them.</string>
+    <string name="customer_number_will_be_added">This number will be added to %1$s.</string>
+    <string name="customer_name_shared">More than one saved customer has this name. Add a phone number, or pick one with the search icon.</string>
 </resources>

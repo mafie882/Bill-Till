@@ -8,6 +8,7 @@ import com.billtill.app.data.AdvanceMath
 import androidx.room.withTransaction
 import com.billtill.app.data.AppDatabase
 import com.billtill.app.data.ChargeCodec
+import com.billtill.app.data.CheckoutCustomer
 import com.billtill.app.data.CreditSplit
 import com.billtill.app.data.DocumentNumbers
 import com.billtill.app.data.LabelRules
@@ -26,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 import com.billtill.app.data.outlets.SharedStock
+import com.billtill.app.data.outlets.CustomerMerge
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -308,8 +310,12 @@ class PosRepository(private val db: AppDatabase) {
         /** The customer is leaving the goods to collect later. */
         pickupLater: Boolean = false,
         /** The second method of a split payment, already counted in [amountPaid]. */
-        split: PayPart? = null
+        split: PayPart? = null,
+        /** Typed at checkout for a customer who wasn't picked from the saved list. */
+        customerPhone: String? = null
     ): Long = db.withTransaction {
+        // A typed customer is saved with the bill, so a sale that fails saves nobody.
+        val linkedCustomerId = customerId ?: rememberCustomer(customerName, customerPhone)
         val subTotal = money(lines.sumOf { it.lineSubtotal })
         val taxAmount = money(lines.sumOf { it.lineTax })
         val total = saleTotal(lines, discountAmount, extraCharges, roundOffAdjustment)
@@ -333,7 +339,7 @@ class PosRepository(private val db: AppDatabase) {
             paymentMethod = paymentMethod,
             customerName = customerName,
             note = note,
-            customerId = customerId,
+            customerId = linkedCustomerId,
             staffId = staffId,
             staffName = staffName,
             extraChargesJson = if (extraCharges.isEmpty()) null else ChargeCodec.encode(extraCharges),
@@ -426,7 +432,8 @@ class PosRepository(private val db: AppDatabase) {
         extraCharges: List<ResolvedCharge>,
         roundOffAdjustment: Double,
         pickupLater: Boolean = false,
-        split: PayPart? = null
+        split: PayPart? = null,
+        customerPhone: String? = null
     ): Long? = db.withTransaction {
         val order = db.advanceOrderDao().getById(advanceOrderId) ?: return@withTransaction null
         val held = AdvanceMath.held(order, db.saleDao().getUsingAdvance())
@@ -453,10 +460,28 @@ class PosRepository(private val db: AppDatabase) {
             advanceCredit = applied,
             advanceOrderNo = order.orderNo,
             pickupLater = pickupLater,
-            split = if (toPay > 0.0) split else null
+            split = if (toPay > 0.0) split else null,
+            customerPhone = customerPhone
         )
         db.advanceOrderDao().update(order.copy(status = "FULFILLED"))
         saleId
+    }
+
+    /** The saved customer a typed name and number belong to, adding one if new. Call inside the sale's transaction. */
+    private suspend fun rememberCustomer(name: String?, phone: String?): Long? {
+        if (name.isNullOrBlank()) return null
+        val saved = db.customerDao().getAll()
+        val known = saved.map { CustomerMerge.Known(it.id, it.name, it.phone, it.email, it.note) }
+        return when (val match = CheckoutCustomer.resolve(name, phone, known)) {
+            is CheckoutCustomer.Result.New -> db.customerDao().insert(Customer(name = match.name, phone = match.phone))
+            is CheckoutCustomer.Result.Saved -> {
+                if (match.fillPhone != null) {
+                    saved.firstOrNull { it.id == match.id }?.let { db.customerDao().update(it.copy(phone = match.fillPhone)) }
+                }
+                match.id
+            }
+            CheckoutCustomer.Result.Unlinked -> null
+        }
     }
 
     /** Call inside the transaction that saves the bill. */
@@ -767,7 +792,8 @@ class PosRepository(private val db: AppDatabase) {
         extraCharges: List<ResolvedCharge>,
         roundOffAdjustment: Double,
         pickupLater: Boolean = false,
-        payment: PayPart? = null
+        payment: PayPart? = null,
+        customerPhone: String? = null
     ): Long? = db.withTransaction {
         val quote = quoteReturn(request) ?: return@withTransaction null
         val total = saleTotal(lines, discountAmount, extraCharges, roundOffAdjustment)
@@ -790,7 +816,8 @@ class PosRepository(private val db: AppDatabase) {
             exchangeCredit = split.exchangeCredit,
             exchangeForInvoice = quote.sale.invoiceNo,
             pickupLater = pickupLater,
-            split = if (customerPays) payment else null
+            split = if (customerPays) payment else null,
+            customerPhone = customerPhone
         )
         recordReturn(
             quote, split, request.note, paymentMethod, bankName, staffName,
