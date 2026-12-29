@@ -1259,4 +1259,9 @@
     <string name="void_charge_question">পরে টাকা নেওয়ার সময় %1$s পেমেন্ট চার্জও নেওয়া হয়েছিল। সেটাও ফেরত দেবেন?</string>
     <string name="void_charge_give">হ্যাঁ, গ্রাহককে %1$s ফেরত দিন</string>
     <string name="void_charge_keep">না, শুধু %1$s ফেরত দিন</string>
+    <string name="customer_phone_optional">ফোন নম্বর (ঐচ্ছিক)</string>
+    <string name="customer_will_be_saved">নতুন ক্রেতা: বিক্রি সম্পন্ন করলে সেভ হবে।</string>
+    <string name="customer_already_saved">সেভ করা ক্রেতা: %1$s। বিলটি তার নামে যাবে।</string>
+    <string name="customer_number_will_be_added">এই নম্বরটি %1$s-এর সাথে যোগ হবে।</string>
+    <string name="customer_name_shared">এই নামে একাধিক ক্রেতা সেভ করা আছে। ফোন নম্বর দিন, অথবা সার্চ আইকন থেকে বেছে নিন।</string>
 </resources>

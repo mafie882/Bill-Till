@@ -452,6 +452,12 @@ on it.
 - Show stored photos with `LocalProductImage`, which decodes them at the size
   they are shown (`ProductPhotos`). Decoding a camera photo in full takes about
   50 MB and can crash a cheap phone.
+- A customer typed at checkout is saved with the bill (owner asked, 29 Dec;
+  `data/CheckoutCustomer.kt`, tested; `PosRepository.rememberCustomer`, inside
+  the sale's transaction). Matching is `CustomerMerge`'s: phone first, then
+  name; a blank phone is filled, nothing written is changed, and a name shared
+  by several customers with no number typed links nobody. Only checkout does
+  this, not quotations or held orders.
 - Held orders remember their customer via `customerId` (since v7), like
   quotations, so they can be searched by phone; an older held order or a
   free-typed name has no phone to search.

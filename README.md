@@ -215,6 +215,10 @@ reach a receipt printer you paired yourself).
   is for admins when the PIN lock is on) with name, phone, email and note; a customer page with their sales and total spent
 - A search picker on checkout and on new quotations to find a saved customer
   by name or phone number
+- **New customers are saved from checkout** — type a name (and, if you like, a
+  phone number) on the payment screen and completing the sale saves them. A
+  number that is already saved puts the bill under that customer, and a saved
+  customer with no number gets the one typed
 
 ### Products & inventory
 

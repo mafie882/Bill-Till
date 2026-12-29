@@ -263,6 +263,7 @@ fun CheckoutScreen(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
+            NewCustomerPhoneField(cartViewModel)
             Spacer(Modifier.height(16.dp))
 
             if (takingPayment || giveBack > 0) {

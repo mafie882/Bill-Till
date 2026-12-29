@@ -96,6 +96,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     var orderDiscount by mutableStateOf(0.0)
     var customerName by mutableStateOf("")
     var customerId by mutableStateOf<Long?>(null)
+    /** The number typed at checkout for a customer who isn't picked from the saved list. */
+    var customerPhone by mutableStateOf("")
     var note by mutableStateOf("")
     var lastCompletedSaleId by mutableStateOf<Long?>(null)
     var errorMessage by mutableStateOf<String?>(null)
@@ -398,6 +400,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         orderDiscount = 0.0
         customerName = ""
         customerId = null
+        customerPhone = ""
         note = ""
         extraCharges = emptyList()
         roundOffAdjustment = 0.0
@@ -479,6 +482,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
             orderDiscount = quotation.orderDiscount
             customerName = quotation.customerName ?: ""
             customerId = quotation.customerId
+            customerPhone = ""
             note = quotation.note ?: ""
             extraCharges = ChargeCodec.decodeLines(quotation.extraChargesJson)
             roundOffAdjustment = 0.0
@@ -555,6 +559,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
             orderDiscount = order.orderDiscount
             customerName = order.customerName ?: ""
             customerId = order.customerId
+            customerPhone = ""
             note = order.note ?: ""
             extraCharges = ChargeCodec.decodeLines(order.extraChargesJson)
             roundOffAdjustment = 0.0
@@ -629,6 +634,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     )
                 }
                 val resolvedCharges = extraCharges.map { ResolvedCharge(it.label, it.resolve(subTotal)) } + paymentCharges
+                // Only counts while nobody is picked: a picked customer has their own.
+                val typedPhone = customerPhone.trim().ifBlank { null }.takeIf { customerId == null }
                 val saleId = if (picked != null) {
                     repository.completeAdvanceSale(
                         advanceOrderId = picked.orderId,
@@ -647,7 +654,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         extraCharges = resolvedCharges,
                         roundOffAdjustment = roundOffAdjustment,
                         pickupLater = pickupLater,
-                        split = split
+                        split = split,
+                        customerPhone = typedPhone
                     )
                 } else if (pending == null) {
                     repository.completeSale(
@@ -664,7 +672,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         roundOffAdjustment = roundOffAdjustment,
                         bankName = bankName?.ifBlank { null },
                         pickupLater = pickupLater,
-                        split = split
+                        split = split,
+                        customerPhone = typedPhone
                     )
                 } else {
                     repository.completeExchange(
@@ -683,7 +692,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         extraCharges = resolvedCharges,
                         roundOffAdjustment = roundOffAdjustment,
                         pickupLater = pickupLater,
-                        payment = split
+                        payment = split,
+                        customerPhone = typedPhone
                     )
                 }
                 if (saleId == null) {

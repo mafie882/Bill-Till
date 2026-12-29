@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
@@ -29,8 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.billtill.app.data.CheckoutCustomer
 import com.billtill.app.data.entity.Customer
+import com.billtill.app.data.outlets.CustomerMerge
 import com.billtill.app.ui.cart.CartViewModel
 import com.billtill.app.ui.common.appViewModel
 import com.billtill.app.util.SearchUtil
@@ -156,5 +160,47 @@ fun CustomerNameField(
             }
         },
         modifier = modifier
+    )
+}
+
+/**
+ * Under the name box at checkout while nobody is picked: the number to save
+ * with a new customer, and what will happen when the sale is completed.
+ */
+@Composable
+fun NewCustomerPhoneField(cartViewModel: CartViewModel) {
+    val name = cartViewModel.customerName
+    if (cartViewModel.customerId != null || name.isBlank()) return
+    val customerVm = appViewModel { app -> CustomerViewModel(app.repository) }
+    val savedCustomers by customerVm.customers.collectAsState()
+    val phone = cartViewModel.customerPhone
+    val match = remember(savedCustomers, name, phone) {
+        CheckoutCustomer.resolve(
+            name, phone,
+            savedCustomers.map { CustomerMerge.Known(it.id, it.name, it.phone, it.email, it.note) }
+        )
+    }
+
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(
+        value = phone,
+        onValueChange = { cartViewModel.customerPhone = it },
+        label = { Text(str(R.string.customer_phone_optional)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+        supportingText = {
+            Text(
+                when (match) {
+                    is CheckoutCustomer.Result.New -> str(R.string.customer_will_be_saved)
+                    is CheckoutCustomer.Result.Saved -> {
+                        val saved = savedCustomers.firstOrNull { it.id == match.id }?.name.orEmpty()
+                        if (match.fillPhone != null) str(R.string.customer_number_will_be_added, saved)
+                        else str(R.string.customer_already_saved, saved)
+                    }
+                    CheckoutCustomer.Result.Unlinked -> str(R.string.customer_name_shared)
+                }
+            )
+        },
+        modifier = Modifier.fillMaxWidth()
     )
 }
