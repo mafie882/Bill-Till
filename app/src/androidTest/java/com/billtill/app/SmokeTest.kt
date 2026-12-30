@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.billtill.app.data.ChargeType
 import com.billtill.app.data.PaymentCharge
+import com.billtill.app.data.paymentParts
 import com.billtill.app.data.PaymentRate
 import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.data.entity.Product
@@ -122,6 +123,22 @@ class SmokeTest {
         } finally {
             SettingsPrefs.setPaymentRates(context, PaymentCharge.encode(emptyList()))
         }
+    }
+
+    @Test fun oneBillCanBePaidThreeWays() {
+        val before = saleCount()
+        addToCartAndOpenIt()
+        tap(string(R.string.proceed_checkout))
+        rule.onNodeWithTag("split_switch").performScrollTo().performClick()
+        rule.onNodeWithText(string(R.string.amount_by, string(R.string.pay_cash))).performScrollTo().performTextInput("40")
+        rule.onNodeWithText(string(R.string.amount_by, string(R.string.pay_bank))).performScrollTo().performTextInput("35")
+        rule.onNodeWithText(string(R.string.add_payment)).performScrollTo().performClick()
+        // The third box is left empty, so it takes the rest.
+        rule.onNodeWithText(string(R.string.complete_sale)).performScrollTo().performClick()
+        rule.waitUntil(10_000) { saleCount() == before + 1 }
+        val sale = lastSale()
+        assertEquals(listOf(40.0, 35.0, 25.0), sale.paymentParts(sale.amountPaid).map { it.amount })
+        assertEquals(listOf("Cash", "Bank transfer", "Card"), sale.paymentParts(sale.amountPaid).map { it.method })
     }
 
     @Test fun discountBiggerThanTheBillIsRefused() {

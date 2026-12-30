@@ -50,6 +50,7 @@ import com.billtill.app.data.BackupManager.BackupPart
 import com.billtill.app.data.PinGuard
 import com.billtill.app.data.RecoveryCode
 import com.billtill.app.data.SettingsPrefs
+import com.billtill.app.data.PaymentOptions
 import com.billtill.app.data.ShopIdentity
 import com.billtill.app.data.ShopMode
 import com.billtill.app.data.isActiveAdmin
@@ -122,6 +123,8 @@ fun SettingsScreen(
     var bankNames by remember(settingsVersion) { mutableStateOf(SettingsPrefs.bankNames(context)) }
     var paperWidthMm by remember(settingsVersion) { mutableStateOf(SettingsPrefs.paperWidthMm(context)) }
     var newBankText by rememberSaveable { mutableStateOf("") }
+    // Bumped when the payment options change, so the charge list below follows.
+    var optionsVersion by remember { mutableStateOf(0) }
 
     // Admin-only sensitive settings (business details, currency, staff
     // accounts, backup/restore). When staff PIN is off, there's only one
@@ -576,6 +579,12 @@ fun SettingsScreen(
                 HorizontalDivider()
                 Spacer(Modifier.height(16.dp))
 
+                PaymentOptionsSection(refreshKey = settingsVersion, onChanged = { optionsVersion++ })
+
+                Spacer(Modifier.height(32.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(16.dp))
+
                 Text(str(R.string.bank_names), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -613,7 +622,11 @@ fun SettingsScreen(
                 HorizontalDivider()
                 Spacer(Modifier.height(16.dp))
 
-                PaymentChargesSection(banks = bankNames, refreshKey = settingsVersion)
+                val chargeable = remember(bankNames, optionsVersion, settingsVersion) {
+                    bankNames + SettingsPrefs.mobileNames(context) +
+                        SettingsPrefs.paymentMethods(context).filter { it != PaymentOptions.CASH }
+                }
+                PaymentChargesSection(names = chargeable, refreshKey = settingsVersion)
 
                 Spacer(Modifier.height(32.dp))
                 HorizontalDivider()
@@ -1157,9 +1170,9 @@ private fun BackupHistoryDialog(
 }
 
 @Composable
-private fun FlowRowBanks(banks: List<String>, onRemove: (String) -> Unit) {
+internal fun FlowRowBanks(banks: List<String>, onRemove: (String) -> Unit) {
     if (banks.isEmpty()) {
-        Text(str(R.string.no_banks_yet), style = MaterialTheme.typography.bodySmall)
+        Text(str(R.string.nothing_added_yet), style = MaterialTheme.typography.bodySmall)
         return
     }
     Row(

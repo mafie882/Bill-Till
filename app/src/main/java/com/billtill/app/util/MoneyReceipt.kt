@@ -1,5 +1,6 @@
 package com.billtill.app.util
 
+import com.billtill.app.data.PaymentOptions
 import com.billtill.app.data.received
 import com.billtill.app.receipt.BillData
 import com.billtill.app.receipt.BillOutput
@@ -59,7 +60,7 @@ fun paymentLabel(method: String?, bankName: String?, onBill: Boolean = false): S
 
 /** What a payment's charge is called: its bank, or else the method. */
 fun chargeName(method: String?, bankName: String?, onBill: Boolean = false): String =
-    if (method == "Bank transfer" && !bankName.isNullOrBlank()) bankName.trim()
+    if (PaymentOptions.pricedByDetail(method.orEmpty()) && !bankName.isNullOrBlank()) bankName.trim()
     else StoredText.paymentMethod(method?.ifBlank { null } ?: "Cash", onBill)
 
 /** "bKash charge", in the bill's language: what is printed and saved on a bill. */

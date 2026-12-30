@@ -23,12 +23,9 @@ import com.billtill.app.util.Money
 import com.billtill.app.util.qtyText
 import com.billtill.app.util.toAmountOrNull
 
-/** The methods, besides the owner's bank names, that can carry a charge. */
-private val chargedMethods = listOf("Bank transfer", "Card", "Mobile payment", "Other")
-
-/** The owner's payment charges, one per bank name or method. Tap a row to set it. */
+/** The owner's payment charges, one per bank, mobile service or method in [names]. Tap a row to set it. */
 @Composable
-internal fun PaymentChargesSection(banks: List<String>, refreshKey: Int) {
+internal fun PaymentChargesSection(names: List<String>, refreshKey: Int) {
     val context = LocalContext.current
     var rates by remember(refreshKey) {
         mutableStateOf(PaymentCharge.decode(SettingsPrefs.paymentRates(context)))
@@ -36,12 +33,13 @@ internal fun PaymentChargesSection(banks: List<String>, refreshKey: Int) {
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun rateOf(name: String) = rates.firstOrNull { it.name.equals(name, ignoreCase = true) }
-    fun shown(name: String) = if (name in chargedMethods) StoredText.paymentMethod(name) else name
+    // A bank or service name is not one of the stored words, so it is shown as typed.
+    fun shown(name: String) = StoredText.paymentMethod(name)
 
     Text(str(R.string.payment_charges), style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(4.dp))
     Text(str(R.string.payment_charges_explain), style = MaterialTheme.typography.bodySmall)
-    (banks + chargedMethods).distinct().forEach { name ->
+    names.distinctBy { it.lowercase() }.forEach { name ->
         val rate = rateOf(name)
         Row(
             Modifier.fillMaxWidth().clickable { editing = name }.padding(vertical = 12.dp),

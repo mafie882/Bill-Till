@@ -36,18 +36,18 @@ object PaymentCharge {
         }
     }
 
-    /** What a payment by [method] goes under: its bank for a bank transfer that names one. Null for cash. */
+    /** What a payment by [method] goes under: its bank or mobile service when it names one. Null for cash. */
     fun nameFor(method: String, bankName: String?): String? = when {
         method == "Cash" -> null
-        method == "Bank transfer" && !bankName.isNullOrBlank() -> bankName.trim()
+        PaymentOptions.pricedByDetail(method) && !bankName.isNullOrBlank() -> bankName.trim()
         else -> method
     }
 
-    /** The rate for this payment. A bank with none of its own takes the "Bank transfer" one. */
+    /** The rate for this payment. A bank or mobile service with none of its own takes the method's. */
     fun rateFor(rates: List<PaymentRate>, method: String, bankName: String?): PaymentRate? {
         val name = nameFor(method, bankName) ?: return null
         fun find(wanted: String) = rates.firstOrNull { it.name.equals(wanted, ignoreCase = true) }
-        return find(name) ?: if (method == "Bank transfer") find(method) else null
+        return find(name) ?: if (PaymentOptions.pricedByDetail(method)) find(method) else null
     }
 
     /** The charge on [amount] paid at [rate]. Nothing paid that way is no charge, fixed or not. */

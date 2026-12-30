@@ -1,6 +1,7 @@
 package com.billtill.app.data.outlets
 
 import com.billtill.app.data.PaymentCharge
+import com.billtill.app.data.PaymentOptions
 import android.content.Context
 import androidx.room.withTransaction
 import com.billtill.app.R
@@ -103,7 +104,9 @@ object CatalogSync {
                     paymentRates = if (options.charges) {
                         PaymentCharge.decode(SettingsPrefs.paymentRates(context)).map { CatalogRate(it.name, it.type.name, it.value) }
                     } else null,
-                    banks = if (options.charges) SettingsPrefs.bankNames(context) else null
+                    banks = if (options.charges) SettingsPrefs.bankNames(context) else null,
+                    mobiles = if (options.charges) SettingsPrefs.mobileNames(context) else null,
+                    methods = if (options.charges) SettingsPrefs.customMethods(context) else null
                 )
             }
             if (shareFrom != null && SettingsPrefs.stockShareFrom(context) == null) {
@@ -226,15 +229,21 @@ object CatalogSync {
                 PaymentCharge.merge(PaymentCharge.decode(SettingsPrefs.paymentRates(context)), list.mapNotNull { it.toRate() })
             }
             val ownBanks = SettingsPrefs.bankNames(context)
-            val newBanks = if (sentRates == null) emptyList() else file.banks.orEmpty()
+            val ownMobiles = SettingsPrefs.mobileNames(context)
+            val ownMethods = SettingsPrefs.customMethods(context)
+            fun newNames(sent: List<String>?, own: List<String>) = if (sentRates == null) emptyList() else sent.orEmpty()
                 .map { it.trim() }
-                .filter { bank -> bank.isNotEmpty() && ownBanks.none { it.equals(bank, ignoreCase = true) } }
+                .filter { name -> name.isNotEmpty() && own.none { it.equals(name, ignoreCase = true) } }
                 .distinctBy { it.lowercase() }
+            // An older main shop lists bKash and Nagad as banks; they are mobile services here.
+            val newBanks = newNames(file.banks, ownBanks + ownMobiles)
+            val newMobiles = newNames(file.mobiles, ownMobiles)
+            val newMethods = newNames(file.methods, ownMethods).filter { PaymentOptions.canAdd(it, ownMethods) }
             if (merged != null) {
                 report.hasCharges = true
                 report.ratesNew = merged.added
                 report.ratesChanged = merged.changed
-                report.banksNew = newBanks.size
+                report.banksNew = newBanks.size + newMobiles.size + newMethods.size
             }
 
             db.withTransaction {
@@ -479,6 +488,8 @@ object CatalogSync {
                     SettingsPrefs.setPaymentRates(context, PaymentCharge.encode(merged.rates))
                 }
                 if (newBanks.isNotEmpty()) SettingsPrefs.setBankNames(context, ownBanks + newBanks)
+                if (newMobiles.isNotEmpty()) SettingsPrefs.setMobileNames(context, ownMobiles + newMobiles)
+                if (newMethods.isNotEmpty()) SettingsPrefs.setCustomMethods(context, ownMethods + newMethods)
                 SettingsPrefs.setCatalogImportedAt(context, file.exportedAt ?: now)
             }
             report

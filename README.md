@@ -51,13 +51,17 @@ reach a receipt printer you paired yourself).
 - **Checkout** — order-level discount, an editable amount due with
   *Round to 5 / Round to 10 / Exact* (the round-off is recorded), customer,
   payment by cash (with change due), card, bank transfer (with quick-pick
-  bank chips), mobile payment or other, and *Paid in full* or *Due / credit*.
+  bank chips), mobile payment (bKash, Nagad, …), cheque, other or your own
+  methods, and *Paid in full* or *Due / credit*.
   A bill that leaves money due needs the customer's name. Invoice numbers are
   generated automatically
-- **Split payment** — switch it on at checkout to take one bill by two methods,
-  say part cash and part bank. Each shows on the bill and is counted under its
-  own method in Reports and Outlets. Change is only given from cash. Update
-  every shop's phone, or an older main shop counts it all under one method
+- **Split payment** — switch it on at checkout to take one bill in as many
+  payments as needed, say cash, bank, bKash and a cheque from different people,
+  on one printed bill. *Add another payment* adds a line. Each shows on the bill
+  and is counted under its own method in Reports and Outlets. Change is only
+  given from cash. Update every shop's phone, or an older main shop counts the
+  money under the wrong methods. A cheque is recorded as paid; the app doesn't
+  track whether it clears
 - **Payment charges** — set what a customer pays extra for bKash, Nagad, a
   bank, card and so on (*Settings → Payment charges*), as a percentage or a
   fixed amount. At checkout the charge is added on top of only the amount paid
@@ -429,6 +433,8 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
 
 - **Currency symbol** — defaults to ৳; change it to whatever you need
 - **Business details** — name, address and phone
+- **Payment options** — switch payment methods on or off (cash stays on), add
+  your own, and edit the list of mobile payment services (bKash, Nagad, …)
 - **Bank names** — an editable list of the quick-pick chips shown at checkout
 - **Payment charges** — a percentage or fixed charge for each bank name and
   payment method

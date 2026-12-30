@@ -9,42 +9,60 @@ class SplitPaymentTest {
     private fun cash(amount: Double) = PayPart("Cash", null, amount)
     private fun bank(amount: Double, name: String? = "City Bank") = PayPart("Bank transfer", name, amount)
 
-    private fun ok(toPay: Double, a: PayPart, b: PayPart) = SplitPayment.settle(toPay, a, b) as SplitResult.Ok
-    private fun problem(toPay: Double, a: PayPart, b: PayPart) =
-        (SplitPayment.settle(toPay, a, b) as SplitResult.Problem).problem
+    private fun ok(toPay: Double, vararg parts: PayPart) = SplitPayment.settle(toPay, parts.toList()) as SplitResult.Ok
+    private fun problem(toPay: Double, vararg parts: PayPart) =
+        (SplitPayment.settle(toPay, parts.toList()) as SplitResult.Problem).problem
+    private fun bkash(amount: Double) = PayPart("Mobile payment", "bKash", amount)
+    private fun cheque(amount: Double) = PayPart("Cheque", "IBBL", amount)
 
-    @Test
-    fun `cash is the main part whichever box it was typed in`() {
-        val split = ok(1000.0, bank(400.0), cash(600.0))
-        assertEquals(1000.0, split.paid, 0.001)
-        assertEquals(cash(600.0), split.main)
-        assertEquals(bank(400.0), split.other)
+    @Test fun cashIsTheMainPartWhereverItIs() {
+        val result = ok(1000.0, bank(400.0), cash(600.0))
+        assertEquals(cash(600.0), result.main)
+        assertEquals(listOf(bank(400.0)), result.others)
+        assertEquals(1000.0, result.paid, 0.0)
     }
 
-    @Test
-    fun `change comes out of the cash`() {
-        assertEquals(1100.0, ok(1000.0, cash(700.0), bank(400.0)).paid, 0.001)
+    @Test fun fourWaysOnOneBill() {
+        val result = ok(1000.0, bank(300.0), bkash(200.0), cheque(400.0), cash(100.0))
+        assertEquals(cash(100.0), result.main)
+        assertEquals(listOf(bank(300.0), bkash(200.0), cheque(400.0)), result.others)
+        assertEquals(1000.0, result.paid, 0.0)
     }
 
-    @Test
-    fun `change cannot come from a bank or card`() {
-        val card = PayPart("Card", null, 700.0)
-        assertEquals(SplitProblem.CHANGE_NEEDS_CASH, problem(1000.0, card, bank(400.0)))
-        // All of the cash would come straight back.
-        assertEquals(SplitProblem.CHANGE_NEEDS_CASH, problem(1000.0, cash(100.0), bank(1100.0)))
+    @Test fun twoPeopleMayUseTheSameMethodButCashIsAddedUp() {
+        val result = ok(1000.0, bkash(200.0), cash(300.0), bkash(200.0), cash(300.0))
+        assertEquals(cash(600.0), result.main)
+        assertEquals(listOf(bkash(200.0), bkash(200.0)), result.others)
     }
 
-    @Test
-    fun `two different methods with money in each`() {
-        assertEquals(SplitProblem.NEEDS_TWO, problem(1000.0, cash(1000.0), bank(0.0)))
-        assertEquals(SplitProblem.SAME_METHOD, problem(1000.0, cash(500.0), cash(500.0)))
-        assertEquals(SplitProblem.SAME_METHOD, problem(1000.0, bank(500.0), bank(500.0, "city bank ")))
-        assertEquals(1000.0, ok(1000.0, bank(500.0), bank(500.0, "Brac Bank")).paid, 0.001)
+    @Test fun changeComesOutOfAllTheCash() {
+        assertEquals(1100.0, ok(1000.0, bank(800.0), cash(150.0), cash(150.0)).paid, 0.0)
+        assertEquals(SplitProblem.CHANGE_NEEDS_CASH, problem(1000.0, bank(800.0), bkash(300.0)))
+        assertEquals(SplitProblem.CHANGE_NEEDS_CASH, problem(1000.0, bank(1100.0), cash(100.0)))
     }
 
-    @Test
-    fun `a due bill may be part paid two ways`() {
-        assertEquals(500.0, ok(1000.0, cash(300.0), bank(200.0)).paid, 0.001)
+    @Test fun everyPaymentNeedsAnAmount() {
+        assertEquals(SplitProblem.NEEDS_AMOUNTS, problem(1000.0, cash(1000.0), bank(0.0)))
+        assertEquals(SplitProblem.NEEDS_AMOUNTS, problem(1000.0, cash(500.0), bank(500.0), bkash(0.0)))
+        assertEquals(SplitProblem.NEEDS_AMOUNTS, problem(1000.0, cash(1000.0)))
+    }
+
+    @Test fun onlyBanksServicesAndChequesKeepAName() {
+        val result = ok(900.0, PayPart("Card", "IBBL", 300.0), bkash(300.0), cheque(300.0))
+        assertEquals(null, result.main.bankName)
+        assertEquals(listOf("bKash", "IBBL"), result.others.map { it.bankName })
+    }
+
+    @Test fun aBillPaidFourWaysSaysWhatEachTook() {
+        val sale = sale(400.0).copy(moreSplits = SplitPayment.encodeMore(listOf(bkash(200.0), cheque(100.0))))
+        assertEquals(listOf(cash(300.0), bank(400.0), bkash(200.0), cheque(100.0)), sale.paymentParts(1000.0))
+        // Never more than was taken, however the figures came to disagree.
+        assertEquals(500.0, sale.paymentParts(500.0).sumOf { it.amount }, 0.0001)
+    }
+
+    @Test fun aDamagedListOfPaymentsIsLeftOut() {
+        assertEquals(emptyList<PayPart>(), SplitPayment.decodeMore("not json"))
+        assertEquals(emptyList<PayPart>(), SplitPayment.decodeMore("[null,{}]"))
     }
 
     private fun sale(splitAmount: Double?) = Sale(

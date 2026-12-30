@@ -164,7 +164,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                         else s.paymentParts(s.moneyAtSale(duePayments[s.id].orEmpty()) - s.changeDue)
                             .joinToString(" + ") { "${StoredText.paymentMethod(it.method)} ${Money.format(it.amount)}" }
                     ),
-                    text(listOfNotNull(s.bankName, s.splitBankName).joinToString(" + ")),
+                    text(s.paymentParts(s.amountPaid).mapNotNull { it.bankName }.distinct().joinToString(" + ")),
                     amount(s.subTotal),
                     amount(s.discountGiven()),
                     amount(s.taxAmount),

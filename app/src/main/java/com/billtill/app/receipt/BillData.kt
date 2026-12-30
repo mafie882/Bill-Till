@@ -93,10 +93,8 @@ class BillData(
             fun shown(on: Boolean, s: String?) = if (on) clean(s) else ""
 
             fun label(m: String, bank: String?) = clean(paymentLabel(m, bank, onBill = true))
-            val method = listOfNotNull(
-                label(sale.paymentMethod, sale.bankName),
-                sale.splitMethod?.let { label(it, sale.splitBankName) }
-            ).joinToString(" + ")
+            val method = sale.paymentParts(sale.amountPaid)
+                .map { label(it.method, it.bankName) }.distinct().joinToString(" + ")
             val showNotes = SettingsPrefs.showItemNotesOnBill(context)
             val shopName = clean(SettingsPrefs.businessName(context)).ifBlank { "Bill Till" }
 

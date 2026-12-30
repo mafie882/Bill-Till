@@ -25,6 +25,9 @@ object SettingsPrefs {
     private const val KEY_BUSINESS_ADDRESS = "business_address"
     private const val KEY_BUSINESS_PHONE = "business_phone"
     private const val KEY_BANK_NAMES = "bank_names"
+    private const val KEY_MOBILE_NAMES = "mobile_names"
+    private const val KEY_CUSTOM_METHODS = "custom_payment_methods"
+    private const val KEY_HIDDEN_METHODS = "hidden_payment_methods"
     private const val KEY_CHARGE_NAMES = "charge_names"
     private const val KEY_PAYMENT_RATES = "payment_rates"
     private const val KEY_PAPER_WIDTH_MM = "paper_width_mm"
@@ -62,7 +65,7 @@ object SettingsPrefs {
     val defaultBillFieldOrder = listOf("ADDRESS", "PHONE", "CUSTOMER", "STAFF")
 
     private val defaultBankNames = listOf(
-        "DBBL", "PBL", "BRAC Bank", "IBBL", "Sonali Bank", "City Bank", "Bkash", "Nagad"
+        "DBBL", "PBL", "BRAC Bank", "IBBL", "Sonali Bank", "City Bank"
     )
 
     private fun prefs(context: Context) =
@@ -184,17 +187,44 @@ object SettingsPrefs {
 
     /** The editable list of bank names shown as quick-pick chips at checkout. */
     fun bankNames(context: Context): List<String> {
-        val raw = prefs(context).getString(KEY_BANK_NAMES, null)
-        return if (raw == null) {
-            defaultBankNames
-        } else {
-            raw.split(SEP).filter { it.isNotBlank() }
-        }
+        val saved = list(context, KEY_BANK_NAMES) ?: defaultBankNames
+        // A list saved before mobile services had their own still holds bKash and Nagad.
+        return if (prefs(context).contains(KEY_MOBILE_NAMES)) saved
+        else saved.filterNot { PaymentOptions.isMobileWallet(it) }
     }
 
     fun setBankNames(context: Context, names: List<String>) {
+        // From here the bank list is exactly what is saved.
+        if (!prefs(context).contains(KEY_MOBILE_NAMES)) setMobileNames(context, PaymentOptions.defaultMobileNames)
+        setList(context, KEY_BANK_NAMES, names)
+    }
+
+    /** The mobile payment services (bKash, Nagad, …) offered under "Mobile payment". */
+    fun mobileNames(context: Context): List<String> =
+        list(context, KEY_MOBILE_NAMES) ?: PaymentOptions.defaultMobileNames
+
+    fun setMobileNames(context: Context, names: List<String>) = setList(context, KEY_MOBILE_NAMES, names)
+
+    /** Payment methods the owner added. */
+    fun customMethods(context: Context): List<String> = list(context, KEY_CUSTOM_METHODS).orEmpty()
+
+    fun setCustomMethods(context: Context, names: List<String>) = setList(context, KEY_CUSTOM_METHODS, names)
+
+    /** Built-in payment methods the owner switched off. */
+    fun hiddenMethods(context: Context): List<String> = list(context, KEY_HIDDEN_METHODS).orEmpty()
+
+    fun setHiddenMethods(context: Context, names: List<String>) = setList(context, KEY_HIDDEN_METHODS, names)
+
+    /** The methods offered when money is taken or given. */
+    fun paymentMethods(context: Context): List<String> =
+        PaymentOptions.methods(hiddenMethods(context), customMethods(context))
+
+    private fun list(context: Context, key: String): List<String>? =
+        prefs(context).getString(key, null)?.split(SEP)?.filter { it.isNotBlank() }
+
+    private fun setList(context: Context, key: String, names: List<String>) {
         val cleaned = names.map { it.trim() }.filter { it.isNotBlank() }.distinct()
-        prefs(context).edit().putString(KEY_BANK_NAMES, cleaned.joinToString(SEP)).apply()
+        prefs(context).edit().putString(key, cleaned.joinToString(SEP)).apply()
     }
 
     /** The owner's payment charges, as [PaymentCharge] writes them. */

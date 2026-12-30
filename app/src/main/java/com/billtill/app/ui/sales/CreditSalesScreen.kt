@@ -5,7 +5,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.platform.LocalContext
 import com.billtill.app.ui.cart.PaymentMethodPicker
-import com.billtill.app.ui.cart.paymentMethods
+import com.billtill.app.data.PaymentOptions
 import com.billtill.app.util.chargeName
 import com.billtill.app.ui.common.PaymentChargeField
 import com.billtill.app.data.SettingsPrefs
@@ -471,9 +471,8 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
         var advanceText by rememberSaveable { mutableStateOf("") }
         var note by rememberSaveable { mutableStateOf("") }
         val context = LocalContext.current
-        val banks = remember { SettingsPrefs.bankNames(context) }
         val rates = remember { PaymentCharge.decode(SettingsPrefs.paymentRates(context)) }
-        var method by rememberSaveable { mutableStateOf(paymentMethods.first()) }
+        var method by rememberSaveable { mutableStateOf(PaymentOptions.CASH) }
         var bankName by rememberSaveable { mutableStateOf("") }
         var chargeText by rememberSaveable(method, bankName) { mutableStateOf("") }
         val advance = money(advanceText.toAmountOrNull() ?: 0.0)
@@ -526,7 +525,7 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(str(R.string.paid_by), style = MaterialTheme.typography.labelLarge)
-                    PaymentMethodPicker(method, bankName, banks, onMethod = { method = it }, onBank = { bankName = it })
+                    PaymentMethodPicker(method, bankName, onMethod = { method = it }, onBank = { bankName = it })
                     if (rate != null) {
                         Spacer(Modifier.height(8.dp))
                         PaymentChargeField(
@@ -556,7 +555,7 @@ internal fun AdvanceOrdersTab(canDelete: Boolean) {
                                     advanceAmount = advance,
                                     note = note.trim().ifBlank { null },
                                     paymentMethod = method,
-                                    bankName = if (method == "Bank transfer") bankName.trim().ifBlank { null } else null,
+                                    bankName = if (PaymentOptions.takesDetail(method)) bankName.trim().ifBlank { null } else null,
                                     charge = charge.takeIf { it > 0.0 }
                                 )
                             )

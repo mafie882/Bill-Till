@@ -77,10 +77,16 @@ on it.
   Reports, Outlets and the export; adding is never a discount and nothing limits
   the amount (owner's rule, 26 Dec; `Sale.discountGiven` / `roundOffShown`). The
   saved bill and its print keep the round-off. Total the figures through those.
-- A split payment (`data/SplitPayment.kt`, tested; schema 18) keeps the second
-  method in `Sale.splitMethod` / `splitBankName` / `splitAmount`; `amountPaid`
-  holds both, and cash is always `paymentMethod` so change comes off it. Count
-  money by method through `Sale.paymentParts`, never `paymentMethod` alone.
+- A split payment (`data/SplitPayment.kt`, tested; schema 18 and 20) keeps the
+  second method in `Sale.splitMethod` / `splitBankName` / `splitAmount` and any
+  further ones as JSON in `Sale.moreSplits`; `amountPaid` holds them all, and
+  cash is always `paymentMethod` so change comes off it. Count money by method
+  through `Sale.paymentParts`, never `paymentMethod` alone.
+- Payment methods (`data/PaymentOptions.kt`, tested) are stored as English
+  words. The owner can switch built-in ones off (never cash) and add others.
+  `bankName` holds the bank for a bank transfer or cheque and the service
+  (bKash, Nagad) for a mobile payment; ask `PaymentOptions.takesDetail`, don't
+  compare with "Bank transfer".
 - A payment charge (`data/PaymentCharge.kt`, tested; rates the owner sets, in
   `SettingsPrefs`) is paid by the customer on top of only the amount paid by
   bKash, Nagad, a bank etc., percent or fixed (owner's rule, 26 Dec). Amounts
@@ -103,7 +109,7 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_13_14`; the version is currently 19). A new
+  `Migration` (see `MIGRATION_13_14`; the version is currently 20). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   Room writes each version's tables to `app/schemas/…/<version>.json`; commit
@@ -264,7 +270,7 @@ on it.
   count as covered. Don't change a reason string without updating
   `SharedStock.counts`.
 - The default currency symbol is ৳ (`SettingsPrefs`). The owner's shop is in
-  Bangladesh, and the bank quick-pick chips are local banks plus bKash/Nagad.
+  Bangladesh, and the bank quick-pick chips are local banks; bKash and Nagad are under Mobile payment.
 - Not in the UI, so don't claim them: per-line discounts (the data model has
   the field, no screen sets it).
 - Void sale (`PosRepository.voidSale`, the button under a bill, `VOID_SALES`

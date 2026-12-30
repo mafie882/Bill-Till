@@ -3,6 +3,8 @@ package com.billtill.app.ui.cart
 import com.billtill.app.util.qtyText
 import com.billtill.app.ui.common.PaymentChargeField
 import com.billtill.app.data.PayPart
+import com.billtill.app.data.PaymentOptions
+import com.billtill.app.util.chargeName
 import com.billtill.app.data.PaymentCharge
 import com.billtill.app.data.ResolvedCharge
 import com.billtill.app.i18n.docStr
@@ -20,9 +22,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,8 +41,13 @@ import com.billtill.app.ui.customers.NewCustomerPhoneField
 import com.billtill.app.util.Money
 import com.billtill.app.util.trimZeros
 
-/** The payment methods offered at checkout, and when receiving a due payment later. */
-internal val paymentMethods = listOf("Cash", "Card", "Bank transfer", "Mobile payment", "Other")
+/** A further payment on a split bill, as typed. */
+private data class SplitRow(val method: String, val bank: String = "", val amount: String = "", val charge: String = "")
+
+private val splitRowsSaver = listSaver<SnapshotStateList<SplitRow>, String>(
+    save = { rows -> rows.flatMap { listOf(it.method, it.bank, it.amount, it.charge) } },
+    restore = { saved -> saved.chunked(4).map { SplitRow(it[0], it[1], it[2], it[3]) }.toMutableStateList() }
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,20 +57,21 @@ fun CheckoutScreen(
     onComplete: (Long) -> Unit
 ) {
     val context = LocalContext.current
-    val commonBanks = remember { SettingsPrefs.bankNames(context) }
+    val methods = remember { SettingsPrefs.paymentMethods(context) }
     // Typing a lower amount due is a discount too, so it needs the same permission.
     // Round to 5 / 10 stays open to everyone: it's a small, recorded round-off.
     val canGiveDiscounts = cartViewModel.can(com.billtill.app.data.Permission.GIVE_DISCOUNTS)
     var discountText by remember { mutableStateOf(if (cartViewModel.appliedDiscount == 0.0) "" else cartViewModel.appliedDiscount.qtyText()) }
     var amountPaidText by rememberSaveable { mutableStateOf("") }
-    var selectedMethod by rememberSaveable { mutableStateOf(paymentMethods.first()) }
+    var selectedMethod by rememberSaveable { mutableStateOf(PaymentOptions.CASH) }
     var bankName by rememberSaveable { mutableStateOf("") }
     var isDueSale by rememberSaveable { mutableStateOf(false) }
     var pickupLater by rememberSaveable { mutableStateOf(false) }
     var isSplit by rememberSaveable { mutableStateOf(false) }
-    var secondMethod by rememberSaveable { mutableStateOf("Bank transfer") }
-    var secondBank by rememberSaveable { mutableStateOf("") }
-    var secondText by rememberSaveable { mutableStateOf("") }
+    // The payments after the first one, when the bill is split.
+    val rows = rememberSaveable(saver = splitRowsSaver) {
+        mutableStateListOf(SplitRow(if (PaymentOptions.BANK in methods) PaymentOptions.BANK else methods.getOrElse(1) { PaymentOptions.CASH }))
+    }
 
     val discount = discountText.toAmountOrNull() ?: 0.0
     LaunchedEffect(discount) { cartViewModel.orderDiscount = discount }
@@ -82,33 +93,33 @@ fun CheckoutScreen(
     var choosingAdvance by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { cartViewModel.refreshAdvances() }
     val amountPaid = amountPaidText.toAmountOrNull() ?: 0.0
-    // In a split, a second box left empty on a paid-in-full bill takes the rest.
+    // In a split, a last box left empty on a paid-in-full bill takes the rest.
     val splitOn = isSplit && takingPayment
-    val secondAmount = if (secondText.isBlank() && !isDueSale) money(toPay - amountPaid).coerceAtLeast(0.0)
-        else secondText.toAmountOrNull() ?: 0.0
-    val handedOver = if (splitOn) money(amountPaid + secondAmount) else amountPaid
+    val typedBeforeLast = money(amountPaid + rows.dropLast(1).sumOf { it.amount.toAmountOrNull() ?: 0.0 })
+    val rest = money(toPay - typedBeforeLast).coerceAtLeast(0.0)
+    val rowAmounts = rows.mapIndexed { i, row ->
+        if (row.amount.isBlank() && !isDueSale && i == rows.lastIndex) rest
+        else row.amount.toAmountOrNull() ?: 0.0
+    }
+    val handedOver = if (splitOn) money(amountPaid + rowAmounts.sum()) else amountPaid
 
     // Payment charges go on top of what is paid by that method, never on the cash. The amounts
     // typed here are the bill's own money; the charge is added to them when the sale is saved.
     val rates = remember { PaymentCharge.decode(SettingsPrefs.paymentRates(context)) }
     val firstRate = if (takingPayment) PaymentCharge.rateFor(rates, selectedMethod, bankName) else null
-    val secondRate = if (splitOn) PaymentCharge.rateFor(rates, secondMethod, secondBank) else null
+    val rowRates = rows.map { if (splitOn) PaymentCharge.rateFor(rates, it.method, it.bank) else null }
     // A charge typed over the automatic one belongs to that method and bank only.
     var firstChargeText by rememberSaveable(selectedMethod, bankName) { mutableStateOf("") }
-    var secondChargeText by rememberSaveable(secondMethod, secondBank) { mutableStateOf("") }
     val firstBase = when {
         splitOn || isDueSale -> minOf(amountPaid, toPay)
         else -> toPay
     }.coerceAtLeast(0.0)
-    val secondBase = minOf(secondAmount, toPay).coerceAtLeast(0.0)
+    val rowBases = rowAmounts.map { minOf(it, toPay).coerceAtLeast(0.0) }
     val firstCharge = PaymentCharge.charge(firstRate, firstChargeText, firstBase)
-    val secondCharge = PaymentCharge.charge(secondRate, secondChargeText, secondBase)
-    val charges = money(firstCharge + secondCharge)
+    val rowCharges = rows.indices.map { PaymentCharge.charge(rowRates[it], rows[it].charge, rowBases[it]) }
+    val charges = money(firstCharge + rowCharges.sum())
     // Paid in full one way, with a charge: there is no amount to type and no change.
     val chargedInFull = !splitOn && !isDueSale && firstRate != null
-    fun chargeName(method: String, bank: String) =
-        if (method == "Bank transfer" && bank.isNotBlank()) bank.trim()
-        else StoredText.paymentMethod(method, onBill = true)
     val change = (handedOver - toPay).coerceAtLeast(0.0)
     LaunchedEffect(Unit) { cartViewModel.refreshExchange() }
 
@@ -270,7 +281,7 @@ fun CheckoutScreen(
             if (takingPayment || giveBack > 0) {
                 Text(if (takingPayment) str(R.string.payment_method) else str(R.string.give_money_back_by), style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(6.dp))
-                PaymentMethodPicker(selectedMethod, bankName, commonBanks, { selectedMethod = it }, { bankName = it })
+                PaymentMethodPicker(selectedMethod, bankName, { selectedMethod = it }, { bankName = it })
                 if (takingPayment) {
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -280,19 +291,13 @@ fun CheckoutScreen(
                         }
                         Switch(checked = isSplit, onCheckedChange = { isSplit = it }, modifier = Modifier.testTag("split_switch"))
                     }
-                    if (isSplit) {
-                        Spacer(Modifier.height(12.dp))
-                        Text(str(R.string.second_payment_method), style = MaterialTheme.typography.labelLarge)
-                        Spacer(Modifier.height(6.dp))
-                        PaymentMethodPicker(secondMethod, secondBank, commonBanks, { secondMethod = it }, { secondBank = it })
-                    }
                 }
                 Spacer(Modifier.height(16.dp))
             }
 
             if (firstRate != null) {
                 PaymentChargeField(
-                    chargeName(selectedMethod, bankName), PaymentCharge.on(firstRate, firstBase), firstBase, firstCharge, firstChargeText
+                    chargeName(selectedMethod, bankName, onBill = true), PaymentCharge.on(firstRate, firstBase), firstBase, firstCharge, firstChargeText
                 ) { firstChargeText = it }
             }
 
@@ -324,24 +329,57 @@ fun CheckoutScreen(
                     )
                 }
                 if (isSplit) {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = secondText,
-                        onValueChange = { if ('-' !in it) secondText = it },
-                        label = { Text(str(R.string.amount_by, StoredText.paymentMethod(secondMethod))) },
-                        supportingText = {
-                            if (!isDueSale && secondText.isBlank()) Text(str(R.string.split_rest, Money.format(secondAmount)))
+                    rows.forEachIndexed { i, row ->
+                        Spacer(Modifier.height(16.dp))
+                        HorizontalDivider()
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(str(R.string.payment_number, i + 2), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                            if (rows.size > 1) {
+                                IconButton(onClick = { rows.removeAt(i) }) {
+                                    Icon(Icons.Default.Close, contentDescription = str(R.string.remove_payment, i + 2))
+                                }
+                            }
+                        }
+                        // Another method or bank has another rate, so a typed charge is dropped.
+                        PaymentMethodPicker(
+                            row.method, row.bank,
+                            { rows[i] = rows[i].copy(method = it, charge = "") },
+                            { rows[i] = rows[i].copy(bank = it, charge = "") }
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = row.amount,
+                            onValueChange = { if ('-' !in it) rows[i] = rows[i].copy(amount = it) },
+                            label = { Text(str(R.string.amount_by, StoredText.paymentMethod(row.method))) },
+                            supportingText = {
+                                if (!isDueSale && row.amount.isBlank() && i == rows.lastIndex) {
+                                    Text(str(R.string.split_rest, Money.format(rest)))
+                                }
+                            },
+                            isError = unreadable(row.amount),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        if (rowRates[i] != null) {
+                            Spacer(Modifier.height(8.dp))
+                            PaymentChargeField(
+                                chargeName(row.method, row.bank, onBill = true), PaymentCharge.on(rowRates[i], rowBases[i]),
+                                rowBases[i], rowCharges[i], row.charge
+                            ) { rows[i] = rows[i].copy(charge = it) }
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val used = rows.map { it.method } + selectedMethod
+                            val next = methods.firstOrNull { it != PaymentOptions.CASH && it !in used }
+                                ?: methods.getOrElse(1) { PaymentOptions.CASH }
+                            rows.add(SplitRow(next))
                         },
-                        isError = unreadable(secondText),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                if (secondRate != null) {
-                    Spacer(Modifier.height(8.dp))
-                    PaymentChargeField(
-                        chargeName(secondMethod, secondBank), PaymentCharge.on(secondRate, secondBase), secondBase, secondCharge, secondChargeText
-                    ) { secondChargeText = it }
+                    ) { Text(str(R.string.add_payment)) }
+                    if (!isDueSale && toPay - handedOver > 0.005) {
+                        Text(str(R.string.split_remaining, Money.format(money(toPay - handedOver))), color = MaterialTheme.colorScheme.error)
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 if (isDueSale) {
@@ -378,9 +416,9 @@ fun CheckoutScreen(
                         unreadable(discountText) -> str(R.string.order_discount)
                         unreadable(amountDueText) -> str(R.string.amount_due)
                         firstRate != null && unreadable(firstChargeText) -> str(R.string.payment_charges)
-                        secondRate != null && unreadable(secondChargeText) -> str(R.string.payment_charges)
+                        rows.indices.any { rowRates[it] != null && unreadable(rows[it].charge) } -> str(R.string.payment_charges)
                         takingPayment && !chargedInFull && unreadable(amountPaidText) -> str(R.string.amount_received)
-                        splitOn && unreadable(secondText) -> str(R.string.amount_received)
+                        splitOn && rows.any { unreadable(it.amount) } -> str(R.string.amount_received)
                         else -> null
                     }
                     if (badField != null) {
@@ -391,21 +429,24 @@ fun CheckoutScreen(
                     // for the exact total; only cash tracks an amount tendered/
                     // change. A due/credit sale always uses whatever was typed
                     // (0 if left blank), since the whole point is to accept less.
-                    val paymentCharges = listOf(
-                        ResolvedCharge(docStr(R.string.payment_charge_label, chargeName(selectedMethod, bankName)), firstCharge),
-                        ResolvedCharge(docStr(R.string.payment_charge_label, chargeName(secondMethod, secondBank)), secondCharge)
-                    ).filter { it.amount > 0.0 }
+                    // Two payments by the same method print as one charge line.
+                    val paymentCharges = (
+                        listOf(chargeName(selectedMethod, bankName, onBill = true) to firstCharge) +
+                            rows.indices.map { chargeName(rows[it].method, rows[it].bank, onBill = true) to rowCharges[it] }
+                        )
+                        .filter { it.second > 0.0 }
+                        .groupBy({ docStr(R.string.payment_charge_label, it.first) }, { it.second })
+                        .map { (label, amounts) -> ResolvedCharge(label, money(amounts.sum())) }
                     if (splitOn) {
                         val result = SplitPayment.settle(
                             money(toPay + charges),
-                            PayPart(selectedMethod, bankName, money(amountPaid + firstCharge)),
-                            PayPart(secondMethod, secondBank, money(secondAmount + secondCharge))
+                            listOf(PayPart(selectedMethod, bankName, money(amountPaid + firstCharge))) +
+                                rows.indices.map { PayPart(rows[it].method, rows[it].bank, money(rowAmounts[it] + rowCharges[it])) }
                         )
                         when (result) {
                             is SplitResult.Problem -> cartViewModel.errorMessage = str(
                                 when (result.problem) {
-                                    SplitProblem.NEEDS_TWO -> R.string.split_needs_two
-                                    SplitProblem.SAME_METHOD -> R.string.split_same_method
+                                    SplitProblem.NEEDS_AMOUNTS -> R.string.split_needs_amounts
                                     SplitProblem.CHANGE_NEEDS_CASH -> R.string.split_change_needs_cash
                                 }
                             )
@@ -415,7 +456,7 @@ fun CheckoutScreen(
                                 allowDue = isDueSale,
                                 bankName = result.main.bankName,
                                 pickupLater = pickupLater,
-                                split = result.other,
+                                split = result.others,
                                 paymentCharges = paymentCharges
                             )
                         }
@@ -433,7 +474,7 @@ fun CheckoutScreen(
                         amountPaid = paid,
                         paymentMethod = selectedMethod,
                         allowDue = takingPayment && isDueSale,
-                        bankName = if (selectedMethod == "Bank transfer") bankName else null,
+                        bankName = if (PaymentOptions.takesDetail(selectedMethod)) bankName else null,
                         pickupLater = pickupLater,
                         paymentCharges = paymentCharges
                     )
@@ -447,40 +488,58 @@ fun CheckoutScreen(
     }
 }
 
-/** The method chips, and the bank when it is a bank transfer. */
+/**
+ * The method chips, and the bank or mobile service where the method has one.
+ * Changing the method clears that name, so "bKash" can't end up as a bank.
+ */
 @Composable
 internal fun PaymentMethodPicker(
     method: String,
     bankName: String,
-    banks: List<String>,
     onMethod: (String) -> Unit,
     onBank: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val methods = remember { SettingsPrefs.paymentMethods(context) }
+    val banks = remember { SettingsPrefs.bankNames(context) }
+    val mobiles = remember { SettingsPrefs.mobileNames(context) }
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        paymentMethods.forEach {
-            FilterChip(selected = method == it, onClick = { onMethod(it) }, label = { Text(StoredText.paymentMethod(it)) })
+        // A record saved with a method since switched off still shows it.
+        (if (method in methods) methods else methods + method).forEach {
+            FilterChip(
+                selected = method == it,
+                onClick = {
+                    if (method != it) {
+                        onBank("")
+                        onMethod(it)
+                    }
+                },
+                label = { Text(StoredText.paymentMethod(it)) }
+            )
         }
     }
-    if (method == "Bank transfer") {
+    if (PaymentOptions.takesDetail(method)) {
+        val mobile = method == PaymentOptions.MOBILE
         Spacer(Modifier.height(12.dp))
-        Text(str(R.string.which_bank), style = MaterialTheme.typography.labelLarge)
+        Text(str(if (mobile) R.string.which_mobile else R.string.which_bank), style = MaterialTheme.typography.labelLarge)
         Spacer(Modifier.height(6.dp))
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            banks.forEach { bank ->
-                FilterChip(selected = bankName == bank, onClick = { onBank(bank) }, label = { Text(bank) })
+            (if (mobile) mobiles else banks).forEach { name ->
+                FilterChip(selected = bankName == name, onClick = { onBank(name) }, label = { Text(name) })
             }
         }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = bankName,
             onValueChange = onBank,
-            label = { Text(str(R.string.bank_name)) },
+            label = { Text(str(if (mobile) R.string.mobile_name else R.string.bank_name)) },
+            singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
     }
