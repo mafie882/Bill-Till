@@ -2,6 +2,7 @@ package com.billtill.app.data.outlets
 
 import com.billtill.app.data.received
 import com.billtill.app.data.paymentParts
+import com.billtill.app.data.PaymentOptions
 import com.billtill.app.data.nonTillCredit
 import com.billtill.app.R
 import com.billtill.app.i18n.str
@@ -85,7 +86,7 @@ class ShopFigures(
 
         fun paymentLabel(paymentMethod: String?, bank: String?): String {
             val method = paymentMethod.orEmpty().ifBlank { "Other" }
-            return if (method == "Bank transfer" && !bank.isNullOrBlank()) "Bank transfer ($bank)" else method
+            return if (PaymentOptions.takesDetail(method) && !bank.isNullOrBlank()) "$method ($bank)" else method
         }
 
         private fun productKey(name: String) = name.orEmpty().ifBlank { str(R.string.no_name_item) }

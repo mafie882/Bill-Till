@@ -108,12 +108,12 @@ class DeviceTest {
             .filter { Modifier.isStatic(it.modifiers) && Migration::class.java.isAssignableFrom(it.type) }
             .map { it.isAccessible = true; it.get(null) as Migration }
             .toTypedArray()
-        assertEquals(14, migrations.size)
-        for (from in 14..18) {
+        assertEquals(15, migrations.size)
+        for (from in 14..19) {
             val name = "upgrade-$from.db"
             context.deleteDatabase(name)
             helper.createDatabase(name, from).close()
-            helper.runMigrationsAndValidate(name, 19, true, *migrations).close()
+            helper.runMigrationsAndValidate(name, 20, true, *migrations).close()
         }
     }
 }

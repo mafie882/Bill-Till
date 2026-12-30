@@ -582,8 +582,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         allowDue: Boolean = false,
         bankName: String? = null,
         pickupLater: Boolean = false,
-        /** The second method of a split payment; [amountPaid] already holds it. */
-        split: PayPart? = null,
+        /** The other payments of a split bill; [amountPaid] already holds them. */
+        split: List<PayPart> = emptyList(),
         /** The charges for paying by bKash, a bank and so on; [amountPaid] already holds them. */
         paymentCharges: List<ResolvedCharge> = emptyList()
     ) {

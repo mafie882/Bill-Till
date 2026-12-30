@@ -31,7 +31,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.data.entity.MoneyIn
-import com.billtill.app.ui.cart.paymentMethods
+import com.billtill.app.ui.cart.PaymentMethodPicker
+import com.billtill.app.data.PaymentOptions
 import com.billtill.app.ui.common.billTillApp
 import com.billtill.app.ui.sales.MoneyReceiptDialog
 import com.billtill.app.util.DateFmt
@@ -167,12 +168,11 @@ private fun MoneyInDialog(
     onDelete: (MoneyIn) -> Unit
 ) {
     val context = LocalContext.current
-    val banks = remember { SettingsPrefs.bankNames(context) }
     var amountText by rememberSaveable { mutableStateOf(existing?.amount?.trimZeros() ?: "") }
     var from by rememberSaveable { mutableStateOf(existing?.receivedFrom ?: "") }
     var phone by rememberSaveable { mutableStateOf(existing?.phone ?: "") }
     var reason by rememberSaveable { mutableStateOf(existing?.reason ?: "") }
-    var method by rememberSaveable { mutableStateOf(existing?.paymentMethod ?: paymentMethods.first()) }
+    var method by rememberSaveable { mutableStateOf(existing?.paymentMethod ?: PaymentOptions.CASH) }
     var bankName by rememberSaveable { mutableStateOf(existing?.bankName ?: "") }
     var note by rememberSaveable { mutableStateOf(existing?.note ?: "") }
     var receivedAt by rememberSaveable { mutableStateOf(existing?.createdAt ?: System.currentTimeMillis()) }
@@ -184,7 +184,7 @@ private fun MoneyInDialog(
     var chargeText by rememberSaveable(method, bankName) { mutableStateOf("") }
     // Editing a record keeps the charge it was saved with until the money itself changes.
     val asSaved = existing != null && method == existing.paymentMethod && amount == existing.amount &&
-        (method != "Bank transfer" || bankName.trim() == existing.bankName.orEmpty())
+        (!PaymentOptions.takesDetail(method) || bankName.trim() == existing.bankName.orEmpty())
     val automatic = if (asSaved) existing?.charge ?: 0.0 else PaymentCharge.on(rate, amount)
     val showCharge = rate != null || (asSaved && automatic > 0.0)
     val charge = when {
@@ -262,30 +262,7 @@ private fun MoneyInDialog(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(str(R.string.received_via), style = MaterialTheme.typography.labelLarge)
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    paymentMethods.forEach { m ->
-                        FilterChip(selected = method == m, onClick = { method = m }, label = { Text(StoredText.paymentMethod(m)) })
-                    }
-                }
-                if (method == "Bank transfer") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        banks.forEach { bank ->
-                            FilterChip(selected = bankName == bank, onClick = { bankName = bank }, label = { Text(bank) })
-                        }
-                    }
-                    OutlinedTextField(
-                        bankName, { bankName = it },
-                        label = { Text(str(R.string.bank_name)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                PaymentMethodPicker(method, bankName, onMethod = { method = it }, onBank = { bankName = it })
                 if (showCharge) {
                     Spacer(Modifier.height(8.dp))
                     PaymentChargeField(chargeName(method, bankName), automatic, amount, charge, chargeText) { chargeText = it }
@@ -311,7 +288,7 @@ private fun MoneyInDialog(
                             phone = phone.trim().ifBlank { null },
                             reason = reason.trim(),
                             paymentMethod = method,
-                            bankName = if (method == "Bank transfer") bankName.trim().ifBlank { null } else null,
+                            bankName = if (PaymentOptions.takesDetail(method)) bankName.trim().ifBlank { null } else null,
                             note = note.trim().ifBlank { null },
                             staffName = if (existing != null) existing.staffName else staffName,
                             createdAt = receivedAt,

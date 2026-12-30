@@ -33,7 +33,8 @@ import com.billtill.app.data.entity.SaleItem
 import com.billtill.app.data.chargesLeftOf
 import com.billtill.app.data.returnValueOf
 import com.billtill.app.ui.cart.CartViewModel
-import com.billtill.app.ui.cart.paymentMethods
+import com.billtill.app.ui.cart.PaymentMethodPicker
+import com.billtill.app.data.PaymentOptions
 import com.billtill.app.ui.common.appViewModel
 import com.billtill.app.util.Money
 import com.billtill.app.util.paymentLabel
@@ -89,7 +90,7 @@ fun ReturnScreen(
 ) {
     val vm = appViewModel { app -> SalesViewModel(app.repository) }
     val context = LocalContext.current
-    val banks = remember { SettingsPrefs.bankNames(context) }
+    val methods = remember { SettingsPrefs.paymentMethods(context) }
 
     var bill by remember { mutableStateOf<ReturnBill?>(null) }
     LaunchedEffect(saleId) {
@@ -164,8 +165,8 @@ fun ReturnScreen(
         val ready = returning.isNotEmpty() && quantitiesOk && typedOk && !saving
 
         val method = chosenMethod
-            ?: sale.paymentMethod.takeIf { it in paymentMethods }
-            ?: paymentMethods.first()
+            ?: sale.paymentMethod.takeIf { it in methods }
+            ?: PaymentOptions.CASH
         val bank = chosenBank ?: sale.bankName.orEmpty()
 
         fun request() = ReturnRequest(
@@ -191,7 +192,7 @@ fun ReturnScreen(
                 if (split.dueCancelled > 0) add(str(R.string.unpaid_due_reduced, Money.format(split.dueCancelled)))
                 add(
                     if (split.cashBack > 0) {
-                        val by = paymentLabel(method, if (method == "Bank transfer") bank else null)
+                        val by = paymentLabel(method, if (PaymentOptions.takesDetail(method)) bank else null)
                         str(R.string.give_customer_back, Money.format(split.cashBack), by)
                     } else str(R.string.no_money_back)
                 )
@@ -209,7 +210,7 @@ fun ReturnScreen(
                             vm.processReturn(
                                 request = request(),
                                 refundMethod = method,
-                                bankName = if (method == "Bank transfer") bank else null,
+                                bankName = if (PaymentOptions.takesDetail(method)) bank else null,
                                 staffName = cartViewModel.loggedInStaffName
                             ) { saved ->
                                 if (saved) {
@@ -378,31 +379,7 @@ fun ReturnScreen(
             if (split.cashBack > 0) {
                 Spacer(Modifier.height(16.dp))
                 Text(str(R.string.give_back_by_if_finish), fontWeight = FontWeight.Bold)
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    paymentMethods.forEach {
-                        FilterChip(selected = method == it, onClick = { chosenMethod = it }, label = { Text(StoredText.paymentMethod(it)) })
-                    }
-                }
-                if (method == "Bank transfer") {
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        banks.forEach {
-                            FilterChip(selected = bank == it, onClick = { chosenBank = it }, label = { Text(it) })
-                        }
-                    }
-                    OutlinedTextField(
-                        value = bank,
-                        onValueChange = { chosenBank = it },
-                        label = { Text(str(R.string.bank_name)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                PaymentMethodPicker(method, bank, onMethod = { chosenMethod = it }, onBank = { chosenBank = it })
             }
 
             error?.let {

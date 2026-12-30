@@ -37,7 +37,10 @@ data class CatalogFile(
     val applied: List<CatalogApplied>? = null,
     /** The payment charge rates, and the bank names they may be for; null when not sent. */
     val paymentRates: List<CatalogRate>? = null,
-    val banks: List<String>? = null
+    val banks: List<String>? = null,
+    /** The mobile services and the owner's own payment methods; null in older catalogs. */
+    val mobiles: List<String>? = null,
+    val methods: List<String>? = null
 )
 
 data class CatalogRate(
@@ -132,7 +135,9 @@ fun CatalogFile.cleaned(): CatalogFile = copy(
     staff = staff?.filterNotNull(),
     applied = applied?.filterNotNull()?.map { it.copy(missed = it.missed?.filterNotNull()) },
     paymentRates = paymentRates?.filterNotNull(),
-    banks = banks?.filterNotNull()
+    banks = banks?.filterNotNull(),
+    mobiles = mobiles?.filterNotNull(),
+    methods = methods?.filterNotNull()
 )
 
 /** What the owner ticked when making a catalog. */

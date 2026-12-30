@@ -14,13 +14,14 @@ import com.billtill.app.data.repository.STOCK_REASON_ADJUSTMENT
  */
 object StoredText {
 
-    /** "Cash", "Card", "Bank transfer", "Mobile payment" or "Other". */
+    /** "Cash", "Card", "Bank transfer", "Mobile payment", "Cheque" or "Other"; the owner's own are shown as typed. */
     fun paymentMethod(stored: String, onBill: Boolean = false): String {
         val id = when (stored) {
             "Cash" -> R.string.pay_cash
             "Card" -> R.string.pay_card
             "Bank transfer" -> R.string.pay_bank
             "Mobile payment" -> R.string.pay_mobile
+            "Cheque" -> R.string.pay_cheque
             "Other" -> R.string.pay_other
             "Advance" -> R.string.pay_advance
             else -> return stored

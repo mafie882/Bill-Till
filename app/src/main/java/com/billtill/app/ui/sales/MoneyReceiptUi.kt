@@ -28,7 +28,8 @@ import androidx.compose.ui.unit.dp
 import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.data.entity.DuePayment
 import com.billtill.app.data.entity.Sale
-import com.billtill.app.ui.cart.paymentMethods
+import com.billtill.app.ui.cart.PaymentMethodPicker
+import com.billtill.app.data.PaymentOptions
 import com.billtill.app.ui.common.billTillApp
 import com.billtill.app.util.Money
 import com.billtill.app.util.MoneyReceipt
@@ -143,9 +144,8 @@ fun ReceiveDuePaymentDialog(
     val app = billTillApp()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val banks = remember { SettingsPrefs.bankNames(context) }
     var amountText by rememberSaveable(sale.id) { mutableStateOf("") }
-    var method by rememberSaveable(sale.id) { mutableStateOf(paymentMethods.first()) }
+    var method by rememberSaveable(sale.id) { mutableStateOf(PaymentOptions.CASH) }
     var bankName by rememberSaveable(sale.id) { mutableStateOf("") }
     var note by rememberSaveable(sale.id) { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
@@ -190,33 +190,7 @@ fun ReceiveDuePaymentDialog(
                 Spacer(Modifier.height(4.dp))
                 Text(str(R.string.paid_by), style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    paymentMethods.forEach { m ->
-                        FilterChip(selected = method == m, onClick = { method = m }, label = { Text(StoredText.paymentMethod(m)) })
-                    }
-                }
-                if (method == "Bank transfer") {
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        banks.forEach { bank ->
-                            FilterChip(selected = bankName == bank, onClick = { bankName = bank }, label = { Text(bank) })
-                        }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = bankName,
-                        onValueChange = { bankName = it },
-                        label = { Text(str(R.string.bank_name)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+                PaymentMethodPicker(method, bankName, onMethod = { method = it }, onBank = { bankName = it })
                 if (rate != null) {
                     Spacer(Modifier.height(8.dp))
                     PaymentChargeField(
@@ -247,7 +221,7 @@ fun ReceiveDuePaymentDialog(
                                 saleId = sale.id,
                                 amount = amount,
                                 paymentMethod = method,
-                                bankName = if (method == "Bank transfer") bankName else null,
+                                bankName = if (PaymentOptions.takesDetail(method)) bankName else null,
                                 note = note,
                                 staffId = staffId,
                                 staffName = staffName,
