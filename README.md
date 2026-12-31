@@ -34,10 +34,12 @@ reach a receipt printer you paired yourself).
   with *Settings → Selling → Ask quantity for weighed products*
 - **Cart** — type the exact quantity in the box on each item (it empties when
   tapped; left empty, the quantity stays as it was), and remove an item with its
-  bin button; a description per item
+  bin button; tap an item's price to change its rate for this bill only (the
+  product keeps its own price); a description per item
   that prints on the bill; an internal "sourced from another shop" note, with
   the amount owed to them, that never prints; extra charges (labour, delivery,
-  VAT, …) as a fixed amount or a % of the subtotal. Tap a charge name in the
+  VAT, …) as a fixed amount, a % of the subtotal, or an amount for each unit of
+  one item's quantity or of all items (৳5 × 12 kg). Tap a charge name in the
   scrolling row (Bkash/Nagad Charge, Delivery, Labour, Load, Unload, Cutting
   fee, Bending fee) or type your own, which is kept for next time (✕ takes it
   off the list); *Add additional
@@ -346,7 +348,7 @@ The **Money** tab in the bottom bar has five sections:
   bills and see stock levels. The admin areas of Settings (business details,
   bill layout, staff, backup) need an admin PIN
 - An admin can grant each cashier extra permissions: view reports; give
-  discounts and change the amount due at checkout; process refunds; void
+  discounts, change rates in the cart and change the amount due at checkout; process refunds; void
   sales; manage
   money (due, borrow, advance orders and money in; this also covers receiving a
   due payment from a bill); add, edit and duplicate products and manage

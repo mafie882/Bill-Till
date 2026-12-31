@@ -862,7 +862,7 @@
     <string name="backup_count_pictures">%1$sটি ছবি</string>
     <string name="backup_count_settings">মুদ্রা, ব্যবসার তথ্য, বিলের লেআউট ও বাকি সব</string>
     <string name="perm_view_reports">বিক্রির রিপোর্ট দেখা</string>
-    <string name="perm_discounts">ছাড় দেওয়া ও চেকআউটে দেয় টাকা বদলানো</string>
+    <string name="perm_discounts">ছাড় দেওয়া, কার্টে দর বদলানো ও চেকআউটে দেয় টাকা বদলানো</string>
     <string name="perm_refunds">রিফান্ড করা</string>
     <string name="perm_money">টাকার হিসাব: বাকি, ধার, অগ্রিম অর্ডার ও অন্যান্য টাকা আসা</string>
     <string name="perm_products">পণ্য যোগ, এডিট ও কপি করা এবং ক্যাটাগরি সামলানো</string>
@@ -1320,4 +1320,15 @@
     <string name="offer_taka_off">%1$s ছাড়</string>
     <string name="offer_min_bill">ক্রেতা কমপক্ষে কিনবে (%1$s)</string>
     <string name="offer_bill_explain">পণ্যের অফারের পরের দামে হিসাব হয়, ভ্যাট বা চার্জ ছাড়া। শুধু সবচেয়ে বড় বিল অফারটি প্রযোজ্য।</string>
+    <string name="change_rate">দর বদলান</string>
+    <string name="rate_for">%1$s-এর দর</string>
+    <string name="rate_this_bill_only">শুধু এই বিলের জন্য। পণ্যের নিজের দাম বদলাবে না।</string>
+    <string name="rate_per_unit">প্রতি %1$s-এর দর</string>
+    <string name="product_price_is">পণ্যের দাম: %1$s</string>
+    <string name="use_product_price">পণ্যের দাম নিন (%1$s)</string>
+    <string name="per_quantity">পরিমাণ অনুযায়ী</string>
+    <string name="charge_on_quantity_of">যার পরিমাণের ওপর চার্জ</string>
+    <string name="all_items">সব আইটেম</string>
+    <string name="amount_per_unit">প্রতি এককে টাকা</string>
+    <string name="charge_per_quantity_line">%1$s (%2$s × %3$s, %4$s)</string>
 </resources>

@@ -343,7 +343,10 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
 
     val subTotal get() = money(lines.value.sumOf { it.subtotal })
     val taxTotal get() = lines.value.sumOf { it.tax }
-    val extraChargesTotal get() = extraCharges.sumOf { it.resolve(subTotal) }
+    /** Each line's name and quantity, for charges worked out per quantity. */
+    val quantities get() = lines.value.map { it.name to it.quantity }
+    fun chargeAmount(charge: ChargeLine): Double = charge.resolve(subTotal, quantities)
+    val extraChargesTotal get() = extraCharges.sumOf { chargeAmount(it) }
 
     private val billMatch
         get() = if (offersOn) OfferRules.bestOnBill(offers, money(subTotal - offerTotal), offerTime) else null
@@ -397,7 +400,18 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 existing[index] = existing[index].copy(quantity = quantity)
             }
             rawLines.value = existing
+            dropChargesWithoutItem()
             if (existing.isEmpty()) onCartEmptied()
+        }
+    }
+
+    /** Charges this line another rate for this bill only; the product keeps its price. */
+    fun setRate(index: Int, rate: Double) {
+        if (!can(Permission.GIVE_DISCOUNTS) || rate <= 0) return
+        val existing = rawLines.value.toMutableList()
+        if (index in existing.indices) {
+            existing[index] = existing[index].copy(unitPrice = money(rate))
+            rawLines.value = existing
         }
     }
 
@@ -428,8 +442,15 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         if (index in existing.indices) {
             existing.removeAt(index)
             rawLines.value = existing
+            dropChargesWithoutItem()
             if (existing.isEmpty()) onCartEmptied()
         }
+    }
+
+    /** A charge on one item's quantity goes when the item leaves the cart. */
+    private fun dropChargesWithoutItem() {
+        val names = rawLines.value.map { it.name }.toSet()
+        extraCharges = extraCharges.filter { it.item == null || it.item in names }
     }
 
     /** A discount and a round-off were agreed for these goods, not for whatever comes next. */
@@ -680,7 +701,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         sourcedCost = it.sourcedCost
                     )
                 }
-                val resolvedCharges = extraCharges.map { ResolvedCharge(it.label, it.resolve(subTotal)) } + paymentCharges
+                val resolvedCharges = extraCharges.map { ResolvedCharge(it.label, chargeAmount(it)) } + paymentCharges
                 // Only counts while nobody is picked: a picked customer has their own.
                 val typedPhone = customerPhone.trim().ifBlank { null }.takeIf { customerId == null }
                 val saleId = if (picked != null) {

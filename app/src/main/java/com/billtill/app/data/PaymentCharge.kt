@@ -53,7 +53,7 @@ object PaymentCharge {
     /** The charge on [amount] paid at [rate]. Nothing paid that way is no charge, fixed or not. */
     fun on(rate: PaymentRate?, amount: Double): Double =
         if (rate == null || money(amount) <= 0.0) 0.0
-        else ChargeLine(rate.name, rate.type, rate.value).resolve(amount).coerceAtLeast(0.0)
+        else ChargeLine(rate.name, rate.type, rate.value).resolve(amount, emptyList()).coerceAtLeast(0.0)
 
     /**
      * The charge to take on [amount]: the rate's, unless the cashier typed another

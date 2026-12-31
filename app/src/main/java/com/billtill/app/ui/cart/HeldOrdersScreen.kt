@@ -202,7 +202,7 @@ private class HeldSummary(val lineCount: Int, val itemNames: List<String>, val t
             val lines = HeldOrderCodec.decode(order.linesJson)
             val subTotal = lines.sumOf { money(it.quantity * it.unitPrice) }
             val tax = lines.sumOf { money((money(it.quantity * it.unitPrice) - it.lineDiscount) * (it.taxPercent / 100.0)) }
-            val extra = ChargeCodec.decodeLines(order.extraChargesJson).sumOf { it.resolve(subTotal) }
+            val extra = ChargeCodec.decodeLines(order.extraChargesJson).sumOf { it.resolve(subTotal, lines.map { line -> line.name to line.quantity }) }
             val total = (subTotal - lines.sumOf { it.lineDiscount } - order.orderDiscount - (order.billOffer ?: 0.0) + tax + extra).coerceAtLeast(0.0)
             return HeldSummary(lines.size, lines.map { it.name }, total)
         }
