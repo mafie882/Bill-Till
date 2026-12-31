@@ -1,5 +1,9 @@
 package com.billtill.app.ui.cart
 
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import com.billtill.app.data.OfferRules
+import com.billtill.app.data.entity.Offer
 import com.billtill.app.data.PayPart
 import com.billtill.app.R
 import com.billtill.app.i18n.str
@@ -48,7 +52,9 @@ data class CartLineUi(
      * Set on lines the former Quote calculator made (kept for quotations and
      * held orders saved with it): the quantity and note describe one size.
      */
-    val measured: Boolean = false
+    val measured: Boolean = false,
+    /** The offer behind [lineDiscount], for the cart to name. */
+    val offerName: String? = null
 ) {
     val subtotal get() = money(quantity * unitPrice)
     val tax get() = money((subtotal - lineDiscount) * (taxPercent / 100.0))
@@ -90,9 +96,38 @@ data class PickedAdvance(
  */
 class CartViewModel(private val repository: PosRepository) : ViewModel() {
 
-    var lines = mutableStateOf<List<CartLineUi>>(emptyList())
-        private set
+    private val rawLines = mutableStateOf<List<CartLineUi>>(emptyList())
 
+    private var offers by mutableStateOf<List<Offer>>(emptyList())
+    private var offersOn by mutableStateOf(false)
+    private var offerTime by mutableStateOf(System.currentTimeMillis())
+
+    /** The cart, each line carrying what today's offers take off it. */
+    val lines: State<List<CartLineUi>> = derivedStateOf {
+        rawLines.value.map { line ->
+            val product = line.product
+            val match = if (offersOn && product != null) {
+                OfferRules.best(offers, product.uid, product.categoryId, line.quantity, line.unitPrice, offerTime)
+            } else null
+            // A discount saved with a held order or quotation is worked out again.
+            line.copy(lineDiscount = match?.amount ?: 0.0, offerName = match?.offer?.name)
+        }
+    }
+
+    init {
+        viewModelScope.launch { repository.observeOffers().collect { offers = it } }
+    }
+
+    /** Called when a screen changes: the switch or the date may have moved on. */
+    fun refreshOffers(enabled: Boolean) {
+        offersOn = enabled
+        offerTime = System.currentTimeMillis()
+    }
+
+    /** What offers take off the whole cart. */
+    val offerTotal get() = money(lines.value.sumOf { it.lineDiscount })
+
+    /** The discount typed by hand; a bill amount offer is [billOffer], on top. */
     var orderDiscount by mutableStateOf(0.0)
     var customerName by mutableStateOf("")
     var customerId by mutableStateOf<Long?>(null)
@@ -310,16 +345,26 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     val taxTotal get() = lines.value.sumOf { it.tax }
     val extraChargesTotal get() = extraCharges.sumOf { it.resolve(subTotal) }
 
-    /** The order discount as it applies to the cart now: never more than the goods come to. */
-    val appliedDiscount get() = SaleTotal.discount(orderDiscount, subTotal)
+    private val billMatch
+        get() = if (offersOn) OfferRules.bestOnBill(offers, money(subTotal - offerTotal), offerTime) else null
+
+    /** What the running bill amount offer takes off, and its name. */
+    val billOffer get() = billMatch?.amount ?: 0.0
+    val billOfferName get() = billMatch?.offer?.name
+
+    /** The manual discount as it applies to the cart now: never more than offers have left. */
+    val appliedDiscount get() = SaleTotal.discount(orderDiscount, subTotal - offerTotal - billOffer)
+
+    /** Everything off the bill as a whole, as it is saved: the offer and the manual discount. */
+    private val billDiscount get() = money(billOffer + appliedDiscount)
 
     /** Total before any manual round-off / "accept a bit less" adjustment. */
-    val rawTotal get() = money((subTotal - appliedDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0))
+    val rawTotal get() = money((subTotal - offerTotal - billDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0))
     val grandTotal get() = money((rawTotal + roundOffAdjustment).coerceAtLeast(0.0))
     val itemCount get() = lines.value.sumOf { it.quantity }
 
     fun addProduct(product: Product, quantity: Double = 1.0) {
-        val existing = lines.value.toMutableList()
+        val existing = rawLines.value.toMutableList()
         // A line sourced from another shop isn't our stock, so ours never adds onto it.
         val idx = existing.indexOfFirst {
             it.product?.id == product.id && !it.measured && it.sourcedFromShop == null
@@ -340,49 +385,49 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 )
             )
         }
-        lines.value = existing
+        rawLines.value = existing
     }
 
     fun setQuantity(index: Int, quantity: Double) {
-        val existing = lines.value.toMutableList()
+        val existing = rawLines.value.toMutableList()
         if (index in existing.indices) {
             if (quantity <= 0) {
                 existing.removeAt(index)
             } else {
                 existing[index] = existing[index].copy(quantity = quantity)
             }
-            lines.value = existing
+            rawLines.value = existing
             if (existing.isEmpty()) onCartEmptied()
         }
     }
 
     /** A free-text description printed under this line on the receipt (size, spec, custom note, etc). */
     fun setLineNote(index: Int, note: String) {
-        val existing = lines.value.toMutableList()
+        val existing = rawLines.value.toMutableList()
         if (index in existing.indices) {
             existing[index] = existing[index].copy(note = note.ifBlank { null })
-            lines.value = existing
+            rawLines.value = existing
         }
     }
 
     /** Records that this line's stock came from another shop nearby rather than our own, when ours ran out. */
     fun setLineSourcedFrom(index: Int, shopName: String, cost: Double?) {
-        val existing = lines.value.toMutableList()
+        val existing = rawLines.value.toMutableList()
         if (index in existing.indices) {
             val shop = shopName.trim().ifBlank { null }
             existing[index] = existing[index].copy(
                 sourcedFromShop = shop,
                 sourcedCost = cost?.takeIf { shop != null && it > 0.0 }
             )
-            lines.value = existing
+            rawLines.value = existing
         }
     }
 
     fun removeLine(index: Int) {
-        val existing = lines.value.toMutableList()
+        val existing = rawLines.value.toMutableList()
         if (index in existing.indices) {
             existing.removeAt(index)
-            lines.value = existing
+            rawLines.value = existing
             if (existing.isEmpty()) onCartEmptied()
         }
     }
@@ -396,7 +441,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     }
 
     fun clearCart() {
-        lines.value = emptyList()
+        rawLines.value = emptyList()
         orderDiscount = 0.0
         customerName = ""
         customerId = null
@@ -442,6 +487,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     quoteNo = quoteNo,
                     linesJson = HeldOrderCodec.encode(dtoLines),
                     orderDiscount = appliedDiscount,
+                    billOffer = billOffer.takeIf { it > 0.0 },
                     customerName = customerName.ifBlank { null },
                     note = note.trim().ifBlank { null },
                     createdAt = System.currentTimeMillis(),
@@ -475,7 +521,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     measured = dto.measured
                 )
             }
-            lines.value = restored
+            rawLines.value = restored
             // Another customer's goods must not be paid for by the waiting return.
             exchange = null
             advance = null
@@ -514,6 +560,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
             label = label.ifBlank { str(R.string.parked_order) },
             linesJson = HeldOrderCodec.encode(dtoLines),
             orderDiscount = appliedDiscount,
+            billOffer = billOffer.takeIf { it > 0.0 },
             customerName = customerName.ifBlank { null },
             note = note.trim().ifBlank { null },
             createdAt = System.currentTimeMillis(),
@@ -552,7 +599,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     measured = dto.measured
                 )
             }
-            lines.value = restored
+            rawLines.value = restored
             // Another customer's goods must not be paid for by the waiting return.
             exchange = null
             advance = null
@@ -641,7 +688,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         advanceOrderId = picked.orderId,
                         expectedApplied = applied,
                         lines = repoLines,
-                        discountAmount = appliedDiscount,
+                        discountAmount = billDiscount,
                         moneyReceived = amountPaid,
                         allowDue = allowDue,
                         paymentMethod = paymentMethod,
@@ -660,7 +707,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 } else if (pending == null) {
                     repository.completeSale(
                         lines = repoLines,
-                        discountAmount = appliedDiscount,
+                        discountAmount = billDiscount,
                         amountPaid = amountPaid,
                         paymentMethod = paymentMethod,
                         customerName = customerName.ifBlank { null },
@@ -679,7 +726,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     repository.completeExchange(
                         request = pending.request,
                         lines = repoLines,
-                        discountAmount = appliedDiscount,
+                        discountAmount = billDiscount,
                         moneyReceived = amountPaid,
                         allowDue = allowDue,
                         paymentMethod = paymentMethod,

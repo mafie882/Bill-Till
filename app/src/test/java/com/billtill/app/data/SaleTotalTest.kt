@@ -76,6 +76,14 @@ class SaleTotalTest {
         assertEquals(25.0, total(listOf(line(1.0, 50.0, tax = 10.0)), discount = 1000.0, charges = charges), 1e-9)
     }
 
+    @Test fun lineDiscountsComeOffBeforeTaxAndTheOrderDiscount() {
+        // 200 less a 20 offer, 10% tax on the 180 that is left, then 30 off the bill.
+        val offered = line(2.0, 100.0, tax = 10.0).copy(lineDiscount = 20.0)
+        assertEquals(168.0, total(listOf(offered), discount = 30.0), 1e-9)
+        // The order discount can't take more than the offers left.
+        assertEquals(18.0, total(listOf(offered), discount = 500.0), 1e-9)
+    }
+
     @Test fun emptyCartIsZeroPlusCharges() {
         assertEquals(0.0, total(emptyList()), 1e-9)
         assertEquals(12.0, total(emptyList(), charges = listOf(ResolvedCharge("Fee", 12.0))), 1e-9)

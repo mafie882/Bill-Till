@@ -19,6 +19,36 @@ data class Category(
     val sortOrder: Int = 0
 )
 
+/**
+ * A discount the app gives by itself while it runs: on one product
+ * ([productUid], the permanent id) or on a whole category ([categoryId]).
+ * Exactly one of the two is set, except on a bill amount offer: that has
+ * [minBill] and neither. See [com.billtill.app.data.OfferRules].
+ *
+ * A quantity offer (on one product) has [buyQty] with either [freeQty] (buy
+ * some, get some free) or [bundlePrice] (that many for one price), and leaves
+ * [value] at 0.
+ */
+@Entity(tableName = "offers")
+data class Offer(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val productUid: String?,
+    val categoryId: Long?,
+    /** True: [value] is a percentage. False: an amount off each unit. */
+    val isPercent: Boolean,
+    val value: Double,
+    /** The first and last moment it runs, both included. */
+    val startAt: Long,
+    val endAt: Long,
+    val isActive: Boolean,
+    val buyQty: Double? = null,
+    val freeQty: Double? = null,
+    val bundlePrice: Double? = null,
+    /** The goods must come to this much; [value] then comes off the whole bill. */
+    val minBill: Double? = null
+)
+
 @Entity(
     tableName = "products",
     foreignKeys = [
@@ -255,7 +285,13 @@ data class HeldOrder(
      * orders be found by the customer's phone number, and keeps the link
      * when the order is resumed and sold.
      */
-    val customerId: Long? = null
+    val customerId: Long? = null,
+    /**
+     * What a bill amount offer took off when this was saved, apart from
+     * [orderDiscount], so the list and the print show the same total. Worked
+     * out again when it is opened.
+     */
+    val billOffer: Double? = null
 )
 
 /**
@@ -462,7 +498,13 @@ data class Quotation(
      * customer's phone number, and keeps the link when a quote is turned
      * into a real sale.
      */
-    val customerId: Long? = null
+    val customerId: Long? = null,
+    /**
+     * What a bill amount offer took off when this was saved, apart from
+     * [orderDiscount], so the list and the print show the same total. Worked
+     * out again when it is opened.
+     */
+    val billOffer: Double? = null
 )
 
 /**

@@ -447,8 +447,9 @@ private fun buildReceiptHtml(
         }
     }
 
+    val discount = sale.discountAmount + items.sumOf { it.lineDiscount }
     val itemRows = items.joinToString("") { item ->
-        val lineTotal = item.quantity * item.unitPrice - item.lineDiscount
+        val lineTotal = item.quantity * item.unitPrice
         val note = if (showItemNotes && !item.note.isNullOrBlank()) "<div class=\"note\">${escapeHtml(item.note)}</div>" else ""
         """
         <tr>
@@ -569,7 +570,7 @@ private fun buildReceiptHtml(
           </table>
           <table class="totals">
             <tr><td class="label">${docStr(R.string.subtotal)}</td><td class="num">${Money.format(sale.subTotal)}</td></tr>
-            ${if (sale.discountAmount > 0) "<tr><td class=\"label\">${docStr(R.string.discount)}</td><td class=\"num\">-${Money.format(sale.discountAmount)}</td></tr>" else ""}
+            ${if (discount > 0) "<tr><td class=\"label\">${docStr(R.string.discount)}</td><td class=\"num\">-${Money.format(discount)}</td></tr>" else ""}
             <tr><td class="label">${docStr(R.string.tax)}</td><td class="num">${Money.format(sale.taxAmount)}</td></tr>
             $extraRows
             ${if (sale.roundOffAdjustment != 0.0) "<tr><td class=\"label\">${docStr(R.string.round_off)}</td><td class=\"num\">${Money.format(sale.roundOffAdjustment)}</td></tr>" else ""}

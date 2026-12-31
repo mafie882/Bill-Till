@@ -78,7 +78,9 @@ object DocData {
         val subTotal = lines.sumOf { money(it.quantity * it.unitPrice) }
         val tax = lines.sumOf { money((money(it.quantity * it.unitPrice) - it.lineDiscount) * (it.taxPercent / 100.0)) }
         val extras = extra.map { clean(it.label) to it.resolve(subTotal) }
-        val total = (subTotal - q.orderDiscount + tax + extras.sumOf { it.second }).coerceAtLeast(0.0)
+        // Offers on the lines and the order discount show as one discount.
+        val discount = money(lines.sumOf { it.lineDiscount } + q.orderDiscount + (q.billOffer ?: 0.0))
+        val total = (subTotal - discount + tax + extras.sumOf { it.second }).coerceAtLeast(0.0)
         val showNotes = SettingsPrefs.showItemNotesOnBill(context)
         val customer = clean(q.customerName)
 
@@ -86,7 +88,7 @@ object DocData {
             "quote_no" to clean(q.quoteNo),
             "customer_name" to customer,
             "subtotal" to Money.format(subTotal),
-            "discount" to if (q.orderDiscount > 0) "-" + Money.format(q.orderDiscount) else "",
+            "discount" to if (discount > 0) "-" + Money.format(discount) else "",
             "tax" to if (tax > 0) Money.format(tax) else "",
             "grand_total" to Money.format(total),
             "total_in_words" to shown(SettingsPrefs.showAmountInWordsOnBill(context), NumberToWords.amountInWords(total, onBill = true)),
@@ -96,7 +98,7 @@ object DocData {
         )
         val summary = buildList {
             add(docStr(R.string.subtotal) to Money.format(subTotal))
-            if (q.orderDiscount > 0) add(docStr(R.string.discount) to "-" + Money.format(q.orderDiscount))
+            if (discount > 0) add(docStr(R.string.discount) to "-" + Money.format(discount))
             add(docStr(R.string.tax) to Money.format(tax))
             extras.forEach { (label, amount) -> add(label to Money.format(amount)) }
         }
@@ -104,7 +106,7 @@ object DocData {
             BillData.Item(
                 name = clean(it.name),
                 detail = "${it.quantity.qtyText()}${clean(it.unit)} x ${Money.format(it.unitPrice)}",
-                total = Money.format(money(it.quantity * it.unitPrice) - it.lineDiscount),
+                total = Money.format(money(it.quantity * it.unitPrice)),
                 note = shown(showNotes, it.note).ifBlank { null },
                 qty = "${it.quantity.qtyText()}${clean(it.unit)}",
                 price = Money.format(it.unitPrice)
@@ -112,7 +114,7 @@ object DocData {
         }
         val tags = buildSet {
             add(ShowWhen.ALWAYS)
-            if (q.orderDiscount > 0) add(ShowWhen.HAS_DISCOUNT)
+            if (discount > 0) add(ShowWhen.HAS_DISCOUNT)
             if (customer.isNotBlank()) add(ShowWhen.HAS_CUSTOMER)
         }
         return BillData(values, items, summary, logo, tags = tags)

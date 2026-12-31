@@ -68,6 +68,11 @@ class PosRepository(private val db: AppDatabase) {
         }
     suspend fun deleteCategory(category: Category) = db.categoryDao().delete(category)
 
+    // ---- Offers ----
+    fun observeOffers(): Flow<List<Offer>> = db.offerDao().observeAll()
+    suspend fun saveOffer(offer: Offer) { db.offerDao().insert(offer) }
+    suspend fun deleteOffer(offer: Offer) = db.offerDao().delete(offer)
+
     // ---- Products ----
     fun observeAllProducts(): Flow<List<Product>> = db.productDao().observeAll()
     fun observeLowStock(): Flow<List<Product>> = db.productDao().observeLowStock()
@@ -332,7 +337,7 @@ class PosRepository(private val db: AppDatabase) {
             createdAt = System.currentTimeMillis(),
             subTotal = subTotal,
             // Never more than the goods come to, or reports would overstate discounts.
-            discountAmount = SaleTotal.discount(discountAmount, subTotal),
+            discountAmount = SaleTotal.discount(discountAmount, subTotal - lines.sumOf { it.lineDiscount }),
             taxAmount = taxAmount,
             total = total,
             amountPaid = amountPaid,
@@ -1107,7 +1112,8 @@ class PosRepository(private val db: AppDatabase) {
         advanceOrders: List<AdvanceOrder>? = null,
         staff: List<StaffUser>? = null,
         moneyIn: List<MoneyIn>? = null,
-        borrowedItems: List<BorrowedItem>? = null
+        borrowedItems: List<BorrowedItem>? = null,
+        offers: List<Offer>? = null
     ) = db.withTransaction {
         val sql = db.openHelper.writableDatabase
         // Foreign keys are checked once at commit instead of row by row,
@@ -1133,6 +1139,7 @@ class PosRepository(private val db: AppDatabase) {
         if (staff != null) sql.execSQL("DELETE FROM staff_users")
         if (moneyIn != null) sql.execSQL("DELETE FROM money_in")
         if (borrowedItems != null) sql.execSQL("DELETE FROM borrowed_items")
+        if (offers != null) sql.execSQL("DELETE FROM offers")
 
         // Inserted with their original (nonzero) ids preserved, so that
         // products.categoryId / saleItems.saleId foreign keys still line up.
@@ -1156,6 +1163,12 @@ class PosRepository(private val db: AppDatabase) {
         staff?.let { db.staffUserDao().insertAll(it) }
         moneyIn?.let { db.moneyInDao().insertAll(it) }
         borrowedItems?.let { db.borrowedItemDao().insertAll(it) }
+        offers?.let { db.offerDao().insertAll(it) }
+        // A backup from before offers replaces the categories but says nothing
+        // about offers: a category offer could now point at another category.
+        if (categories != null && offers == null) {
+            sql.execSQL("UPDATE offers SET isActive = 0 WHERE categoryId IS NOT NULL")
+        }
         // Sales from a file without the borrowed-items list (an older backup):
         // list their outside items, as upgrading did for the ones already here.
         if (sales != null && saleItems != null && borrowedItems == null) {

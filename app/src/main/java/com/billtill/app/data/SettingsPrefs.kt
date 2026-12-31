@@ -71,6 +71,13 @@ object SettingsPrefs {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /** Whether offers are applied to carts. Off until the owner switches it on. */
+    fun offersEnabled(context: Context): Boolean = prefs(context).getBoolean("offers_enabled", false)
+
+    fun setOffersEnabled(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("offers_enabled", value).apply()
+    }
+
     fun requireStaffPin(context: Context): Boolean =
         prefs(context).getBoolean(KEY_REQUIRE_STAFF_PIN, false)
 

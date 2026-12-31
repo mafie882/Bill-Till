@@ -209,11 +209,16 @@ fun CheckoutScreen(
             }
             Spacer(Modifier.height(20.dp))
 
+            val offersOff = money(cartViewModel.offerTotal + cartViewModel.billOffer)
+            if (offersOff > 0) {
+                Text(str(R.string.offers_saved, Money.format(offersOff)))
+                Spacer(Modifier.height(8.dp))
+            }
             OutlinedTextField(
                 value = discountText,
                 // A discount bigger than the goods is a typo: the keystroke is refused.
                 onValueChange = {
-                    if (canGiveDiscounts && '-' !in it && (it.toAmountOrNull() ?: 0.0) <= cartViewModel.subTotal) {
+                    if (canGiveDiscounts && '-' !in it && (it.toAmountOrNull() ?: 0.0) <= cartViewModel.subTotal - cartViewModel.offerTotal - cartViewModel.billOffer) {
                         discountText = it
                     }
                 },

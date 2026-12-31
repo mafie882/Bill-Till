@@ -102,7 +102,9 @@ class BackupManager(private val repository: PosRepository) {
         val outletFiles: List<String>? = null,
         /** Both null in files made before v9, which had neither. */
         val moneyIn: List<MoneyIn>? = null,
-        val borrowedItems: List<BorrowedItem>? = null
+        val borrowedItems: List<BorrowedItem>? = null,
+        /** Null in files made before v21, which had no offers. Part of the products. */
+        val offers: List<Offer>? = null
     )
 
     /** One stored setting, with its type spelled out so it's restored as the same type. */
@@ -223,7 +225,8 @@ class BackupManager(private val repository: PosRepository) {
                 payables = if (has(BackupPart.PAYABLES)) db.payableDao().getAll() else null,
                 staff = if (has(BackupPart.STAFF)) db.staffUserDao().getAll() else null,
                 moneyIn = if (has(BackupPart.MONEY_IN)) db.moneyInDao().getAll() else null,
-                borrowedItems = if (has(BackupPart.BORROWED_ITEMS)) db.borrowedItemDao().getAll() else null
+                borrowedItems = if (has(BackupPart.BORROWED_ITEMS)) db.borrowedItemDao().getAll() else null,
+                offers = if (has(BackupPart.PRODUCTS)) db.offerDao().getAll() else null
             )
         }
         return data.copy(
@@ -355,7 +358,8 @@ class BackupManager(private val repository: PosRepository) {
                     payables = pick(BackupPart.PAYABLES, data.payables),
                     staff = pick(BackupPart.STAFF, data.staff),
                     moneyIn = pick(BackupPart.MONEY_IN, data.moneyIn),
-                    borrowedItems = pick(BackupPart.BORROWED_ITEMS, data.borrowedItems)
+                    borrowedItems = pick(BackupPart.BORROWED_ITEMS, data.borrowedItems),
+                    offers = pick(BackupPart.PRODUCTS, data.offers)
                 )
 
                 // 3. Settings. The database is already restored by now, so a
