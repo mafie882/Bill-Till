@@ -24,7 +24,7 @@ class AmountsTest {
     }
 
     @Test fun aPercentChargeIsInWholePaisa() {
-        assertEquals(1.85, ChargeLine("bKash", ChargeType.PERCENT, 1.85).resolve(99.99), exact)
+        assertEquals(1.85, ChargeLine("bKash", ChargeType.PERCENT, 1.85).resolve(99.99, emptyList()), exact)
     }
 
     @Test fun commasAreThousandsOrLakhs() {
