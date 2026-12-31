@@ -255,7 +255,6 @@
     <string name="add_extra_charge">Add extra charge</string>
     <string name="charge_label_hint">Label (e.g. \"Labour\", \"Delivery\")</string>
     <string name="amount_fixed">Fixed amount</string>
-    <string name="percent_of_subtotal" formatted="false">% of subtotal</string>
     <string name="percent">Percent</string>
     <string name="nothing_to_quote">Nothing to quote yet — add a product first.</string>
     <string name="parked_order">Parked order</string>
@@ -1340,7 +1339,7 @@
     <string name="product_price_is">Product price: %1$s</string>
     <string name="use_product_price">Use product price (%1$s)</string>
     <string name="per_quantity">Per quantity</string>
-    <string name="charge_on_quantity_of">Charge on the quantity of</string>
+    <string name="charge_applies_to">Applies to</string>
     <string name="all_items">All items</string>
     <string name="amount_per_unit">Amount for each unit</string>
     <string name="charge_per_quantity_line">%1$s (%2$s × %3$s, %4$s)</string>

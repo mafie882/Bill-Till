@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -16,13 +17,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.billtill.app.R
 import com.billtill.app.data.ChargeLine
 import com.billtill.app.data.ChargeNames
 import com.billtill.app.data.ChargeType
+import com.billtill.app.data.ChargedLine
 import com.billtill.app.data.SettingsPrefs
+import com.billtill.app.data.money
 import com.billtill.app.i18n.docStr
 import com.billtill.app.i18n.str
 import com.billtill.app.util.Money
@@ -54,14 +58,15 @@ internal fun ExtraChargesSection(cartViewModel: CartViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val desc = when (charge.type) {
-                    ChargeType.PERCENT -> "${charge.label} (${charge.value.trimZeros()}%)"
+                    ChargeType.PERCENT -> "${charge.label} (${charge.value.trimZeros()}%" +
+                        charge.items?.let { ", ${it.joinToString()}" }.orEmpty() + ")"
                     ChargeType.FIXED -> charge.label
                     ChargeType.PER_QUANTITY -> str(
                         R.string.charge_per_quantity_line,
                         charge.label,
                         Money.format(charge.value),
-                        charge.quantity(cartViewModel.quantities).qtyText(),
-                        charge.item ?: str(R.string.all_items)
+                        charge.quantity(cartViewModel.chargedLines).qtyText(),
+                        charge.items?.joinToString() ?: str(R.string.all_items)
                     )
                 }
                 Text(desc, Modifier.weight(1f))
@@ -88,9 +93,11 @@ private fun AddChargeDialog(
     var label by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf(ChargeType.FIXED) }
     var value by rememberSaveable { mutableStateOf("") }
-    // For a per-quantity charge: the item counted, null for every item.
-    var chargedItem by rememberSaveable { mutableStateOf<String?>(null) }
-    val quantities = lines.map { it.name to it.quantity }
+    // The items a percentage or per-quantity charge is on; none ticked means every item.
+    var ticked by rememberSaveable { mutableStateOf(ArrayList<String>()) }
+    val charged = lines.map { ChargedLine(it.name, it.quantity, it.subtotal) }
+    val names = lines.map { it.name }.distinct()
+    val chosenItems = ticked.filter { it in names }.takeIf { type != ChargeType.FIXED && it.isNotEmpty() }
     val context = LocalContext.current
     // Charge names print on the bill, so the built-in ones follow the bill language.
     val builtIn = listOf(
@@ -142,21 +149,19 @@ private fun AddChargeDialog(
                         FilterChip(selected = type == ChargeType.FIXED, onClick = { type = ChargeType.FIXED }, label = { Text(str(R.string.amount_fixed)) })
                     }
                     item {
-                        FilterChip(selected = type == ChargeType.PERCENT, onClick = { type = ChargeType.PERCENT }, label = { Text(str(R.string.percent_of_subtotal)) })
+                        FilterChip(selected = type == ChargeType.PERCENT, onClick = { type = ChargeType.PERCENT }, label = { Text(str(R.string.percent)) })
                     }
                     item {
                         FilterChip(selected = type == ChargeType.PER_QUANTITY, onClick = { type = ChargeType.PER_QUANTITY }, label = { Text(str(R.string.per_quantity)) })
                     }
                 }
-                if (type == ChargeType.PER_QUANTITY) {
-                    Text(str(R.string.charge_on_quantity_of), style = MaterialTheme.typography.bodySmall)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(listOf<String?>(null) + lines.map { it.name }.distinct()) { name ->
-                            FilterChip(
-                                selected = chargedItem == name,
-                                onClick = { chargedItem = name },
-                                label = { Text(name ?: str(R.string.all_items)) }
-                            )
+                if (type != ChargeType.FIXED) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(str(R.string.charge_applies_to), style = MaterialTheme.typography.titleSmall)
+                    TickRow(str(R.string.all_items), chosenItems == null) { ticked = ArrayList() }
+                    names.forEach { name ->
+                        TickRow(name, name in ticked) {
+                            ticked = ArrayList(if (name in ticked) ticked - name else ticked + name)
                         }
                     }
                 }
@@ -175,12 +180,18 @@ private fun AddChargeDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth()
                 )
-                val perUnit = value.toAmountOrNull()
-                if (type == ChargeType.PER_QUANTITY && perUnit != null && perUnit > 0) {
-                    val charge = ChargeLine(label, type, perUnit, chargedItem)
+                val typed = value.toAmountOrNull()
+                if (type != ChargeType.FIXED && typed != null && typed > 0) {
+                    val charge = ChargeLine(label, type, typed, chosenItems)
+                    val subTotal = money(charged.sumOf { it.amount })
+                    val base = if (type == ChargeType.PER_QUANTITY) {
+                        "${charge.quantity(charged).qtyText()} × ${Money.format(typed)}"
+                    } else {
+                        val on = chosenItems?.let { chosen -> money(charged.filter { it.name in chosen }.sumOf { it.amount }) }
+                        "${typed.trimZeros()}% × ${Money.format(on ?: subTotal)}"
+                    }
                     Text(
-                        "${charge.quantity(quantities).qtyText()} × ${Money.format(perUnit)} = " +
-                            Money.format(charge.resolve(0.0, quantities)),
+                        "$base = ${Money.format(charge.resolve(subTotal, charged))}",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -191,12 +202,7 @@ private fun AddChargeDialog(
                 enabled = label.isNotBlank() && (value.toAmountOrNull() ?: 0.0) > 0,
                 onClick = {
                     SettingsPrefs.setChargeNames(context, ChargeNames.remember(builtIn, own, label))
-                    onAdd(
-                        ChargeLine(
-                            label.trim(), type, value.toAmountOrNull() ?: 0.0,
-                            chargedItem.takeIf { type == ChargeType.PER_QUANTITY }
-                        )
-                    )
+                    onAdd(ChargeLine(label.trim(), type, value.toAmountOrNull() ?: 0.0, chosenItems))
                 }
             ) { Text(str(R.string.add)) }
         },
@@ -204,4 +210,16 @@ private fun AddChargeDialog(
             TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) }
         }
     )
+}
+
+@Composable
+private fun TickRow(text: String, ticked: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(value = ticked, role = Role.Checkbox, onValueChange = { onClick() }),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Checkbox(checked = ticked, onCheckedChange = null, modifier = Modifier.padding(vertical = 10.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text)
+    }
 }

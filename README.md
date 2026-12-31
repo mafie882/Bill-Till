@@ -39,8 +39,8 @@ reach a receipt printer you paired yourself).
   that prints on the bill; an internal "sourced from another shop" note, with
   the amount owed to them, that never prints; extra charges, added on the
   checkout screen (on the cart for a quotation), such as labour, delivery or
-  VAT, as a fixed amount, a % of the subtotal, or an amount for each unit of
-  one item's quantity or of all items (৳5 × 12 kg). Tap a charge name in the
+  VAT, as a fixed amount, a %, or an amount for each unit (৳5 × 12 kg). A % or
+  per-unit charge goes on all items or only the ones you tick. Tap a charge name in the
   scrolling row (Bkash/Nagad Charge, Delivery, Labour, Load, Unload, Cutting
   fee, Bending fee) or type your own, which is kept for next time (✕ takes it
   off the list); *Add additional

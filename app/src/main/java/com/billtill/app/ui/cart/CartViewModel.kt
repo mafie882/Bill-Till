@@ -16,6 +16,7 @@ import com.billtill.app.data.AdvanceMath
 import com.billtill.app.data.ChargeCodec
 import com.billtill.app.data.ChargeLine
 import com.billtill.app.data.ChargeType
+import com.billtill.app.data.ChargedLine
 import com.billtill.app.data.HeldLineDto
 import com.billtill.app.data.HeldOrderCodec
 import com.billtill.app.data.Permission
@@ -343,9 +344,9 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
 
     val subTotal get() = money(lines.value.sumOf { it.subtotal })
     val taxTotal get() = lines.value.sumOf { it.tax }
-    /** Each line's name and quantity, for charges worked out per quantity. */
-    val quantities get() = lines.value.map { it.name to it.quantity }
-    fun chargeAmount(charge: ChargeLine): Double = charge.resolve(subTotal, quantities)
+    /** The lines as the charges on chosen items see them. */
+    val chargedLines get() = lines.value.map { ChargedLine(it.name, it.quantity, it.subtotal) }
+    fun chargeAmount(charge: ChargeLine): Double = charge.resolve(subTotal, chargedLines)
     val extraChargesTotal get() = extraCharges.sumOf { chargeAmount(it) }
 
     private val billMatch
@@ -447,10 +448,10 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         }
     }
 
-    /** A charge on one item's quantity goes when the item leaves the cart. */
+    /** A charge on chosen items goes when the last of them leaves the cart. */
     private fun dropChargesWithoutItem() {
         val names = rawLines.value.map { it.name }.toSet()
-        extraCharges = extraCharges.filter { it.item == null || it.item in names }
+        extraCharges = extraCharges.mapNotNull { it.keptFor(names) }
     }
 
     /** A discount and a round-off were agreed for these goods, not for whatever comes next. */
