@@ -209,11 +209,15 @@ fun CheckoutScreen(
             }
             Spacer(Modifier.height(20.dp))
 
+            if (cartViewModel.offerTotal > 0) {
+                Text(str(R.string.offers_saved, Money.format(cartViewModel.offerTotal)))
+                Spacer(Modifier.height(8.dp))
+            }
             OutlinedTextField(
                 value = discountText,
                 // A discount bigger than the goods is a typo: the keystroke is refused.
                 onValueChange = {
-                    if (canGiveDiscounts && '-' !in it && (it.toAmountOrNull() ?: 0.0) <= cartViewModel.subTotal) {
+                    if (canGiveDiscounts && '-' !in it && (it.toAmountOrNull() ?: 0.0) <= cartViewModel.subTotal - cartViewModel.offerTotal) {
                         discountText = it
                     }
                 },

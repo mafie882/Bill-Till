@@ -19,6 +19,26 @@ data class Category(
     val sortOrder: Int = 0
 )
 
+/**
+ * A discount the app gives by itself while it runs: on one product
+ * ([productUid], the permanent id) or on a whole category ([categoryId]).
+ * Exactly one of the two is set. See [com.billtill.app.data.OfferRules].
+ */
+@Entity(tableName = "offers")
+data class Offer(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val productUid: String?,
+    val categoryId: Long?,
+    /** True: [value] is a percentage. False: an amount off each unit. */
+    val isPercent: Boolean,
+    val value: Double,
+    /** The first and last moment it runs, both included. */
+    val startAt: Long,
+    val endAt: Long,
+    val isActive: Boolean
+)
+
 @Entity(
     tableName = "products",
     foreignKeys = [

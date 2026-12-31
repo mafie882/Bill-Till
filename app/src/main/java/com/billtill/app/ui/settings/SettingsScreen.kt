@@ -90,6 +90,7 @@ fun SettingsScreen(
     onOpenStaff: () -> Unit = {},
     onOpenOutlets: () -> Unit = {},
     onOpenBillDesigner: () -> Unit = {},
+    onOpenOffers: () -> Unit = {},
     onLockNow: () -> Unit = {}
 ) {
     val app = billTillApp()
@@ -659,6 +660,18 @@ fun SettingsScreen(
                             }
                         )
                     }
+                }
+
+                Spacer(Modifier.height(32.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(16.dp))
+
+                Text(str(R.string.offers), style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(4.dp))
+                Text(str(R.string.offers_explain), style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = onOpenOffers, modifier = Modifier.fillMaxWidth()) {
+                    Text(str(R.string.manage_offers))
                 }
 
                 Spacer(Modifier.height(32.dp))

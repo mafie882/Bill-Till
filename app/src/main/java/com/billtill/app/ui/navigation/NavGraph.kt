@@ -41,6 +41,7 @@ import com.billtill.app.ui.cart.CheckoutScreen
 import com.billtill.app.ui.cart.HeldOrdersScreen
 import com.billtill.app.ui.cart.PendingExchange
 import com.billtill.app.ui.categories.CategoryScreen
+import com.billtill.app.ui.offers.OffersScreen
 import com.billtill.app.ui.common.RequiresPermission
 import com.billtill.app.ui.common.billTillApp
 import com.billtill.app.ui.common.rememberRequireStaffPin
@@ -116,6 +117,9 @@ fun BillTillNavGraph() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination
 
+    // Also after a restore or the switch on the Offers screen: both are followed by a move.
+    LaunchedEffect(currentRoute?.route) { cartViewModel.refreshOffers(SettingsPrefs.offersEnabled(context)) }
+
     val showBottomBar = bottomDestinations.any { it.screen.route == currentRoute?.route }
 
     AdminIdleWatcher(
@@ -124,7 +128,8 @@ fun BillTillNavGraph() {
             isAdmin = cartViewModel.loggedInStaffRole == "ADMIN",
             onSettings = currentRoute?.route == Screen.Settings.route,
             onAdminScreen = currentRoute?.route == Screen.Staff.route ||
-                currentRoute?.route == Screen.BillDesigner.route,
+                currentRoute?.route == Screen.BillDesigner.route ||
+                currentRoute?.route == Screen.Offers.route,
             pinUnlocked = cartViewModel.settingsPinUnlocked,
             adminMs = AdminIdle.adminMs,
             pinMs = AdminIdle.pinMs
@@ -308,6 +313,7 @@ fun BillTillNavGraph() {
                         onOpenStaff = { navController.navigate(Screen.Staff.route) },
                         onOpenOutlets = { navController.navigate(Screen.Outlets.route) },
                         onOpenBillDesigner = { navController.navigate(Screen.BillDesigner.route) },
+                        onOpenOffers = { navController.navigate(Screen.Offers.route) },
                         onLockNow = {
                             cartViewModel.logOutStaff()
                             navController.navigate(Screen.Products.route) { popUpTo(Screen.Products.route) }
@@ -318,6 +324,10 @@ fun BillTillNavGraph() {
             // Reached only through the admin section of Settings.
             composable(Screen.BillDesigner.route) {
                 BillDesignerScreen(onBack = { navController.popBackStack() })
+            }
+            // Reached only through the admin section of Settings.
+            composable(Screen.Offers.route) {
+                OffersScreen(onBack = { navController.popBackStack() })
             }
             composable(Screen.Outlets.route) {
                 // Every shop's takings and profit: the same permission as Reports.

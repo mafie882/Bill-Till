@@ -28,9 +28,10 @@ import com.billtill.app.data.entity.*
         AdvanceOrder::class,
         DuePayment::class,
         MoneyIn::class,
-        BorrowedItem::class
+        BorrowedItem::class,
+        Offer::class
     ],
-    version = 20,
+    version = 21,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -52,6 +53,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun duePaymentDao(): DuePaymentDao
     abstract fun moneyInDao(): MoneyInDao
     abstract fun borrowedItemDao(): BorrowedItemDao
+    abstract fun offerDao(): OfferDao
 
     companion object {
         @Volatile private var INSTANCE: AppDatabase? = null
@@ -325,6 +327,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v20 -> v21: offers get their own table. Nothing existing is changed. */
+        private val MIGRATION_20_21 = object : Migration(20, 21) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `offers` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, " +
+                        "`productUid` TEXT, " +
+                        "`categoryId` INTEGER, " +
+                        "`isPercent` INTEGER NOT NULL, " +
+                        "`value` REAL NOT NULL, " +
+                        "`startAt` INTEGER NOT NULL, " +
+                        "`endAt` INTEGER NOT NULL, " +
+                        "`isActive` INTEGER NOT NULL)"
+                )
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -338,7 +358,7 @@ abstract class AppDatabase : RoomDatabase() {
                     // older APK installed over a newer one) stops the app
                     // instead of being wiped: installing the newer APK again
                     // brings everything back.
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21)
                     .fallbackToDestructiveMigrationFrom(1, 2, 3, 4)
                     .build().also { INSTANCE = it }
             }

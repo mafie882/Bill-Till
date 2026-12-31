@@ -1,5 +1,9 @@
 package com.billtill.app.ui.cart
 
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import com.billtill.app.data.OfferRules
+import com.billtill.app.data.entity.Offer
 import com.billtill.app.data.PayPart
 import com.billtill.app.R
 import com.billtill.app.i18n.str
@@ -48,7 +52,9 @@ data class CartLineUi(
      * Set on lines the former Quote calculator made (kept for quotations and
      * held orders saved with it): the quantity and note describe one size.
      */
-    val measured: Boolean = false
+    val measured: Boolean = false,
+    /** The offer behind [lineDiscount], for the cart to name. */
+    val offerName: String? = null
 ) {
     val subtotal get() = money(quantity * unitPrice)
     val tax get() = money((subtotal - lineDiscount) * (taxPercent / 100.0))
@@ -90,8 +96,36 @@ data class PickedAdvance(
  */
 class CartViewModel(private val repository: PosRepository) : ViewModel() {
 
-    var lines = mutableStateOf<List<CartLineUi>>(emptyList())
-        private set
+    private val rawLines = mutableStateOf<List<CartLineUi>>(emptyList())
+
+    private var offers by mutableStateOf<List<Offer>>(emptyList())
+    private var offersOn by mutableStateOf(false)
+    private var offerTime by mutableStateOf(System.currentTimeMillis())
+
+    /** The cart, each line carrying what today's offers take off it. */
+    val lines: State<List<CartLineUi>> = derivedStateOf {
+        rawLines.value.map { line ->
+            val product = line.product
+            val match = if (offersOn && product != null) {
+                OfferRules.best(offers, product.uid, product.categoryId, line.quantity, line.unitPrice, offerTime)
+            } else null
+            // A discount saved with a held order or quotation is worked out again.
+            line.copy(lineDiscount = match?.amount ?: 0.0, offerName = match?.offer?.name)
+        }
+    }
+
+    init {
+        viewModelScope.launch { repository.observeOffers().collect { offers = it } }
+    }
+
+    /** Called when a screen changes: the switch or the date may have moved on. */
+    fun refreshOffers(enabled: Boolean) {
+        offersOn = enabled
+        offerTime = System.currentTimeMillis()
+    }
+
+    /** What offers take off the whole cart. */
+    val offerTotal get() = money(lines.value.sumOf { it.lineDiscount })
 
     var orderDiscount by mutableStateOf(0.0)
     var customerName by mutableStateOf("")
@@ -311,15 +345,15 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     val extraChargesTotal get() = extraCharges.sumOf { it.resolve(subTotal) }
 
     /** The order discount as it applies to the cart now: never more than the goods come to. */
-    val appliedDiscount get() = SaleTotal.discount(orderDiscount, subTotal)
+    val appliedDiscount get() = SaleTotal.discount(orderDiscount, subTotal - offerTotal)
 
     /** Total before any manual round-off / "accept a bit less" adjustment. */
-    val rawTotal get() = money((subTotal - appliedDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0))
+    val rawTotal get() = money((subTotal - offerTotal - appliedDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0))
     val grandTotal get() = money((rawTotal + roundOffAdjustment).coerceAtLeast(0.0))
     val itemCount get() = lines.value.sumOf { it.quantity }
 
     fun addProduct(product: Product, quantity: Double = 1.0) {
-        val existing = lines.value.toMutableList()
+        val existing = rawLines.value.toMutableList()
         // A line sourced from another shop isn't our stock, so ours never adds onto it.
         val idx = existing.indexOfFirst {
             it.product?.id == product.id && !it.measured && it.sourcedFromShop == null
@@ -340,49 +374,49 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 )
             )
         }
-        lines.value = existing
+        rawLines.value = existing
     }
 
     fun setQuantity(index: Int, quantity: Double) {
-        val existing = lines.value.toMutableList()
+        val existing = rawLines.value.toMutableList()
         if (index in existing.indices) {
             if (quantity <= 0) {
                 existing.removeAt(index)
             } else {
                 existing[index] = existing[index].copy(quantity = quantity)
             }
-            lines.value = existing
+            rawLines.value = existing
             if (existing.isEmpty()) onCartEmptied()
         }
     }
 
     /** A free-text description printed under this line on the receipt (size, spec, custom note, etc). */
     fun setLineNote(index: Int, note: String) {
-        val existing = lines.value.toMutableList()
+        val existing = rawLines.value.toMutableList()
         if (index in existing.indices) {
             existing[index] = existing[index].copy(note = note.ifBlank { null })
-            lines.value = existing
+            rawLines.value = existing
         }
     }
 
     /** Records that this line's stock came from another shop nearby rather than our own, when ours ran out. */
     fun setLineSourcedFrom(index: Int, shopName: String, cost: Double?) {
-        val existing = lines.value.toMutableList()
+        val existing = rawLines.value.toMutableList()
         if (index in existing.indices) {
             val shop = shopName.trim().ifBlank { null }
             existing[index] = existing[index].copy(
                 sourcedFromShop = shop,
                 sourcedCost = cost?.takeIf { shop != null && it > 0.0 }
             )
-            lines.value = existing
+            rawLines.value = existing
         }
     }
 
     fun removeLine(index: Int) {
-        val existing = lines.value.toMutableList()
+        val existing = rawLines.value.toMutableList()
         if (index in existing.indices) {
             existing.removeAt(index)
-            lines.value = existing
+            rawLines.value = existing
             if (existing.isEmpty()) onCartEmptied()
         }
     }
@@ -396,7 +430,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     }
 
     fun clearCart() {
-        lines.value = emptyList()
+        rawLines.value = emptyList()
         orderDiscount = 0.0
         customerName = ""
         customerId = null
@@ -475,7 +509,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     measured = dto.measured
                 )
             }
-            lines.value = restored
+            rawLines.value = restored
             // Another customer's goods must not be paid for by the waiting return.
             exchange = null
             advance = null
@@ -552,7 +586,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     measured = dto.measured
                 )
             }
-            lines.value = restored
+            rawLines.value = restored
             // Another customer's goods must not be paid for by the waiting return.
             exchange = null
             advance = null

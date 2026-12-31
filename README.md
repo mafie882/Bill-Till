@@ -84,6 +84,19 @@ reach a receipt printer you paired yourself).
   the till only: it isn't printed on the bill. A whole bill is received at once,
   not item by item, and stock is still deducted at the sale
 
+### Offers
+
+- *Settings → Offers* (admin only): a percentage off, or an amount off each
+  unit, on one product or a whole category, between two dates. Switch on
+  *Apply offers at the till* to use them (off by default)
+- The cart applies them by itself and names them. When two offers fit a line,
+  only the bigger one is given. The manual order discount still works on top,
+  with its permission
+- Offers show in the bill's discount line and in Reports. They are part of a
+  backup (with the products). A held order or quotation gets the offers running
+  when it is opened, not those of the day it was saved
+- Each phone has its own offers: the catalog doesn't send them to outlets yet
+
 ### Barcode and QR code labels
 
 - *Print barcodes / QR codes* in the Sell screen's ⋮ menu (needs the permission
@@ -484,7 +497,8 @@ built:
   last item. Product photos aren't sent in a catalog
 - Money received without a bill, and advances taken or given back, are not in
   an outlet's day file or on the Outlets screen
-- Per-line discounts in the cart (discounts are at order level)
+- A discount typed by hand on one line (only offers discount single lines), and
+  buy-some-get-some or bill-amount offers
 - Languages other than English and Bangla. What you type yourself (product,
   category and customer names, notes, the footer message) is shown as typed,
   and unit names (pcs, kg, …) and bank names are not translated

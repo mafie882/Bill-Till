@@ -1,5 +1,6 @@
 package com.billtill.app.receipt
 
+import com.billtill.app.data.money
 import com.billtill.app.data.entity.Refund
 import com.billtill.app.data.moneyRefunded
 import com.billtill.app.util.chargeLabel
@@ -135,6 +136,10 @@ class BillData(
                 }
             }.joinToString("\n")
 
+            // Offers on the lines and the order discount show as one discount, so
+            // the item amounts add up to the subtotal printed above it.
+            val discount = money(sale.discountAmount + items.sumOf { it.lineDiscount })
+
             val values = mapOf(
                 "shop_name" to shopName,
                 "address" to shown(SettingsPrefs.showBusinessAddressOnBill(context), SettingsPrefs.businessAddress(context)),
@@ -159,7 +164,7 @@ class BillData(
                 },
                 "footer" to clean(SettingsPrefs.footerMessage(context)),
                 "subtotal" to Money.format(sale.subTotal),
-                "discount" to if (sale.discountAmount > 0) "-" + Money.format(sale.discountAmount) else "",
+                "discount" to if (discount > 0) "-" + Money.format(discount) else "",
                 "tax" to if (sale.taxAmount > 0) Money.format(sale.taxAmount) else "",
                 "item_count" to items.size.toString(),
                 "total_qty" to items.sumOf { it.quantity }.qtyText(),
@@ -172,14 +177,14 @@ class BillData(
             val tags = BillRules.tags(
                 voided = sale.isVoided,
                 paid = sale.isPaid,
-                hasDiscount = sale.discountAmount > 0,
+                hasDiscount = discount > 0,
                 hasRefund = sale.refundedAmount > 0,
                 hasCustomer = values.getValue("customer_name").isNotBlank()
             )
 
             val summary = buildList {
                 add(docStr(R.string.subtotal) to Money.format(sale.subTotal))
-                if (sale.discountAmount > 0) add(docStr(R.string.discount) to "-" + Money.format(sale.discountAmount))
+                if (discount > 0) add(docStr(R.string.discount) to "-" + Money.format(discount))
                 add(docStr(R.string.tax) to Money.format(sale.taxAmount))
                 ChargeCodec.decode(sale.extraChargesJson).forEach { add(clean(it.label) to Money.format(it.amount)) }
                 if (sale.roundOffAdjustment != 0.0) {
@@ -192,7 +197,7 @@ class BillData(
                 Item(
                     name = clean(it.productName),
                     detail = "${it.quantity.qtyText()}${clean(it.unit)} x ${Money.format(it.unitPrice)}",
-                    total = Money.format(it.quantity * it.unitPrice - it.lineDiscount),
+                    total = Money.format(it.quantity * it.unitPrice),
                     note = shown(showNotes, it.note).ifBlank { null },
                     qty = "${it.quantity.qtyText()}${clean(it.unit)}",
                     price = Money.format(it.unitPrice)

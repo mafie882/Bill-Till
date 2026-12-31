@@ -141,6 +141,8 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
         val to = System.currentTimeMillis()
         val sales = repository.salesBetween(from, to)
         val duePayments = repository.countedDuePayments().groupBy { it.saleId }
+        val offersBySale = repository.saleItemsBetween(from, to).groupBy { it.saleId }
+            .mapValues { (_, list) -> list.sumOf { it.lineDiscount } }
 
         val header = listOf(
             str(R.string.rep_invoice), str(R.string.rep_date), str(R.string.rep_customer), str(R.string.rep_staff), str(R.string.payment_method), str(R.string.rep_bank),
@@ -166,7 +168,7 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                     ),
                     text(s.paymentParts(s.amountPaid).mapNotNull { it.bankName }.distinct().joinToString(" + ")),
                     amount(s.subTotal),
-                    amount(s.discountGiven()),
+                    amount(money(s.discountGiven() + (offersBySale[s.id] ?: 0.0))),
                     amount(s.taxAmount),
                     amount(extraTotal),
                     amount(s.roundOffShown()),

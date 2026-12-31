@@ -229,6 +229,9 @@ fun CartScreen(
                     Column(Modifier.padding(16.dp)) {
                         TotalsRow(str(R.string.subtotal), cartViewModel.subTotal)
                         TotalsRow(str(R.string.tax), cartViewModel.taxTotal)
+                        if (cartViewModel.offerTotal > 0) {
+                            TotalsRow(str(R.string.offers), -cartViewModel.offerTotal)
+                        }
                         TotalsRow(str(R.string.discount), -cartViewModel.appliedDiscount)
                         if (cartViewModel.extraCharges.isNotEmpty()) {
                             TotalsRow(str(R.string.extra_charges), cartViewModel.extraChargesTotal)
@@ -303,6 +306,13 @@ fun CartScreen(
                                     Text(
                                         "× ${Money.format(line.unitPrice)}",
                                         style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
+                                if (line.lineDiscount > 0) {
+                                    Text(
+                                        str(R.string.offer_on_line, line.offerName.orEmpty(), Money.format(line.lineDiscount)),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                                 if (!line.note.isNullOrBlank()) {

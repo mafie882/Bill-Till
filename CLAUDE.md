@@ -109,7 +109,7 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_13_14`; the version is currently 20). A new
+  `Migration` (see `MIGRATION_13_14`; the version is currently 21). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   Room writes each version's tables to `app/schemas/…/<version>.json`; commit
@@ -271,8 +271,11 @@ on it.
   `SharedStock.counts`.
 - The default currency symbol is ৳ (`SettingsPrefs`). The owner's shop is in
   Bangladesh, and the bank quick-pick chips are local banks; bKash and Nagad are under Mobile payment.
-- Not in the UI, so don't claim them: per-line discounts (the data model has
-  the field, no screen sets it).
+- Offers (`data/Offers.kt`, tested; schema 21) set `lineDiscount`; no screen
+  types one by hand. The biggest offer on a line wins, they never add up
+  (owner's rule, 31 Dec), and the manual order discount still works on top. A
+  sum over lines must take `lineDiscount` off. Bills show offers and the order
+  discount as one discount line, with item amounts before it.
 - Void sale (`PosRepository.voidSale`, the button under a bill, `VOID_SALES`
   permission) keeps the bill, its lines and its due payments and sets
   `isVoided`. Anything that sums money must skip voided bills AND their due
