@@ -79,6 +79,20 @@ fun returnParts(
     return ReturnParts(vat, charges)
 }
 
+/**
+ * [returned] with each amount worked from what its line sold for, after the
+ * line's offer. The saved amount is the full price, so this also puts right
+ * returns already recorded.
+ */
+fun atSoldPrice(returned: List<RefundItem>, sold: List<SaleItem>): List<RefundItem> {
+    val byId = sold.associateBy { it.id }
+    return returned.map { item ->
+        val line = byId[item.saleItemId]
+        if (line == null || line.quantity <= 0.0) item
+        else item.copy(amount = money((line.quantity * line.unitPrice - line.lineDiscount) * (item.quantity / line.quantity)))
+    }
+}
+
 /** What one unit of a sold line cost: what is owed for it when it came from another shop. */
 fun soldUnitCost(shop: String?, sourcedCost: Double?, quantity: Double, ownCost: Double): Double =
     if (!shop.isNullOrBlank() && sourcedCost != null && sourcedCost > 0.0 && quantity > 0.0) sourcedCost / quantity

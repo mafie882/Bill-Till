@@ -34,6 +34,7 @@ import com.billtill.app.data.ChargeCodec
 import com.billtill.app.data.HeldOrderCodec
 import com.billtill.app.data.entity.Quotation
 import com.billtill.app.ui.cart.CartViewModel
+import com.billtill.app.ui.common.rememberSavedOfferPricing
 import com.billtill.app.ui.common.HistorySearchBar
 import com.billtill.app.ui.common.HistorySearchState
 import com.billtill.app.util.DateFmt
@@ -61,6 +62,7 @@ fun QuotationsListScreen(
     val scope = rememberCoroutineScope()
     val quotations by repository.observeQuotations().collectAsState(initial = emptyList())
     val customers by repository.observeCustomers().collectAsState(initial = emptyList())
+    val pricing = rememberSavedOfferPricing()
     val search = rememberSaveable(saver = HistorySearchState.Saver) { HistorySearchState() }
 
     val customersById = remember(customers) { customers.associateBy { it.id } }
@@ -151,12 +153,16 @@ fun QuotationsListScreen(
                     }
                     LazyColumn {
                         items(shown, key = { it.id }) { q ->
-                            val lines = remember(q.id) { HeldOrderCodec.decode(q.linesJson) }
+                            val saved = remember(q.id) { HeldOrderCodec.decode(q.linesJson) }
+                            val priced = pricing(saved, q.orderDiscount)
+                            val lines = priced.lines
+                            // For the share and print buttons: the same figures as the row.
+                            val current = q.copy(orderDiscount = priced.orderDiscount, billOffer = priced.billOffer)
                             val extra = remember(q.id) { ChargeCodec.decodeLines(q.extraChargesJson) }
                             val subTotal = lines.sumOf { money(it.quantity * it.unitPrice) }
                             val tax = lines.sumOf { money((money(it.quantity * it.unitPrice) - it.lineDiscount) * (it.taxPercent / 100.0)) }
                             val extraTotal = extra.sumOf { it.resolve(subTotal, lines.map { line -> ChargedLine(line.name, line.quantity, money(line.quantity * line.unitPrice)) }) }
-                            val total = (subTotal - lines.sumOf { it.lineDiscount } - q.orderDiscount - (q.billOffer ?: 0.0) + tax + extraTotal).coerceAtLeast(0.0)
+                            val total = (subTotal - lines.sumOf { it.lineDiscount } - priced.orderDiscount - priced.billOffer + tax + extraTotal).coerceAtLeast(0.0)
                             val phone = q.customerId?.let { customersById[it] }?.phone
 
                             ListItem(
@@ -178,7 +184,7 @@ fun QuotationsListScreen(
                                         Text(Money.format(total), fontWeight = FontWeight.Bold)
                                         IconButton(onClick = {
                                             val design = TemplateStore.load(context, DocKind.QUOTATION)
-                                            val text = ReceiptRenderer(DocData.quotation(context, q, lines, extra)).plainText(design)
+                                            val text = ReceiptRenderer(DocData.quotation(context, current, lines, extra)).plainText(design)
                                             val intent = Intent(Intent.ACTION_SEND).apply {
                                                 type = "text/plain"
                                                 putExtra(Intent.EXTRA_TEXT, text)
@@ -188,7 +194,7 @@ fun QuotationsListScreen(
                                         IconButton(onClick = {
                                             BillOutput.printDesign(
                                                 context, q.quoteNo,
-                                                ReceiptRenderer(DocData.quotation(context, q, lines, extra)),
+                                                ReceiptRenderer(DocData.quotation(context, current, lines, extra)),
                                                 TemplateStore.load(context, DocKind.QUOTATION)
                                             )
                                         }) { Icon(Icons.Default.Print, contentDescription = str(R.string.fixed_a4)) }

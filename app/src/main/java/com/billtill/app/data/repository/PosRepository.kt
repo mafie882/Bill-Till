@@ -702,6 +702,15 @@ class PosRepository(private val db: AppDatabase) {
     suspend fun holdOrder(order: HeldOrder): Long = db.heldOrderDao().insert(order)
     suspend fun deleteHeldOrder(order: HeldOrder) = db.heldOrderDao().delete(order)
 
+    /**
+     * Deletes a resumed order's row, but only if it is still that order: a
+     * restore in between can give its id to another one.
+     */
+    suspend fun discardResumedOrder(order: HeldOrder) = db.withTransaction {
+        val dao = db.heldOrderDao()
+        dao.getAll().firstOrNull { it.id == order.id && it.createdAt == order.createdAt }?.let { dao.delete(it) }
+    }
+
     // ---- Refunds / returns / exchanges ----
 
     /** A return checked against the bill as it stands now. */

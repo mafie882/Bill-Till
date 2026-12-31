@@ -271,6 +271,10 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                     .map { (_, list) -> list.first().label.trim() to list.sumOf { it.amount } }
                     .filter { it.second > 0.0049 }
                     .sortedByDescending { it.second }
+                    .toMutableList()
+                // Returns don't record which charge they gave back, so it gets a row of its own.
+                val chargesReturned = money(returns.filter { it.refund.costBack != null }.sumOf { it.chargesBack })
+                if (chargesReturned > 0.0049) extraCharges.add(str(R.string.charges_given_back) to -chargesReturned)
 
                 val outstandingDue = sales.sumOf { it.dueAmount }
                 val totalAdvanceReceived = advancesInPeriod.sumOf { it.received() }

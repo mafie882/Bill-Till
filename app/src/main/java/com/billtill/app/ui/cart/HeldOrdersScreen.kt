@@ -23,7 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.billtill.app.data.ChargeCodec
+import com.billtill.app.data.HeldLineDto
 import com.billtill.app.data.HeldOrderCodec
+import com.billtill.app.data.SavedOffers
+import com.billtill.app.ui.common.rememberSavedOfferPricing
 import com.billtill.app.data.entity.HeldOrder
 import com.billtill.app.ui.common.HistorySearchBar
 import com.billtill.app.ui.common.HistorySearchState
@@ -52,7 +55,13 @@ fun HeldOrdersScreen(
 ) {
     val vm = appViewModel { app -> HeldOrdersViewModel(app.repository) }
     val repository = billTillApp().repository
-    val heldOrders by vm.heldOrders.collectAsState()
+    val allHeldOrders by vm.heldOrders.collectAsState()
+    // The one in the cart now is still saved, but not offered a second time.
+    val inCart = cartViewModel.resumedOrder
+    val heldOrders = remember(allHeldOrders, inCart) {
+        allHeldOrders.filterNot { it.id == inCart?.id && it.createdAt == inCart?.createdAt }
+    }
+    val pricing = rememberSavedOfferPricing()
     val customers by remember { repository.observeCustomers() }.collectAsState(initial = emptyList())
     val search = rememberSaveable(saver = HistorySearchState.Saver) { HistorySearchState() }
     var pendingResume by remember { mutableStateOf<HeldOrder?>(null) }
@@ -60,7 +69,7 @@ fun HeldOrdersScreen(
     val cartHasItems = cartViewModel.lines.value.isNotEmpty()
 
     val customersById = remember(customers) { customers.associateBy { it.id } }
-    val summaries = remember(heldOrders) { heldOrders.associate { it.id to HeldSummary.of(it) } }
+    val summaries = remember(heldOrders, pricing) { heldOrders.associate { it.id to HeldSummary.of(it, pricing) } }
     val query = search.query
     val from = search.from
     val to = search.to
@@ -147,7 +156,7 @@ fun HeldOrdersScreen(
                     }
                     LazyColumn {
                         items(shown, key = { it.id }) { order ->
-                            val summary = summaries[order.id] ?: HeldSummary.of(order)
+                            val summary = summaries[order.id] ?: HeldSummary.of(order, pricing)
                             val phone = order.customerId?.let { customersById[it] }?.phone
                             ListItem(
                                 headlineContent = { Text(order.label, fontWeight = FontWeight.Medium) },
@@ -199,12 +208,13 @@ fun HeldOrdersScreen(
 private class HeldSummary(val lineCount: Int, val itemNames: List<String>, val total: Double) {
     companion object {
         /** The total the cart will show once resumed: items, tax and extra charges, less the discount. */
-        fun of(order: HeldOrder): HeldSummary {
-            val lines = HeldOrderCodec.decode(order.linesJson)
+        fun of(order: HeldOrder, pricing: (List<HeldLineDto>, Double) -> SavedOffers.Priced): HeldSummary {
+            val priced = pricing(HeldOrderCodec.decode(order.linesJson), order.orderDiscount)
+            val lines = priced.lines
             val subTotal = lines.sumOf { money(it.quantity * it.unitPrice) }
             val tax = lines.sumOf { money((money(it.quantity * it.unitPrice) - it.lineDiscount) * (it.taxPercent / 100.0)) }
             val extra = ChargeCodec.decodeLines(order.extraChargesJson).sumOf { it.resolve(subTotal, lines.map { line -> ChargedLine(line.name, line.quantity, money(line.quantity * line.unitPrice)) }) }
-            val total = (subTotal - lines.sumOf { it.lineDiscount } - order.orderDiscount - (order.billOffer ?: 0.0) + tax + extra).coerceAtLeast(0.0)
+            val total = (subTotal - lines.sumOf { it.lineDiscount } - priced.orderDiscount - priced.billOffer + tax + extra).coerceAtLeast(0.0)
             return HeldSummary(lines.size, lines.map { it.name }, total)
         }
     }

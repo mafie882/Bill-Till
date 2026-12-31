@@ -119,6 +119,19 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         viewModelScope.launch { repository.observeOffers().collect { offers = it } }
     }
 
+    /**
+     * The held order now in the cart. Its saved row stays until the cart is
+     * sold, held again, quoted or cleared, so closing the app can't lose it.
+     */
+    var resumedOrder by mutableStateOf<HeldOrder?>(null)
+        private set
+
+    private fun discardResumedOrder() {
+        val order = resumedOrder ?: return
+        resumedOrder = null
+        viewModelScope.launch { repository.discardResumedOrder(order) }
+    }
+
     /** Called when a screen changes: the switch or the date may have moved on. */
     fun refreshOffers(enabled: Boolean) {
         offersOn = enabled
@@ -179,7 +192,9 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         private set
 
     fun startExchange(request: ReturnRequest, sale: Sale, credit: Double, dueCancelled: Double) {
-        clearCart()
+        // A resumed held order goes back to the list, not thrown away.
+        resumedOrder = null
+        resetCart()
         errorMessage = null
         exchange = PendingExchange(request, sale.invoiceNo, credit, dueCancelled)
         customerName = sale.customerName.orEmpty()
@@ -247,7 +262,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     /** Rounds the pre-round-off total to the nearest [step] (e.g. 5 or 10) and records the difference. */
     fun roundTo(step: Int) {
         val raw = rawTotal
-        val rounded = (Math.round(raw / step) * step).toDouble()
+        val rounded = SaleTotal.roundedTo(raw, step) ?: return
         roundOffAdjustment = rounded - raw
     }
 
@@ -456,13 +471,20 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
 
     /** A discount and a round-off were agreed for these goods, not for whatever comes next. */
     private fun onCartEmptied() {
+        discardResumedOrder()
         advance = null
         orderDiscount = 0.0
         extraCharges = emptyList()
         clearRoundOff()
     }
 
+    /** Empties the cart for good: a held order that was in it is finished with. */
     fun clearCart() {
+        discardResumedOrder()
+        resetCart()
+    }
+
+    private fun resetCart() {
         rawLines.value = emptyList()
         orderDiscount = 0.0
         customerName = ""
@@ -543,6 +565,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     measured = dto.measured
                 )
             }
+            // A resumed held order this replaces goes back to the held list.
+            resumedOrder = null
             rawLines.value = restored
             // Another customer's goods must not be paid for by the waiting return.
             exchange = null
@@ -599,7 +623,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     /**
      * Loads a held order back into the active cart (replacing whatever is
      * in it — the caller should confirm with the user first if the cart is
-     * not already empty) and removes it from the held list.
+     * not already empty). The saved row is kept (and hidden from the list)
+     * until the cart is dealt with, see [resumedOrder].
      */
     fun resumeHeldOrder(order: HeldOrder, onDone: () -> Unit = {}) {
         viewModelScope.launch {
@@ -632,7 +657,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
             note = order.note ?: ""
             extraCharges = ChargeCodec.decodeLines(order.extraChargesJson)
             roundOffAdjustment = 0.0
-            repository.deleteHeldOrder(order)
+            resumedOrder = order
             onDone()
         }
     }
