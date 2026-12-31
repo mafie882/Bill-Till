@@ -232,6 +232,9 @@ fun CartScreen(
                         if (cartViewModel.offerTotal > 0) {
                             TotalsRow(str(R.string.offers), -cartViewModel.offerTotal)
                         }
+                        cartViewModel.billOfferName?.let { name ->
+                            TotalsRow(name, -cartViewModel.billOffer)
+                        }
                         TotalsRow(str(R.string.discount), -cartViewModel.appliedDiscount)
                         if (cartViewModel.extraCharges.isNotEmpty()) {
                             TotalsRow(str(R.string.extra_charges), cartViewModel.extraChargesTotal)

@@ -79,7 +79,7 @@ object DocData {
         val tax = lines.sumOf { money((money(it.quantity * it.unitPrice) - it.lineDiscount) * (it.taxPercent / 100.0)) }
         val extras = extra.map { clean(it.label) to it.resolve(subTotal) }
         // Offers on the lines and the order discount show as one discount.
-        val discount = money(lines.sumOf { it.lineDiscount } + q.orderDiscount)
+        val discount = money(lines.sumOf { it.lineDiscount } + q.orderDiscount + (q.billOffer ?: 0.0))
         val total = (subTotal - discount + tax + extras.sumOf { it.second }).coerceAtLeast(0.0)
         val showNotes = SettingsPrefs.showItemNotesOnBill(context)
         val customer = clean(q.customerName)

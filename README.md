@@ -86,6 +86,10 @@ reach a receipt printer you paired yourself).
 
 ### Offers
 
+- *Bill amount* offers take a percentage or a fixed sum off the whole bill once
+  the goods (after item offers, without VAT or charges) reach an amount. Only
+  the biggest one applies; it comes on top of item offers, and the manual
+  discount on top of that
 - *Settings → Offers* (admin only): a percentage off, or an amount off each
   unit, on one product or a whole category, between two dates. On one product
   there are also *Buy some, get some free* (buy 2 get 1) and *Several for one
@@ -501,7 +505,7 @@ built:
 - Money received without a bill, and advances taken or given back, are not in
   an outlet's day file or on the Outlets screen
 - A discount typed by hand on one line (only offers discount single lines),
-  mix-and-match offers across different products, and bill-amount offers
+  and mix-and-match offers across different products
 - Languages other than English and Bangla. What you type yourself (product,
   category and customer names, notes, the footer message) is shown as typed,
   and unit names (pcs, kg, …) and bank names are not translated

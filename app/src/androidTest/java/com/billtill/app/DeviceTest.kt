@@ -137,17 +137,48 @@ class DeviceTest {
         assertEquals(2.0 * product.sellPrice * 0.1, repository.getSaleItems(saleId).single().lineDiscount, 0.001)
     }
 
+    @Test fun aBillOfferIsSavedOnceEvenThroughAHeldOrder() = runBlocking {
+        val product = TestShop.product("Big basket item")
+        repository.saveOffer(
+            Offer(name = "Spend 150", productUid = null, categoryId = null, isPercent = false, value = 20.0,
+                startAt = 0, endAt = Long.MAX_VALUE, isActive = true, minBill = 150.0)
+        )
+        val main = InstrumentationRegistry.getInstrumentation()
+        lateinit var cart: CartViewModel
+        main.runOnMainSync {
+            cart = CartViewModel(repository)
+            cart.refreshOffers(true)
+            cart.addProduct(product, 2.0)
+            cart.orderDiscount = 5.0
+        }
+        withTimeout(5000) { while (cart.billOffer == 0.0) delay(50) }
+        assertEquals(175.0, cart.grandTotal, 0.001)
+        main.runOnMainSync { cart.holdCurrentOrder("Basket") }
+        withTimeout(5000) { while (cart.lines.value.isNotEmpty()) delay(50) }
+        val held = repository.observeHeldOrders().first().single()
+        assertEquals(5.0, held.orderDiscount, 0.001)
+        assertEquals(20.0, held.billOffer!!, 0.001)
+        main.runOnMainSync { cart.resumeHeldOrder(held) }
+        withTimeout(5000) { while (cart.lines.value.isEmpty()) delay(50) }
+        assertEquals(175.0, cart.grandTotal, 0.001)
+        main.runOnMainSync { cart.checkout(cart.grandTotal, "Cash") }
+        withTimeout(5000) { while (cart.lastCompletedSaleId == null) delay(50) }
+        val sale = repository.allSales().single { it.id == cart.lastCompletedSaleId }
+        assertEquals(175.0, sale.total, 0.001)
+        assertEquals(25.0, sale.discountAmount, 0.001)
+    }
+
     @Test fun everyOlderDatabaseUpgradesToTheNewest() {
         val migrations = AppDatabase::class.java.declaredFields
             .filter { Modifier.isStatic(it.modifiers) && Migration::class.java.isAssignableFrom(it.type) }
             .map { it.isAccessible = true; it.get(null) as Migration }
             .toTypedArray()
-        assertEquals(17, migrations.size)
-        for (from in 14..21) {
+        assertEquals(18, migrations.size)
+        for (from in 14..22) {
             val name = "upgrade-$from.db"
             context.deleteDatabase(name)
             helper.createDatabase(name, from).close()
-            helper.runMigrationsAndValidate(name, 22, true, *migrations).close()
+            helper.runMigrationsAndValidate(name, 23, true, *migrations).close()
         }
     }
 }

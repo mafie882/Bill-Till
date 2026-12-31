@@ -101,14 +101,22 @@ fun OffersScreen(onBack: () -> Unit) {
                 val now = System.currentTimeMillis()
                 LazyColumn {
                     items(offers, key = { it.id }) { offer ->
+                        val minBill = offer.minBill
                         val target =
-                            if (offer.productUid != null) products.firstOrNull { it.uid == offer.productUid }?.name
+                            if (minBill != null) str(R.string.offer_whole_bill)
+                            else if (offer.productUid != null) products.firstOrNull { it.uid == offer.productUid }?.name
                             else categories.firstOrNull { it.id == offer.categoryId }?.name
                         val buy = offer.buyQty
                         val free = offer.freeQty
                         val bundle = offer.bundlePrice
                         val amount =
-                            if (buy != null && free != null) str(R.string.offer_buy_get, buy.trimZeros(), free.trimZeros())
+                            if (minBill != null) str(
+                                R.string.offer_spend,
+                                Money.format(minBill),
+                                if (offer.isPercent) str(R.string.offer_percent_off, offer.value.trimZeros())
+                                else str(R.string.offer_taka_off, Money.format(offer.value))
+                            )
+                            else if (buy != null && free != null) str(R.string.offer_buy_get, buy.trimZeros(), free.trimZeros())
                             else if (buy != null && bundle != null) str(R.string.offer_bundle, buy.trimZeros(), Money.format(bundle))
                             else if (offer.isPercent) str(R.string.offer_percent_off, offer.value.trimZeros())
                             else str(R.string.offer_amount_off, Money.format(offer.value))
@@ -142,7 +150,7 @@ fun OffersScreen(onBack: () -> Unit) {
 }
 
 /** What the dialog is making; saved offers say it by which fields they fill. */
-private enum class OfferKind { DISCOUNT, FREE, BUNDLE }
+private enum class OfferKind { DISCOUNT, FREE, BUNDLE, BILL }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -159,6 +167,7 @@ private fun OfferDialog(
     var kind by rememberSaveable {
         mutableStateOf(
             when {
+                existing?.minBill != null -> OfferKind.BILL
                 existing?.freeQty != null -> OfferKind.FREE
                 existing?.bundlePrice != null -> OfferKind.BUNDLE
                 else -> OfferKind.DISCOUNT
@@ -167,6 +176,7 @@ private fun OfferDialog(
     }
     var buyText by rememberSaveable { mutableStateOf(existing?.buyQty?.trimZeros() ?: "") }
     var freeText by rememberSaveable { mutableStateOf(existing?.freeQty?.trimZeros() ?: "") }
+    var minText by rememberSaveable { mutableStateOf(existing?.minBill?.trimZeros() ?: "") }
     var bundleText by rememberSaveable { mutableStateOf(existing?.bundlePrice?.trimZeros() ?: "") }
     var onCategory by rememberSaveable { mutableStateOf(existing?.categoryId != null) }
     var productUid by rememberSaveable { mutableStateOf(existing?.productUid) }
@@ -185,11 +195,17 @@ private fun OfferDialog(
     val buy = buyText.toAmountOrNull()?.takeIf { it > 0.0 }
     val free = freeText.toAmountOrNull()?.takeIf { it > 0.0 }
     val bundle = bundleText.toAmountOrNull()?.takeIf { it > 0.0 }
+    val minBill = minText.toAmountOrNull()?.takeIf { it > 0.0 }
     // A quantity offer counts one product: there is no mixing and matching.
     val category = onCategory && kind == OfferKind.DISCOUNT
-    val targetChosen = if (category) categoryId != null else productUid != null
+    val targetChosen =
+        kind == OfferKind.BILL || if (category) categoryId != null else productUid != null
+    // A percentage stops at 100, and an amount off a bill at the amount to be spent.
+    val valueFits = value != null && value > 0.0 &&
+        if (isPercent) value <= 100.0 else kind != OfferKind.BILL || minBill == null || value <= minBill
     val amountsFilled = when (kind) {
-        OfferKind.DISCOUNT -> value != null && value > 0.0 && (!isPercent || value <= 100.0)
+        OfferKind.DISCOUNT -> valueFits
+        OfferKind.BILL -> valueFits && minBill != null
         OfferKind.FREE -> buy != null && free != null
         OfferKind.BUNDLE -> buy != null && bundle != null
     }
@@ -247,7 +263,8 @@ private fun OfferDialog(
                 listOf(
                     OfferKind.DISCOUNT to R.string.offer_kind_discount,
                     OfferKind.FREE to R.string.offer_kind_free,
-                    OfferKind.BUNDLE to R.string.offer_kind_bundle
+                    OfferKind.BUNDLE to R.string.offer_kind_bundle,
+                    OfferKind.BILL to R.string.offer_kind_bill
                 ).forEach { (option, label) ->
                     FilterChip(selected = kind == option, onClick = { kind = option; search = "" }, label = { Text(str(label)) })
                 }
@@ -258,25 +275,27 @@ private fun OfferDialog(
                         FilterChip(selected = onCategory, onClick = { onCategory = true; search = "" }, label = { Text(str(R.string.offer_on_category)) })
                     }
                 }
-                val chosen =
-                    if (category) categories.firstOrNull { it.first == categoryId }?.second
-                    else products.firstOrNull { it.first == productUid }?.second
-                Text(str(R.string.offer_chosen, chosen ?: "—"))
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { AdminIdle.touch(); search = it },
-                    label = { Text(str(R.string.offer_search)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                // A supershop has thousands of products: only the first few matches are listed.
-                if (category) {
-                    categories.filter { it.second.contains(search.trim(), ignoreCase = true) }.take(8).forEach { (id, label) ->
-                        TextButton(onClick = { categoryId = id }) { Text(label) }
-                    }
-                } else if (search.isNotBlank()) {
-                    products.filter { it.second.contains(search.trim(), ignoreCase = true) }.take(8).forEach { (uid, label) ->
-                        TextButton(onClick = { productUid = uid; search = "" }) { Text(label) }
+                if (kind != OfferKind.BILL) {
+                    val chosen =
+                        if (category) categories.firstOrNull { it.first == categoryId }?.second
+                        else products.firstOrNull { it.first == productUid }?.second
+                    Text(str(R.string.offer_chosen, chosen ?: "—"))
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { AdminIdle.touch(); search = it },
+                        label = { Text(str(R.string.offer_search)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    // A supershop has thousands of products: only the first few matches are listed.
+                    if (category) {
+                        categories.filter { it.second.contains(search.trim(), ignoreCase = true) }.take(8).forEach { (id, label) ->
+                            TextButton(onClick = { categoryId = id }) { Text(label) }
+                        }
+                    } else if (search.isNotBlank()) {
+                        products.filter { it.second.contains(search.trim(), ignoreCase = true) }.take(8).forEach { (uid, label) ->
+                            TextButton(onClick = { productUid = uid; search = "" }) { Text(label) }
+                        }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -288,10 +307,17 @@ private fun OfferDialog(
                             Spacer(Modifier.width(8.dp))
                             FilterChip(selected = !isPercent, onClick = { isPercent = false }, label = { Text(str(R.string.offer_per_unit, Money.symbol)) })
                         }
-                        NumberField(
-                            valueText, str(R.string.offer_value), { valueText = it },
-                            valueText.isNotBlank() && (value == null || value <= 0.0 || (isPercent && value > 100.0))
-                        )
+                        NumberField(valueText, str(R.string.offer_value), { valueText = it }, valueText.isNotBlank() && !valueFits)
+                    }
+                    OfferKind.BILL -> {
+                        NumberField(minText, str(R.string.offer_min_bill, Money.symbol), { minText = it }, bad(minText, minBill))
+                        Row {
+                            FilterChip(selected = isPercent, onClick = { isPercent = true }, label = { Text("%") })
+                            Spacer(Modifier.width(8.dp))
+                            FilterChip(selected = !isPercent, onClick = { isPercent = false }, label = { Text(str(R.string.offer_taka_off, Money.symbol)) })
+                        }
+                        NumberField(valueText, str(R.string.offer_value), { valueText = it }, valueText.isNotBlank() && !valueFits)
+                        Text(str(R.string.offer_bill_explain), style = MaterialTheme.typography.bodySmall)
                     }
                     OfferKind.FREE -> {
                         NumberField(buyText, str(R.string.offer_buy_qty), { buyText = it }, bad(buyText, buy))
@@ -333,16 +359,17 @@ private fun OfferDialog(
                         Offer(
                             id = existing?.id ?: 0,
                             name = name.trim(),
-                            productUid = productUid.takeIf { !category },
+                            productUid = productUid.takeIf { !category && kind != OfferKind.BILL },
                             categoryId = categoryId.takeIf { category },
-                            isPercent = kind == OfferKind.DISCOUNT && isPercent,
-                            value = if (kind == OfferKind.DISCOUNT) value ?: return@TextButton else 0.0,
+                            isPercent = (kind == OfferKind.DISCOUNT || kind == OfferKind.BILL) && isPercent,
+                            value = if (kind == OfferKind.DISCOUNT || kind == OfferKind.BILL) value ?: return@TextButton else 0.0,
                             startAt = startAt,
                             endAt = endAt,
                             isActive = active,
-                            buyQty = buy.takeIf { kind != OfferKind.DISCOUNT },
+                            buyQty = buy.takeIf { kind == OfferKind.FREE || kind == OfferKind.BUNDLE },
                             freeQty = free.takeIf { kind == OfferKind.FREE },
-                            bundlePrice = bundle.takeIf { kind == OfferKind.BUNDLE }
+                            bundlePrice = bundle.takeIf { kind == OfferKind.BUNDLE },
+                            minBill = minBill.takeIf { kind == OfferKind.BILL }
                         )
                     )
                 }

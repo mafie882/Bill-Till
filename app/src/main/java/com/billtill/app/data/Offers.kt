@@ -43,6 +43,26 @@ object OfferRules {
         return money(off.coerceIn(0.0, line.coerceAtLeast(0.0)))
     }
 
+    /**
+     * The best running bill amount offer for [goods]: what the lines come to
+     * after their own offers, before tax, charges and the manual discount.
+     * For these, [Offer.value] with [Offer.isPercent] false is one amount off
+     * the whole bill.
+     */
+    fun bestOnBill(offers: List<Offer>, goods: Double, now: Long): Match? = offers
+        .filter { offer ->
+            val min = offer.minBill
+            min != null && isRunning(offer, now) && goods + ReturnMath.QTY_EPSILON >= min
+        }
+        .map { offer ->
+            val off =
+                if (offer.isPercent) goods * (offer.value.coerceIn(0.0, 100.0) / 100.0)
+                else offer.value
+            Match(offer, money(off.coerceIn(0.0, goods.coerceAtLeast(0.0))))
+        }
+        .filter { it.amount > 0.0 }
+        .maxByOrNull { it.amount }
+
     /** The best running offer for a line of this product, or null when none takes anything off. */
     fun best(
         offers: List<Offer>,

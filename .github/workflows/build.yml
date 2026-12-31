@@ -66,7 +66,7 @@ jobs:
           # so that the link already shared with users keeps working.
           cp app/build/outputs/apk/release/app-release.apk BillTill-debug.apk
           gh release delete "$tag" --cleanup-tag --yes || true
-          gh release create "$tag" BillTill-debug.apk \
+          gh release create "$tag" BillTill-debug.apk app/schemas/*/*.json \
             --target "$GITHUB_SHA" \
             --prerelease \
             --title "APK from ${GITHUB_REF_NAME} (run ${GITHUB_RUN_NUMBER})" \

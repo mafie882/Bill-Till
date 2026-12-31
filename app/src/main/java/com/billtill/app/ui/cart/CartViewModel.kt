@@ -127,6 +127,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     /** What offers take off the whole cart. */
     val offerTotal get() = money(lines.value.sumOf { it.lineDiscount })
 
+    /** The discount typed by hand; a bill amount offer is [billOffer], on top. */
     var orderDiscount by mutableStateOf(0.0)
     var customerName by mutableStateOf("")
     var customerId by mutableStateOf<Long?>(null)
@@ -344,11 +345,21 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
     val taxTotal get() = lines.value.sumOf { it.tax }
     val extraChargesTotal get() = extraCharges.sumOf { it.resolve(subTotal) }
 
-    /** The order discount as it applies to the cart now: never more than the goods come to. */
-    val appliedDiscount get() = SaleTotal.discount(orderDiscount, subTotal - offerTotal)
+    private val billMatch
+        get() = if (offersOn) OfferRules.bestOnBill(offers, money(subTotal - offerTotal), offerTime) else null
+
+    /** What the running bill amount offer takes off, and its name. */
+    val billOffer get() = billMatch?.amount ?: 0.0
+    val billOfferName get() = billMatch?.offer?.name
+
+    /** The manual discount as it applies to the cart now: never more than offers have left. */
+    val appliedDiscount get() = SaleTotal.discount(orderDiscount, subTotal - offerTotal - billOffer)
+
+    /** Everything off the bill as a whole, as it is saved: the offer and the manual discount. */
+    private val billDiscount get() = money(billOffer + appliedDiscount)
 
     /** Total before any manual round-off / "accept a bit less" adjustment. */
-    val rawTotal get() = money((subTotal - offerTotal - appliedDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0))
+    val rawTotal get() = money((subTotal - offerTotal - billDiscount + taxTotal + extraChargesTotal).coerceAtLeast(0.0))
     val grandTotal get() = money((rawTotal + roundOffAdjustment).coerceAtLeast(0.0))
     val itemCount get() = lines.value.sumOf { it.quantity }
 
@@ -476,6 +487,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     quoteNo = quoteNo,
                     linesJson = HeldOrderCodec.encode(dtoLines),
                     orderDiscount = appliedDiscount,
+                    billOffer = billOffer.takeIf { it > 0.0 },
                     customerName = customerName.ifBlank { null },
                     note = note.trim().ifBlank { null },
                     createdAt = System.currentTimeMillis(),
@@ -548,6 +560,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
             label = label.ifBlank { str(R.string.parked_order) },
             linesJson = HeldOrderCodec.encode(dtoLines),
             orderDiscount = appliedDiscount,
+            billOffer = billOffer.takeIf { it > 0.0 },
             customerName = customerName.ifBlank { null },
             note = note.trim().ifBlank { null },
             createdAt = System.currentTimeMillis(),
@@ -675,7 +688,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         advanceOrderId = picked.orderId,
                         expectedApplied = applied,
                         lines = repoLines,
-                        discountAmount = appliedDiscount,
+                        discountAmount = billDiscount,
                         moneyReceived = amountPaid,
                         allowDue = allowDue,
                         paymentMethod = paymentMethod,
@@ -694,7 +707,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 } else if (pending == null) {
                     repository.completeSale(
                         lines = repoLines,
-                        discountAmount = appliedDiscount,
+                        discountAmount = billDiscount,
                         amountPaid = amountPaid,
                         paymentMethod = paymentMethod,
                         customerName = customerName.ifBlank { null },
@@ -713,7 +726,7 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     repository.completeExchange(
                         request = pending.request,
                         lines = repoLines,
-                        discountAmount = appliedDiscount,
+                        discountAmount = billDiscount,
                         moneyReceived = amountPaid,
                         allowDue = allowDue,
                         paymentMethod = paymentMethod,

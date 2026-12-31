@@ -1290,7 +1290,7 @@
     <string name="add_mobile">Add a service</string>
     <string name="nothing_added_yet">Nothing added yet.</string>
     <string name="offers">Offers</string>
-    <string name="offers_explain">Discounts the app applies by itself, on a product or a category, between two dates.</string>
+    <string name="offers_explain">Discounts the app applies by itself, on a product, a category or the whole bill, between two dates.</string>
     <string name="manage_offers">Manage offers</string>
     <string name="apply_offers">Apply offers at the till</string>
     <string name="new_offer">New offer</string>
@@ -1327,4 +1327,10 @@
     <string name="offer_bundle_no_saving">No saving: separately they cost %1$s.</string>
     <string name="offer_buy_get">Buy %1$s, get %2$s free</string>
     <string name="offer_bundle">%1$s for %2$s</string>
+    <string name="offer_kind_bill">Bill amount</string>
+    <string name="offer_whole_bill">Whole bill</string>
+    <string name="offer_spend">Spend %1$s: %2$s</string>
+    <string name="offer_taka_off">%1$s off</string>
+    <string name="offer_min_bill">Customer spends at least (%1$s)</string>
+    <string name="offer_bill_explain">Counted on the goods after item offers, without VAT or charges. Only the biggest bill offer applies.</string>
 </resources>

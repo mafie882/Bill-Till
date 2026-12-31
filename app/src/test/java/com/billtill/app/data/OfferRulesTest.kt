@@ -81,6 +81,27 @@ class OfferRulesTest {
         assertEquals(10.0, best(offer(10.0), buyGet(2.0, 1.0), qty = 2.0)!!, 1e-9)
     }
 
+    private fun spend(min: Double, value: Double, percent: Boolean = false) =
+        offer(value, percent = percent, uid = null).copy(minBill = min)
+
+    private fun onBill(goods: Double, vararg offers: Offer) =
+        OfferRules.bestOnBill(offers.toList(), goods, 150)?.amount
+
+    @Test fun aBillOfferStartsAtItsAmount() {
+        assertNull(onBill(1999.99, spend(2000.0, 100.0)))
+        assertEquals(100.0, onBill(2000.0, spend(2000.0, 100.0))!!, 1e-9)
+        assertEquals(125.0, onBill(2500.0, spend(2000.0, 5.0, percent = true))!!, 1e-9)
+    }
+
+    @Test fun onlyTheBiggestBillOfferApplies() {
+        assertEquals(300.0, onBill(5000.0, spend(2000.0, 100.0), spend(5000.0, 300.0))!!, 1e-9)
+    }
+
+    @Test fun billOffersAndLineOffersStayApart() {
+        assertNull(best(spend(10.0, 5.0)))
+        assertNull(onBill(5000.0, offer(10.0)))
+    }
+
     @Test fun roundedToWholePaisa() {
         assertEquals(3.33, best(offer(10.0), qty = 1.0, price = 33.33)!!, 1e-9)
     }

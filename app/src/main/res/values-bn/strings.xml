@@ -1277,7 +1277,7 @@
     <string name="add_mobile">সার্ভিস যোগ করুন</string>
     <string name="nothing_added_yet">এখনো কিছু যোগ করা হয়নি।</string>
     <string name="offers">অফার</string>
-    <string name="offers_explain">দুই তারিখের মধ্যে কোনো পণ্য বা ক্যাটাগরিতে অ্যাপ নিজে থেকে যে ছাড় দেয়।</string>
+    <string name="offers_explain">দুই তারিখের মধ্যে কোনো পণ্য, ক্যাটাগরি বা পুরো বিলে অ্যাপ নিজে থেকে যে ছাড় দেয়।</string>
     <string name="manage_offers">অফার পরিচালনা</string>
     <string name="apply_offers">বিক্রির সময় অফার প্রয়োগ করুন</string>
     <string name="new_offer">নতুন অফার</string>
@@ -1314,4 +1314,10 @@
     <string name="offer_bundle_no_saving">কোনো সাশ্রয় নেই: আলাদা কিনলে দাম %1$s।</string>
     <string name="offer_buy_get">%1$s টা কিনলে %2$s টা ফ্রি</string>
     <string name="offer_bundle">%1$s টা %2$s</string>
+    <string name="offer_kind_bill">বিলের পরিমাণে</string>
+    <string name="offer_whole_bill">পুরো বিল</string>
+    <string name="offer_spend">%1$s কেনাকাটায়: %2$s</string>
+    <string name="offer_taka_off">%1$s ছাড়</string>
+    <string name="offer_min_bill">ক্রেতা কমপক্ষে কিনবে (%1$s)</string>
+    <string name="offer_bill_explain">পণ্যের অফারের পরের দামে হিসাব হয়, ভ্যাট বা চার্জ ছাড়া। শুধু সবচেয়ে বড় বিল অফারটি প্রযোজ্য।</string>
 </resources>
