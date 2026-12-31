@@ -1316,4 +1316,15 @@
     <string name="offer_target_gone">(no longer exists)</string>
     <string name="offer_on_line">%1$s: -%2$s</string>
     <string name="offers_saved">Offers take off %1$s</string>
+    <string name="offer_kind_discount">Discount</string>
+    <string name="offer_kind_free">Buy some, get some free</string>
+    <string name="offer_kind_bundle">Several for one price</string>
+    <string name="offer_buy_qty">Customer buys</string>
+    <string name="offer_free_qty">Gets free</string>
+    <string name="offer_free_explain">Ring up the free items too: for buy 2 get 1, the cart needs 3.</string>
+    <string name="offer_bundle_qty">How many together</string>
+    <string name="offer_bundle_price">Price for all of them (%1$s)</string>
+    <string name="offer_bundle_no_saving">No saving: separately they cost %1$s.</string>
+    <string name="offer_buy_get">Buy %1$s, get %2$s free</string>
+    <string name="offer_bundle">%1$s for %2$s</string>
 </resources>

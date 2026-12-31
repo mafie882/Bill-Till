@@ -50,6 +50,37 @@ class OfferRulesTest {
         assertNull(best(offer(10.0, active = false)))
     }
 
+    private fun buyGet(buy: Double, free: Double) = offer(0.0, percent = false).copy(buyQty = buy, freeQty = free)
+    private fun bundle(qty: Double, price: Double) = offer(0.0, percent = false).copy(buyQty = qty, bundlePrice = price)
+
+    @Test fun buyTwoGetOneNeedsAllThreeInTheCart() {
+        assertNull(best(buyGet(2.0, 1.0), qty = 2.0))
+        assertEquals(50.0, best(buyGet(2.0, 1.0), qty = 3.0)!!, 1e-9)
+        assertEquals(50.0, best(buyGet(2.0, 1.0), qty = 5.0)!!, 1e-9)
+        assertEquals(100.0, best(buyGet(2.0, 1.0), qty = 6.0)!!, 1e-9)
+    }
+
+    @Test fun severalForOnePrice() {
+        // 3 for 120 at 50 each saves 30 on each full three.
+        assertNull(best(bundle(3.0, 120.0), qty = 2.0))
+        assertEquals(30.0, best(bundle(3.0, 120.0), qty = 4.0)!!, 1e-9)
+        assertEquals(60.0, best(bundle(3.0, 120.0), qty = 7.0)!!, 1e-9)
+    }
+
+    @Test fun aDearBundleNeverAddsToTheBill() {
+        assertNull(best(bundle(3.0, 200.0), qty = 3.0))
+    }
+
+    @Test fun decimalQuantitiesStillMakeFullGroups() {
+        // 0.1 + 0.2 comes to a hair over 0.3; three lots of 0.1 must count.
+        assertEquals(5.0, best(buyGet(0.2, 0.1), qty = 0.1 + 0.1 + 0.1)!!, 1e-9)
+    }
+
+    @Test fun aQuantityOfferCompetesWithAPercentage() {
+        assertEquals(50.0, best(offer(10.0), buyGet(2.0, 1.0), qty = 3.0)!!, 1e-9)
+        assertEquals(10.0, best(offer(10.0), buyGet(2.0, 1.0), qty = 2.0)!!, 1e-9)
+    }
+
     @Test fun roundedToWholePaisa() {
         assertEquals(3.33, best(offer(10.0), qty = 1.0, price = 33.33)!!, 1e-9)
     }

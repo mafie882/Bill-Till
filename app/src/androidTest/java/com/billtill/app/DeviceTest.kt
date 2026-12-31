@@ -93,6 +93,7 @@ class DeviceTest {
         )
         repository.receiveDuePayment(saleId, 25.0, "Cash", null, null, null, null)
         repository.saveOffer(Offer(name = "Week", productUid = product.uid, categoryId = null, isPercent = true, value = 10.0, startAt = 0, endAt = 1, isActive = true))
+        repository.saveOffer(Offer(name = "Three", productUid = product.uid, categoryId = null, isPercent = false, value = 0.0, startAt = 0, endAt = 1, isActive = true, buyQty = 3.0, bundlePrice = 250.0))
         val offers = repository.observeOffers().first()
         val products = repository.allProducts()
         val sales = repository.allSales()
@@ -141,12 +142,12 @@ class DeviceTest {
             .filter { Modifier.isStatic(it.modifiers) && Migration::class.java.isAssignableFrom(it.type) }
             .map { it.isAccessible = true; it.get(null) as Migration }
             .toTypedArray()
-        assertEquals(16, migrations.size)
-        for (from in 14..20) {
+        assertEquals(17, migrations.size)
+        for (from in 14..21) {
             val name = "upgrade-$from.db"
             context.deleteDatabase(name)
             helper.createDatabase(name, from).close()
-            helper.runMigrationsAndValidate(name, 21, true, *migrations).close()
+            helper.runMigrationsAndValidate(name, 22, true, *migrations).close()
         }
     }
 }

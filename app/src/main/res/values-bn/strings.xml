@@ -1303,4 +1303,15 @@
     <string name="offer_target_gone">(আর নেই)</string>
     <string name="offer_on_line">%1$s: -%2$s</string>
     <string name="offers_saved">অফারে ছাড় %1$s</string>
+    <string name="offer_kind_discount">ছাড়</string>
+    <string name="offer_kind_free">কিনলে ফ্রি</string>
+    <string name="offer_kind_bundle">একসাথে এক দামে</string>
+    <string name="offer_buy_qty">ক্রেতা কিনবে</string>
+    <string name="offer_free_qty">ফ্রি পাবে</string>
+    <string name="offer_free_explain">ফ্রি পণ্যও কার্টে যোগ করুন: ২টা কিনলে ১টা ফ্রি হলে কার্টে ৩টা লাগবে।</string>
+    <string name="offer_bundle_qty">একসাথে কয়টি</string>
+    <string name="offer_bundle_price">সবগুলোর দাম (%1$s)</string>
+    <string name="offer_bundle_no_saving">কোনো সাশ্রয় নেই: আলাদা কিনলে দাম %1$s।</string>
+    <string name="offer_buy_get">%1$s টা কিনলে %2$s টা ফ্রি</string>
+    <string name="offer_bundle">%1$s টা %2$s</string>
 </resources>

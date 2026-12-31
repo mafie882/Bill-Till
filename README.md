@@ -87,7 +87,10 @@ reach a receipt printer you paired yourself).
 ### Offers
 
 - *Settings → Offers* (admin only): a percentage off, or an amount off each
-  unit, on one product or a whole category, between two dates. Switch on
+  unit, on one product or a whole category, between two dates. On one product
+  there are also *Buy some, get some free* (buy 2 get 1) and *Several for one
+  price* (3 for ৳100). They count only full groups on one cart line, the free
+  items are rung up too, and there is no mixing of different products. Switch on
   *Apply offers at the till* to use them (off by default)
 - The cart applies them by itself and names them. When two offers fit a line,
   only the bigger one is given. The manual order discount still works on top,
@@ -497,8 +500,8 @@ built:
   last item. Product photos aren't sent in a catalog
 - Money received without a bill, and advances taken or given back, are not in
   an outlet's day file or on the Outlets screen
-- A discount typed by hand on one line (only offers discount single lines), and
-  buy-some-get-some or bill-amount offers
+- A discount typed by hand on one line (only offers discount single lines),
+  mix-and-match offers across different products, and bill-amount offers
 - Languages other than English and Bangla. What you type yourself (product,
   category and customer names, notes, the footer message) is shown as typed,
   and unit names (pcs, kg, …) and bank names are not translated

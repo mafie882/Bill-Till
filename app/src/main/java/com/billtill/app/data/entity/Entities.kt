@@ -23,6 +23,10 @@ data class Category(
  * A discount the app gives by itself while it runs: on one product
  * ([productUid], the permanent id) or on a whole category ([categoryId]).
  * Exactly one of the two is set. See [com.billtill.app.data.OfferRules].
+ *
+ * A quantity offer (on one product) has [buyQty] with either [freeQty] (buy
+ * some, get some free) or [bundlePrice] (that many for one price), and leaves
+ * [value] at 0.
  */
 @Entity(tableName = "offers")
 data class Offer(
@@ -36,7 +40,10 @@ data class Offer(
     /** The first and last moment it runs, both included. */
     val startAt: Long,
     val endAt: Long,
-    val isActive: Boolean
+    val isActive: Boolean,
+    val buyQty: Double? = null,
+    val freeQty: Double? = null,
+    val bundlePrice: Double? = null
 )
 
 @Entity(
