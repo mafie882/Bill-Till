@@ -230,6 +230,10 @@ fun CheckoutScreen(
             )
             Spacer(Modifier.height(12.dp))
 
+            // Above the amount due, which the charges are part of.
+            ExtraChargesSection(cartViewModel)
+            Spacer(Modifier.height(12.dp))
+
             Text(str(R.string.amount_due), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(

@@ -255,7 +255,6 @@
     <string name="add_extra_charge">Add extra charge</string>
     <string name="charge_label_hint">Label (e.g. \"Labour\", \"Delivery\")</string>
     <string name="amount_fixed">Fixed amount</string>
-    <string name="percent_of_subtotal" formatted="false">% of subtotal</string>
     <string name="percent">Percent</string>
     <string name="nothing_to_quote">Nothing to quote yet — add a product first.</string>
     <string name="parked_order">Parked order</string>
@@ -869,7 +868,7 @@
     <string name="backup_count_pictures">%1$s pictures</string>
     <string name="backup_count_settings">currency, business details, bill layout and the rest</string>
     <string name="perm_view_reports">View sales reports</string>
-    <string name="perm_discounts">Give discounts and change the amount due at checkout</string>
+    <string name="perm_discounts">Give discounts, change rates in the cart and change the amount due at checkout</string>
     <string name="perm_refunds">Process refunds</string>
     <string name="perm_money">Manage money: due, borrow, advance orders and money in</string>
     <string name="perm_products">Add, edit and duplicate products, and manage categories</string>
@@ -1333,4 +1332,15 @@
     <string name="offer_taka_off">%1$s off</string>
     <string name="offer_min_bill">Customer spends at least (%1$s)</string>
     <string name="offer_bill_explain">Counted on the goods after item offers, without VAT or charges. Only the biggest bill offer applies.</string>
+    <string name="change_rate">Change rate</string>
+    <string name="rate_for">Rate for %1$s</string>
+    <string name="rate_this_bill_only">For this bill only. The product keeps its own price.</string>
+    <string name="rate_per_unit">Rate per %1$s</string>
+    <string name="product_price_is">Product price: %1$s</string>
+    <string name="use_product_price">Use product price (%1$s)</string>
+    <string name="per_quantity">Per quantity</string>
+    <string name="charge_applies_to">Applies to</string>
+    <string name="all_items">All items</string>
+    <string name="amount_per_unit">Amount for each unit</string>
+    <string name="charge_per_quantity_line">%1$s (%2$s × %3$s, %4$s)</string>
 </resources>

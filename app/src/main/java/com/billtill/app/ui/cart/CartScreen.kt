@@ -6,7 +6,6 @@ import com.billtill.app.i18n.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -14,8 +13,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material3.*
@@ -26,16 +25,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.billtill.app.data.ChargeLine
-import com.billtill.app.data.ChargeType
-import com.billtill.app.data.ChargeNames
-import com.billtill.app.data.SettingsPrefs
-import com.billtill.app.i18n.docStr
+import com.billtill.app.data.Permission
+import com.billtill.app.data.money
 import com.billtill.app.ui.customers.CustomerNameField
 import com.billtill.app.util.Money
 import com.billtill.app.util.trimZeros
@@ -55,7 +50,6 @@ fun CartScreen(
     var badQuantity by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     var editingNoteIndex by rememberSaveable { mutableStateOf<Int?>(null) }
-    var showAddCharge by rememberSaveable { mutableStateOf(false) }
 
     if (showHoldDialog) {
         var label by rememberSaveable { mutableStateOf("") }
@@ -181,14 +175,19 @@ fun CartScreen(
         }
     }
 
-    if (showAddCharge) {
-        AddChargeDialog(
-            onDismiss = { showAddCharge = false },
-            onAdd = {
-                cartViewModel.addExtraCharge(it)
-                showAddCharge = false
-            }
-        )
+    var editingRateIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    editingRateIndex?.let { index ->
+        val line = lines.getOrNull(index)
+        if (line != null) {
+            RateDialog(
+                line = line,
+                onDismiss = { editingRateIndex = null },
+                onRate = {
+                    cartViewModel.setRate(index, it)
+                    editingRateIndex = null
+                }
+            )
+        }
     }
 
     val quotationMode = cartViewModel.isQuotationMode
@@ -306,10 +305,37 @@ fun CartScreen(
                                         )
                                     }
                                     Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        "× ${Money.format(line.unitPrice)}",
-                                        style = MaterialTheme.typography.bodyLarge
-                                    )
+                                    if (cartViewModel.can(Permission.GIVE_DISCOUNTS)) {
+                                        TextButton(
+                                            onClick = {
+                                                focusManager.clearFocus()
+                                                editingRateIndex = index
+                                            },
+                                            modifier = Modifier.testTag("cart_rate")
+                                        ) {
+                                            Text("× ${Money.format(line.unitPrice)}", style = MaterialTheme.typography.bodyLarge)
+                                            Spacer(Modifier.width(4.dp))
+                                            Icon(
+                                                Icons.Default.Edit,
+                                                contentDescription = str(R.string.change_rate),
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    } else {
+                                        Text(
+                                            "× ${Money.format(line.unitPrice)}",
+                                            style = MaterialTheme.typography.bodyLarge
+                                        )
+                                    }
+                                }
+                                line.product?.sellPrice?.let { usual ->
+                                    if (usual != line.unitPrice) {
+                                        Text(
+                                            str(R.string.product_price_is, Money.format(usual)),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                                 if (line.lineDiscount > 0) {
                                     Text(
@@ -361,30 +387,8 @@ fun CartScreen(
 
                 item {
                     Column(Modifier.padding(16.dp)) {
-                        Text(str(R.string.extra_charges), style = MaterialTheme.typography.titleSmall)
-                        cartViewModel.extraCharges.forEachIndexed { i, charge ->
-                            Row(
-                                Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                val desc = if (charge.type == ChargeType.PERCENT) {
-                                    "${charge.label} (${charge.value.trimZeros()}%)"
-                                } else {
-                                    charge.label
-                                }
-                                Text(desc)
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(Money.format(charge.resolve(cartViewModel.subTotal)))
-                                    IconButton(onClick = { cartViewModel.removeExtraCharge(i) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = str(R.string.remove_charge))
-                                    }
-                                }
-                            }
-                        }
-                        TextButton(onClick = { showAddCharge = true }) {
-                            Text(str(R.string.add_charge_button))
-                        }
+                        // A sale takes its charges at checkout; a quotation never gets there.
+                        if (quotationMode) ExtraChargesSection(cartViewModel)
                         if (cartViewModel.note.isBlank()) {
                             TextButton(onClick = { showBillNote = true }) {
                                 Text(str(R.string.add_additional_info))
@@ -471,85 +475,40 @@ private fun QuantityBox(
     }
 }
 
+/** Another price per unit for one line of this bill. */
 @Composable
-private fun AddChargeDialog(
-    onDismiss: () -> Unit,
-    onAdd: (ChargeLine) -> Unit
-) {
-    var label by rememberSaveable { mutableStateOf("") }
-    var type by rememberSaveable { mutableStateOf(ChargeType.FIXED) }
-    var value by rememberSaveable { mutableStateOf("") }
-    val context = LocalContext.current
-    // Charge names print on the bill, so the built-in ones follow the bill language.
-    val builtIn = listOf(
-        docStr(R.string.charge_mobile_banking), docStr(R.string.charge_delivery), docStr(R.string.charge_labour),
-        docStr(R.string.charge_load), docStr(R.string.charge_unload), docStr(R.string.charge_cutting),
-        docStr(R.string.charge_bending)
-    )
-    var own by remember { mutableStateOf(SettingsPrefs.chargeNames(context)) }
-
+private fun RateDialog(line: CartLineUi, onDismiss: () -> Unit, onRate: (Double) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val rate = text.toAmountOrNull()?.takeIf { money(it) > 0 }
+    val usual = line.product?.sellPrice
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(str(R.string.add_extra_charge)) },
+        title = { Text(str(R.string.rate_for, line.name)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(str(R.string.charge_names_hint), style = MaterialTheme.typography.bodySmall)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(ChargeNames.offered(builtIn, own)) { name ->
-                        FilterChip(
-                            selected = label.trim().equals(name, ignoreCase = true),
-                            onClick = { label = name },
-                            label = { Text(name) },
-                            // Only the owner's own names can be taken off the list.
-                            trailingIcon = if (name !in own) null else {
-                                {
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = str(R.string.remove),
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .clickable {
-                                                own = own - name
-                                                SettingsPrefs.setChargeNames(context, own)
-                                            }
-                                    )
-                                }
-                            }
-                        )
+                Text(str(R.string.rate_this_bill_only), style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text(str(R.string.rate_per_unit, line.unit)) },
+                    placeholder = { Text(line.unitPrice.trimZeros()) },
+                    isError = text.isNotBlank() && rate == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("rate_field")
+                )
+                if (usual != null && usual > 0 && usual != line.unitPrice) {
+                    TextButton(onClick = { onRate(usual) }) {
+                        Text(str(R.string.use_product_price, Money.format(usual)))
                     }
                 }
-                Spacer(Modifier.height(4.dp))
-                OutlinedTextField(
-                    label, { label = it },
-                    label = { Text(str(R.string.charge_label_hint)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = type == ChargeType.FIXED, onClick = { type = ChargeType.FIXED }, label = { Text(str(R.string.amount_fixed)) })
-                    FilterChip(selected = type == ChargeType.PERCENT, onClick = { type = ChargeType.PERCENT }, label = { Text(str(R.string.percent_of_subtotal)) })
-                }
-                Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
-                    value, { value = it },
-                    label = { Text(if (type == ChargeType.PERCENT) str(R.string.percent) else str(R.string.amount)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = label.isNotBlank() && (value.toAmountOrNull() ?: 0.0) > 0,
-                onClick = {
-                    SettingsPrefs.setChargeNames(context, ChargeNames.remember(builtIn, own, label))
-                    onAdd(ChargeLine(label.trim(), type, value.toAmountOrNull() ?: 0.0))
-                }
-            ) { Text(str(R.string.add)) }
+            TextButton(enabled = rate != null, onClick = { rate?.let(onRate) }) { Text(str(R.string.save)) }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) }
-        }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(str(R.string.cancel)) } }
     )
 }
 
