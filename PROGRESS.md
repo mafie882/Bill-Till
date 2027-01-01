@@ -1,11 +1,47 @@
 # Bill Till: audit fix progress
 
-Last updated 28 Dec 2026. Source: the three `BillTill-audit-27Dec*.md` files (the
+Last updated 1 Jan 2027. Source: the three `BillTill-audit-27Dec*.md` files (the
 `(2)` file is the fullest).
 
 The fixes were **merged into `master` on 28 Dec**, and `latest-master` (the
 download your users get) was rebuilt with them. Nothing was run on a real phone
 or printer. There is no database change.
+
+## Six more fixes (1 Jan, merged 1 Jan)
+
+From a code-reading audit of `6df89e1`. They are on the branch
+`fix-audit-findings`, now merged into `master`. No database change.
+
+On GitHub Actions, for `c05cf85`:
+
+- Release build: passed
+- Unit tests: passed (4 of them new, `AuditFixesTest.kt`)
+- Emulator tests (Android 11): passed on the second run. On the first,
+  `TapBugTest.saveQuotation` (double tap on Save quotation) failed. Its report
+  could not be downloaded here, so the reason is not known.
+
+Not run on a real phone. No emulator test was added for these six.
+
+| # | What was wrong, and what happens now | Check |
+|---|---|---|
+| 1 | Restoring a backup made before offers deleted every offer. Offers are now left alone; category offers are switched off, as the code already intended | Code only |
+| 2 | A resumed held order could be lost if Android closed the app. It now stays saved (hidden from the list) until the cart is sold, held again, saved as a quotation or cleared | Code only |
+| 3 | Held order and quotation lists and quotation prints used the offers of the day saved, the cart used today's. All now use today's, as the README says | Sum tested; screens code only |
+| 4 | Reports' list of extra charges by name ignored charges given back with returns. It now has a "Given back on returns" row | Code only |
+| 5 | Top products took returns off at full price, ignoring offers on the line. Fixed for returns already recorded too | Sum tested |
+| 6 | "Round to 5/10" could make a small bill free. The button now does nothing then | Sum tested |
+
+To try on a phone:
+
+- Resume a held order, close the app from recent apps, open it: the order is
+  back in the held list, as it was when held (later changes to the cart are not
+  kept).
+- Resume one order, then another: the first goes back to the list.
+- Restore an old backup on a test phone that has offers.
+
+The new Bangla wording (1 line, `charges_given_back`) needs a check.
+
+Day files an outlet made before this fix still carry full-price return amounts.
 
 ## Two gaps found on 29 Dec (merged 29 Dec)
 

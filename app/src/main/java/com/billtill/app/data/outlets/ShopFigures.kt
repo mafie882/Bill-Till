@@ -6,6 +6,7 @@ import com.billtill.app.data.PaymentOptions
 import com.billtill.app.data.nonTillCredit
 import com.billtill.app.R
 import com.billtill.app.i18n.str
+import com.billtill.app.data.atSoldPrice
 import com.billtill.app.data.chargesAmount
 import com.billtill.app.data.discountGiven
 import com.billtill.app.data.roundOffShown
@@ -150,10 +151,9 @@ class ShopFigures(
             val sale = repository.getSale(refund.saleId)
             if (sale == null) ShopReturn(refund, items)
             else {
-                val parts = returnParts(
-                    sale, repository.getSaleItems(sale.id), repository.refundsForSale(sale.id), refund, items
-                )
-                ShopReturn(refund, items, parts.vat, parts.charges)
+                val sold = repository.getSaleItems(sale.id)
+                val parts = returnParts(sale, sold, repository.refundsForSale(sale.id), refund, items)
+                ShopReturn(refund, atSoldPrice(items, sold), parts.vat, parts.charges)
             }
         }
 

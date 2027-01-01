@@ -12,6 +12,15 @@ object SaleTotal {
         money(entered.coerceIn(0.0, subTotal.coerceAtLeast(0.0)))
 
     /**
+     * [total] rounded to the nearest [step], or null when that would take a
+     * bill that costs something down to nothing.
+     */
+    fun roundedTo(total: Double, step: Int): Double? {
+        val rounded = (Math.round(total / step) * step).toDouble()
+        return rounded.takeUnless { it <= 0.0 && total > 0.0 }
+    }
+
+    /**
      * The lines' prices, less their own discounts (offers), less the order
      * discount, plus their tax, plus the extra charges, plus the round-off
      * (negative when the shop took less). Never below zero.

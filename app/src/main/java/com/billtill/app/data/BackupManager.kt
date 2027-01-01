@@ -359,7 +359,9 @@ class BackupManager(private val repository: PosRepository) {
                     staff = pick(BackupPart.STAFF, data.staff),
                     moneyIn = pick(BackupPart.MONEY_IN, data.moneyIn),
                     borrowedItems = pick(BackupPart.BORROWED_ITEMS, data.borrowedItems),
-                    offers = pick(BackupPart.PRODUCTS, data.offers)
+                    // Not through pick: a file from before offers has no list at all, and
+                    // that must leave this phone's offers alone, not empty them.
+                    offers = data.offers.takeIf { BackupPart.PRODUCTS in parts }
                 )
 
                 // 3. Settings. The database is already restored by now, so a

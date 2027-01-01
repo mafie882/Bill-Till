@@ -683,6 +683,7 @@
     <string name="money_in_count">বিল ছাড়া টাকা জমা (%1$s)</string>
     <string name="not_in_sales">বিক্রি বা লাভের হিসাবে ধরা হয় না।</string>
     <string name="money_back_returns">ফেরতের জন্য দেওয়া টাকা</string>
+    <string name="charges_given_back">ফেরতের সাথে ফেরত দেওয়া</string>
     <string name="included_in_sales">বিক্রি বা লাভের অংশ নয়।</string>
     <string name="round_off_in_sales">বিক্রির মধ্যে ধরা আছে। কোনো বিলে 10-এর বেশি কমালে তা ছাড় হিসেবে ধরা হয়।</string>
     <string name="top_products">বেশি বিক্রি হওয়া পণ্য</string>
