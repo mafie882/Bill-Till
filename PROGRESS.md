@@ -7,10 +7,10 @@ The fixes were **merged into `master` on 28 Dec**, and `latest-master` (the
 download your users get) was rebuilt with them. Nothing was run on a real phone
 or printer. There is no database change.
 
-## Six more fixes (1 Jan) — NOT merged
+## Six more fixes (1 Jan, merged 1 Jan)
 
 From a code-reading audit of `6df89e1`. They are on the branch
-`fix-audit-findings`; check its GitHub Actions run before merging. No database change.
+`fix-audit-findings`, now merged into `master`. No database change.
 
 On GitHub Actions, for `c05cf85`:
 
