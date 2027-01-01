@@ -765,6 +765,9 @@
     <string name="fields_and_footer">Fields and footer</string>
     <string name="reset_to_default">Reset to default</string>
     <string name="design_saved">Design saved</string>
+    <string name="change_width_q">Print on %1$s mm paper from now on?</string>
+    <string name="change_width_warning">This changes the printer width for every bill, receipt, quotation and label, not only this design. Continue only if your printer takes %1$s mm paper.</string>
+    <string name="change_width_save">Change and save</string>
     <string name="reset_to_default_q">Reset to default?</string>
     <string name="reset_design_warning">Your saved design is replaced by the default layout right away.</string>
     <string name="reset">Reset</string>

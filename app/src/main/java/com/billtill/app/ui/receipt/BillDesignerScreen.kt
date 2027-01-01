@@ -62,6 +62,7 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
     var editingText by rememberSaveable { mutableStateOf(false) }
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    var confirmWidth by rememberSaveable { mutableStateOf(false) }
     /** The paper chosen while the one on screen has unsaved changes; waits for the owner's answer. */
     var pendingKind by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -119,6 +120,11 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
         }
     }
 
+    fun save() {
+        vm.save(context)
+        toast(str(R.string.design_saved))
+    }
+
     fun leave() {
         if (vm.dirty) confirmDiscard = true else onBack()
     }
@@ -141,8 +147,9 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
                     TextButton(
                         enabled = vm.dirty,
                         onClick = {
-                            vm.save(context)
-                            toast(str(R.string.design_saved))
+                            // Saving a design on other paper changes the width everything prints at: ask first.
+                            val mm = vm.template?.paperWidthMm
+                            if (mm != null && mm != SettingsPrefs.paperWidthMm(context)) confirmWidth = true else save()
                         }
                     ) { Text(str(R.string.save)) }
                 }
@@ -209,6 +216,20 @@ fun BillDesignerScreen(onBack: () -> Unit, vm: BillDesignerViewModel = viewModel
                 }
             )
         }
+    }
+
+    if (confirmWidth) {
+        val mm = vm.template?.paperWidthMm?.toString().orEmpty()
+        AlertDialog(
+            modifier = Modifier.countsAsUse(),
+            onDismissRequest = { confirmWidth = false },
+            title = { Text(str(R.string.change_width_q, mm)) },
+            text = { Text(str(R.string.change_width_warning, mm)) },
+            confirmButton = {
+                TextButton(onClick = { confirmWidth = false; save() }) { Text(str(R.string.change_width_save)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmWidth = false }) { Text(str(R.string.cancel)) } }
+        )
     }
 
     if (confirmReset) {

@@ -165,7 +165,8 @@ fun ReceiptCanvas(vm: BillDesignerViewModel, modifier: Modifier = Modifier) {
                     renderer.drawFrame(canvas.nativeCanvas, shown)
                     shown.elements.forEach {
                         if (renderer.isHidden(it)) renderer.drawFaded(canvas.nativeCanvas, it)
-                        else renderer.draw(canvas.nativeCanvas, it)
+                        // A sample bill shows the logo in black and white, as the thermal printer gets it.
+                        else renderer.draw(canvas.nativeCanvas, it, mono = !editing)
                     }
                 }
                 if (editing) {
