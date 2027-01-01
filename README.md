@@ -35,7 +35,9 @@ reach a receipt printer you paired yourself).
 - **Cart** — type the exact quantity in the box on each item (it empties when
   tapped; left empty, the quantity stays as it was), and remove an item with its
   bin button; tap an item's price to change its rate for this bill only (the
-  product keeps its own price); a description per item
+  product keeps its own price; a lowered rate counts as a discount in Reports,
+  Outlets and the export, and the change is listed below the bill on screen,
+  never on the customer's copies); a description per item
   that prints on the bill; an internal "sourced from another shop" note, with
   the amount owed to them, that never prints; extra charges, added on the
   checkout screen (on the cart for a quotation), such as labour, delivery or

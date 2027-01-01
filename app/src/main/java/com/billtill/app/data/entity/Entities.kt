@@ -213,7 +213,12 @@ data class SaleItem(
      * served, the name of that shop (and any note, e.g. a cost owed to
      * them). Null for an ordinary sale from this shop's own stock.
      */
-    val sourcedFromShop: String? = null
+    val sourcedFromShop: String? = null,
+    /**
+     * The product's price, kept only when the rate was changed in the cart for
+     * this bill. Null for an unchanged line and for bills made before schema 24.
+     */
+    val listPrice: Double? = null
 )
 
 @Entity(tableName = "expense_categories")

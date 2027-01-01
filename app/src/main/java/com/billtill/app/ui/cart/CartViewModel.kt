@@ -20,6 +20,7 @@ import com.billtill.app.data.ChargedLine
 import com.billtill.app.data.HeldLineDto
 import com.billtill.app.data.HeldOrderCodec
 import com.billtill.app.data.Permission
+import com.billtill.app.data.RateChange
 import com.billtill.app.data.ResolvedCharge
 import com.billtill.app.data.ReturnMath
 import com.billtill.app.data.ReturnRequest
@@ -55,7 +56,9 @@ data class CartLineUi(
      */
     val measured: Boolean = false,
     /** The offer behind [lineDiscount], for the cart to name. */
-    val offerName: String? = null
+    val offerName: String? = null,
+    /** The product's price, when the rate was changed; see SaleItem.listPrice. */
+    val listPrice: Double? = null
 ) {
     val subtotal get() = money(quantity * unitPrice)
     val tax get() = money((subtotal - lineDiscount) * (taxPercent / 100.0))
@@ -426,7 +429,10 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
         if (!can(Permission.GIVE_DISCOUNTS) || rate <= 0) return
         val existing = rawLines.value.toMutableList()
         if (index in existing.indices) {
-            existing[index] = existing[index].copy(unitPrice = money(rate))
+            val line = existing[index]
+            // A deleted product has no price now, so the line's first one stands in.
+            val usual = line.product?.sellPrice ?: line.listPrice ?: line.unitPrice
+            existing[index] = line.copy(unitPrice = money(rate), listPrice = RateChange.listPrice(usual, rate))
             rawLines.value = existing
         }
     }
@@ -521,7 +527,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 note = it.note,
                 sourcedFromShop = it.sourcedFromShop,
                 sourcedCost = it.sourcedCost,
-                measured = it.measured
+                measured = it.measured,
+                listPrice = it.listPrice
             )
         }
         viewModelScope.launch {
@@ -562,7 +569,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     note = dto.note,
                     sourcedFromShop = dto.sourcedFromShop,
                     sourcedCost = dto.sourcedCost,
-                    measured = dto.measured
+                    measured = dto.measured,
+                    listPrice = dto.listPrice
                 )
             }
             // A resumed held order this replaces goes back to the held list.
@@ -599,7 +607,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                 note = it.note,
                 sourcedFromShop = it.sourcedFromShop,
                 sourcedCost = it.sourcedCost,
-                measured = it.measured
+                measured = it.measured,
+                listPrice = it.listPrice
             )
         }
         val order = HeldOrder(
@@ -643,7 +652,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                     note = dto.note,
                     sourcedFromShop = dto.sourcedFromShop,
                     sourcedCost = dto.sourcedCost,
-                    measured = dto.measured
+                    measured = dto.measured,
+                    listPrice = dto.listPrice
                 )
             }
             rawLines.value = restored
@@ -724,7 +734,8 @@ class CartViewModel(private val repository: PosRepository) : ViewModel() {
                         unit = it.unit,
                         note = it.note,
                         sourcedFromShop = it.sourcedFromShop,
-                        sourcedCost = it.sourcedCost
+                        sourcedCost = it.sourcedCost,
+                        listPrice = it.listPrice
                     )
                 }
                 val resolvedCharges = extraCharges.map { ResolvedCharge(it.label, chargeAmount(it)) } + paymentCharges

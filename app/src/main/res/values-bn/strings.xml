@@ -453,6 +453,8 @@
     <string name="customer_view">ক্রেতা: %1$s</string>
     <string name="served_by_view">বিক্রয়কর্মী: %1$s</string>
     <string name="sourced_from_view">আনা হয়েছে: %1$s</string>
+    <string name="rate_changed_line">%1$s: %2$s → %3$s</string>
+    <string name="rate_changed_discount">ছাড় %1$s</string>
     <string name="in_words_view">কথায়: %1$s</string>
     <string name="exchange_credit_view">বদলের জমা (%1$s)</string>
     <string name="paid_method">পরিশোধ (%1$s)</string>
