@@ -12,11 +12,15 @@ or printer. There is no database change.
 From a code-reading audit of `6df89e1`. They are on the branch
 `fix-audit-findings`; check its GitHub Actions run before merging. No database change.
 
-Checked: the plain Kotlin money code and tests for offers, returns, sales
-split, sale money and shop figures compiled outside Gradle (stand-ins for the
-Android parts) and passed, 87 tests, 4 of them new (`AuditFixesTest.kt`).
-**Not checked:** there is no Android SDK here, so the app was not built, the
-other unit tests and emulator tests were not run, and no screen was tried.
+On GitHub Actions, for `c05cf85`:
+
+- Release build: passed
+- Unit tests: passed (4 of them new, `AuditFixesTest.kt`)
+- Emulator tests (Android 11): passed on the second run. On the first,
+  `TapBugTest.saveQuotation` (double tap on Save quotation) failed. Its report
+  could not be downloaded here, so the reason is not known.
+
+Not run on a real phone. No emulator test was added for these six.
 
 | # | What was wrong, and what happens now | Check |
 |---|---|---|
