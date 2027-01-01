@@ -23,7 +23,9 @@ data class HeldLineDto(
     val sourcedFromShop: String? = null,
     val sourcedCost: Double? = null,
     /** A line for one size, made by the former Quote calculator; see CartLineUi.measured. */
-    val measured: Boolean = false
+    val measured: Boolean = false,
+    /** The product's price, when the rate was changed; see SaleItem.listPrice. */
+    val listPrice: Double? = null
 )
 
 object HeldOrderCodec {

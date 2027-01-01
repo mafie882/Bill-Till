@@ -12,6 +12,7 @@ import com.billtill.app.data.discountGiven
 import com.billtill.app.data.roundOffShown
 import com.billtill.app.data.goodsAmount
 import com.billtill.app.data.money
+import com.billtill.app.data.rateDiscount
 import com.billtill.app.data.returnParts
 import com.billtill.app.data.entity.DuePayment
 import com.billtill.app.data.entity.Expense
@@ -125,8 +126,8 @@ class ShopFigures(
             return ShopFigures(
                 saleCount = sales.size,
                 totalSales = totalSales,
-                // Offers on single lines are discounts as much as the one on the bill.
-                discounts = sales.sumOf { it.sale.discountGiven() } + items.sumOf { it.lineDiscount },
+                // Offers on single lines and lowered rates are discounts as much as the one on the bill.
+                discounts = sales.sumOf { it.sale.discountGiven() } + items.sumOf { it.lineDiscount + it.rateDiscount() },
                 cost = items.sumOf { it.quantity * it.unitCost } - deducted.sumOf { it.refund.costBack ?: 0.0 },
                 expenses = expenses.sumOf { it.amount },
                 refunds = returns.sumOf { it.refund.amount },

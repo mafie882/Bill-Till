@@ -37,6 +37,7 @@ import com.billtill.app.data.entity.RefundItem
 import com.billtill.app.data.entity.Sale
 import com.billtill.app.data.entity.SaleItem
 import com.billtill.app.data.moneyAtSale
+import com.billtill.app.data.rateDiscount
 import com.billtill.app.data.settledLabel
 import com.billtill.app.receipt.BillOutput
 import com.billtill.app.ui.common.LocalProductImage
@@ -291,6 +292,16 @@ fun ReceiptScreen(
                     Text(str(R.string.returns_heading), style = MaterialTheme.typography.labelLarge)
                     returns.forEach { (refund, lines) -> ReturnRow(refund, lines) }
                     Spacer(Modifier.height(8.dp))
+                }
+                // Rates changed in the cart, for the till only: the bill shows just the rate charged.
+                items.filter { it.listPrice != null }.forEach { item ->
+                    val change = str(R.string.rate_changed_line, item.productName, Money.format(item.listPrice ?: 0.0), Money.format(item.unitPrice))
+                    val off = item.rateDiscount()
+                    Text(
+                        if (off > 0.0) change + " \u00B7 " + str(R.string.rate_changed_discount, Money.format(off)) else change,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
                 }
                 // Internal record only: never printed or shared on the customer's copies.
                 items.filter { !it.sourcedFromShop.isNullOrBlank() }.forEach { item ->

@@ -458,6 +458,8 @@
     <string name="customer_view">Customer: %1$s</string>
     <string name="served_by_view">Served by: %1$s</string>
     <string name="sourced_from_view">Sourced from: %1$s</string>
+    <string name="rate_changed_line">%1$s: %2$s → %3$s</string>
+    <string name="rate_changed_discount">discount %1$s</string>
     <string name="in_words_view">In words: %1$s</string>
     <string name="exchange_credit_view">Exchange credit (%1$s)</string>
     <string name="paid_method">Paid (%1$s)</string>

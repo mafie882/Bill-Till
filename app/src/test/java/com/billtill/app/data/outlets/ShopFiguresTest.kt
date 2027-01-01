@@ -69,6 +69,13 @@ class ShopFiguresTest {
         owedCount: Int = 0
     ) = ShopFigures.of(sales, returns, duePayments, expenses, owedNow, owedCount)
 
+    @Test fun aLoweredRateCountsAsADiscountAndLeavesSalesAlone() {
+        val line = item("Rod", 3.0, 90.0, 60.0).copy(listPrice = 100.0)
+        val f = figures(sales = listOf(shopSale(sale(total = 270.0), listOf(line))))
+        assertEquals(30.0, f.discounts, delta)
+        assertEquals(270.0, f.totalSales, delta)
+    }
+
     // ------------------------------------------------------------ sales, cost, profit
 
     @Test fun oneSaleGivesSalesCostAndProfit() {

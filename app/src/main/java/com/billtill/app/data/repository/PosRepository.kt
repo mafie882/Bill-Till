@@ -279,7 +279,9 @@ class PosRepository(private val db: AppDatabase) {
         val note: String? = null,
         val sourcedFromShop: String? = null,
         /** What we owe that shop for it; only used with [sourcedFromShop]. */
-        val sourcedCost: Double? = null
+        val sourcedCost: Double? = null,
+        /** The product's price, when the rate was changed in the cart. */
+        val listPrice: Double? = null
     ) {
         val lineSubtotal get() = money(quantity * unitPrice)
         val lineTax get() = money((lineSubtotal - lineDiscount) * (taxPercent / 100.0))
@@ -378,7 +380,8 @@ class PosRepository(private val db: AppDatabase) {
                     lineDiscount = line.lineDiscount,
                     unit = line.unit,
                     note = line.note,
-                    sourcedFromShop = line.sourcedFromShop
+                    sourcedFromShop = line.sourcedFromShop,
+                    listPrice = line.listPrice
                 )
             )
             // Taken from another shop: it goes on the list of what we owe them.

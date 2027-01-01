@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.billtill.app.data.ChargeCodec
 import com.billtill.app.data.discountGiven
+import com.billtill.app.data.rateDiscount
 import com.billtill.app.data.goodsAmount
 import com.billtill.app.data.moneyAtSale
 import com.billtill.app.data.paymentParts
@@ -143,6 +144,8 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
         val duePayments = repository.countedDuePayments().groupBy { it.saleId }
         val offersBySale = repository.saleItemsBetween(from, to).groupBy { it.saleId }
             .mapValues { (_, list) -> list.sumOf { it.lineDiscount } }
+        val rateCutsBySale = repository.saleItemsBetween(from, to).groupBy { it.saleId }
+            .mapValues { (_, list) -> list.sumOf { it.rateDiscount() } }
 
         val header = listOf(
             str(R.string.rep_invoice), str(R.string.rep_date), str(R.string.rep_customer), str(R.string.rep_staff), str(R.string.payment_method), str(R.string.rep_bank),
@@ -167,8 +170,9 @@ class ReportsViewModel(private val repository: PosRepository) : ViewModel() {
                             .joinToString(" + ") { "${StoredText.paymentMethod(it.method)} ${Money.format(it.amount)}" }
                     ),
                     text(s.paymentParts(s.amountPaid).mapNotNull { it.bankName }.distinct().joinToString(" + ")),
-                    amount(s.subTotal),
-                    amount(money(s.discountGiven() + (offersBySale[s.id] ?: 0.0))),
+                    // Before any lowered rate, so that the discount beside it isn't taken off twice.
+                    amount(money(s.subTotal + (rateCutsBySale[s.id] ?: 0.0))),
+                    amount(money(s.discountGiven() + (offersBySale[s.id] ?: 0.0) + (rateCutsBySale[s.id] ?: 0.0))),
                     amount(s.taxAmount),
                     amount(extraTotal),
                     amount(s.roundOffShown()),
