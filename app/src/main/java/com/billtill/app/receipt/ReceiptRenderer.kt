@@ -312,26 +312,42 @@ class ReceiptRenderer(private val data: BillData) {
         return layout.height.toFloat()
     }
 
-    /** Widths of the items table's columns, when it is laid out as columns and they fit. */
-    private class Columns(val serial: Float, val name: Float, val qty: Float, val price: Float, val amount: Float)
+    /**
+     * Widths of the items table's columns, when it is laid out as columns and they fit, with the
+     * paints for the figures: smaller than the names' when large amounts need the room.
+     */
+    private class Columns(
+        val serial: Float, val name: Float, val qty: Float, val price: Float, val amount: Float,
+        val figures: TextPaint, val figureHeading: TextPaint
+    )
 
     private fun columns(e: BillElement, body: TextPaint, heading: TextPaint, width: Float): Columns? {
         if (e.tableLayout != TableLayout.COLUMNS) return null
-        fun fit(header: String, values: List<String>): Float {
-            val head = if (e.tableHeader) heading.measureText(TextTools.applyCase(header, e.textCase)) else 0f
-            val rows = values.maxOfOrNull { body.measureText(TextTools.applyCase(it, e.textCase)) } ?: 0f
-            return ceil(max(head, rows)) + 1f
+        fun widest(header: String, values: List<String>, rows: TextPaint, head: TextPaint): Float {
+            val title = if (e.tableHeader) head.measureText(TextTools.applyCase(header, e.textCase)) else 0f
+            val longest = values.maxOfOrNull { rows.measureText(TextTools.applyCase(it, e.textCase)) } ?: 0f
+            return max(title, longest)
         }
+        fun figureWidths(rows: TextPaint, head: TextPaint) = listOf(
+            widest(docStr(R.string.doc_qty), data.items.map { it.qty }, rows, head),
+            widest(docStr(R.string.doc_price), data.items.map { it.price }, rows, head),
+            widest(docStr(R.string.doc_amount), data.items.map { it.total }, rows, head)
+        )
         val serial = if (e.serialNumbers) {
             ceil(max(body.measureText("${data.items.size}."), heading.measureText("#"))) + 1f
         } else 0f
-        val qty = fit(docStr(R.string.doc_qty), data.items.map { it.qty })
-        val price = fit(docStr(R.string.doc_price), data.items.map { it.price })
-        val amount = fit(docStr(R.string.doc_amount), data.items.map { it.total })
-        val gaps = if (e.serialNumbers) 4 else 3
-        val name = width - serial - qty - price - amount - COLUMN_GAP * gaps
-        // Too narrow for the names: fall back to the list layout rather than squeeze them.
-        return if (name >= width * 0.25f) Columns(serial, name, qty, price, amount) else null
+        val gaps = COLUMN_GAP * (if (e.serialNumbers) 4 else 3)
+        // Large amounts make the figures smaller, so one bill doesn't print as a list and the next in columns.
+        val scale = ColumnFit.figureScale(width, serial + gaps, figureWidths(body, heading).sum()) ?: return null
+        fun scaled(p: TextPaint) = if (scale == 1f) p else TextPaint(p).apply {
+            textSize = p.textSize * scale
+            strokeWidth = p.strokeWidth * scale
+        }
+        val figures = scaled(body)
+        val figureHeading = scaled(heading)
+        val (qty, price, amount) = figureWidths(figures, figureHeading).map { ceil(it) + 1f }
+        val name = width - serial - qty - price - amount - gaps
+        return Columns(serial, name, qty, price, amount, figures, figureHeading)
     }
 
     /**
@@ -341,7 +357,7 @@ class ReceiptRenderer(private val data: BillData) {
     private fun columnRow(
         canvas: Canvas?, c: Columns, y: Float,
         serial: String, name: String, qty: String, price: String, amount: String,
-        paint: TextPaint, nameAlignment: Layout.Alignment, spacing: Float
+        paint: TextPaint, figures: TextPaint, nameAlignment: Layout.Alignment, spacing: Float
     ): Float {
         val nameX = if (c.serial > 0f) c.serial + COLUMN_GAP else 0f
         val qtyX = nameX + c.name + COLUMN_GAP
@@ -351,9 +367,13 @@ class ReceiptRenderer(private val data: BillData) {
         if (c.serial > 0f && serial.isNotEmpty()) {
             height = max(height, place(canvas, serial, paint, Layout.Alignment.ALIGN_NORMAL, c.serial, 0f, y, spacing))
         }
-        height = max(height, place(canvas, qty, paint, Layout.Alignment.ALIGN_OPPOSITE, c.qty, qtyX, y, spacing))
-        height = max(height, place(canvas, price, paint, Layout.Alignment.ALIGN_OPPOSITE, c.price, priceX, y, spacing))
-        height = max(height, place(canvas, amount, paint, Layout.Alignment.ALIGN_OPPOSITE, c.amount, amountX, y, spacing))
+        // Smaller figures still sit on the same line as the name.
+        val drop = figures.ascent() - paint.ascent()
+        fun figure(value: String, columnWidth: Float, x: Float) =
+            drop + place(canvas, value, figures, Layout.Alignment.ALIGN_OPPOSITE, columnWidth, x, y + drop, spacing)
+        height = max(height, figure(qty, c.qty, qtyX))
+        height = max(height, figure(price, c.price, priceX))
+        height = max(height, figure(amount, c.amount, amountX))
         return height
     }
 
@@ -391,7 +411,7 @@ class ReceiptRenderer(private val data: BillData) {
                 y += columnRow(
                     canvas, cols, y, if (e.serialNumbers) "#" else "", cased(docStr(R.string.doc_item)),
                     cased(docStr(R.string.doc_qty)), cased(docStr(R.string.doc_price)), cased(docStr(R.string.doc_amount)),
-                    heading, nameAlignment, spacing
+                    heading, cols.figureHeading, nameAlignment, spacing
                 )
             } else {
                 text(docStr(R.string.doc_item) + "||" + docStr(R.string.doc_amount), heading)
@@ -402,7 +422,7 @@ class ReceiptRenderer(private val data: BillData) {
             if (cols != null) {
                 y += columnRow(
                     canvas, cols, y, if (e.serialNumbers) "${index + 1}." else "", cased(item.name),
-                    cased(item.qty), cased(item.price), cased(item.total), body, nameAlignment, spacing
+                    cased(item.qty), cased(item.price), cased(item.total), body, cols.figures, nameAlignment, spacing
                 )
             } else {
                 text((if (e.serialNumbers) "${index + 1}. " else "") + item.name, body)

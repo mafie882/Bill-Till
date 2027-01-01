@@ -43,6 +43,22 @@ class DesignRulesTest {
         assertEquals("\u09F3 1,200.00", TextTools.applyCase("\u09F3 1,200.00", TextCase.TITLE))
     }
 
+    // ------------------------------------------------- the items table's columns
+
+    @Test fun figuresThatFitStayFullSize() {
+        assertEquals(1f, ColumnFit.figureScale(364f, 49f, 180f)!!, 0f)
+    }
+
+    @Test fun largeAmountsShrinkTheFiguresAndTheNameKeepsItsShare() {
+        val scale = ColumnFit.figureScale(364f, 49f, 270f)!!
+        assertTrue(scale < 1f)
+        assertTrue(364f - 49f - 270f * scale >= 364f * 0.25f)
+    }
+
+    @Test fun figuresTooWideToReadFallBackToTheList() {
+        assertNull(ColumnFit.figureScale(364f, 49f, 400f))
+    }
+
     // ------------------------------------------------- moving a block up or down
 
     private fun List<BillElement>.yOf(id: String) = first { it.id == id }.y

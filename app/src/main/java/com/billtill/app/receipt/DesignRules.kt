@@ -32,6 +32,29 @@ object TextTools {
     }
 }
 
+object ColumnFit {
+    /** The item name keeps at least this share of the items table's width. */
+    private const val NAME_SHARE = 0.25f
+
+    /** Figures are never printed smaller than this share of the table's text size. */
+    private const val MIN_SCALE = 0.7f
+
+    /** Room for rounding each of the three figure columns up to whole dots. */
+    private const val ROUNDING = 6f
+
+    /**
+     * How much to shrink the quantity, price and amount columns, [figures] dots wide at full
+     * size, so the name keeps its share of a table [width] wide. [fixed] is what the item numbers
+     * and the gaps take. 1 means full size; null means they can't fit and the table prints as a list.
+     */
+    fun figureScale(width: Float, fixed: Float, figures: Float): Float? {
+        val room = width * (1 - NAME_SHARE) - fixed - ROUNDING
+        if (figures <= room) return 1f
+        val scale = room / figures
+        return if (scale >= MIN_SCALE) scale else null
+    }
+}
+
 object BlockOrder {
     /**
      * Swaps [id] with the block above it ([direction] below zero) or under it

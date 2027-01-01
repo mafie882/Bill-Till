@@ -758,6 +758,9 @@
     <string name="fields_and_footer">ঘর ও ফুটার</string>
     <string name="reset_to_default">ডিফল্টে ফিরুন</string>
     <string name="design_saved">ডিজাইন সেভ হয়েছে</string>
+    <string name="change_width_q">এখন থেকে %1$s মিমি কাগজে প্রিন্ট করবেন?</string>
+    <string name="change_width_warning">এতে শুধু এই ডিজাইন নয়, সব বিল, রসিদ, কোটেশন ও লেবেলের প্রিন্টারের প্রস্থ বদলে যাবে। আপনার প্রিন্টারে %1$s মিমি কাগজ চললে তবেই এগিয়ে যান।</string>
+    <string name="change_width_save">বদলে সেভ করুন</string>
     <string name="reset_to_default_q">ডিফল্টে ফিরবেন?</string>
     <string name="reset_design_warning">আপনার সেভ করা ডিজাইনের বদলে সঙ্গে সঙ্গে ডিফল্ট লেআউট বসবে।</string>
     <string name="reset">রিসেট</string>

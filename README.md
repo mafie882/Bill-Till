@@ -152,7 +152,10 @@ reach a receipt printer you paired yourself).
   item columns with a barcode, elegant), switch between 58 and 80 mm paper, and
   look at the design as a paid bill, a due bill, a bill with notes and tax, a
   Bangla bill, a bill with a refund, a voided bill or a long bill before saving
-  it. *Reset to default* brings back the starting layout
+  it. A sample bill shows the logo in black and white, as the thermal printer
+  gets it. The paper width is the printer's, shared by every paper and the
+  labels, so saving a design on the other width asks first.
+  *Reset to default* brings back the starting layout
   - **More blocks** — a Code 128 *barcode* of the bill number (so a bill can be
     scanned; it needs a plain English invoice number), a *spacer* for blank
     space, and an *item count* line
@@ -163,8 +166,9 @@ reach a receipt printer you paired yourself).
     position inside the block. Dividers can be solid, dashed, dotted, double or
     a cut line with scissors
   - **Items table** — the original list, or Item | Qty | Price | Amount
-    columns (it falls back to the list when the paper is too narrow for them),
-    with optional item numbers and a header row
+    columns (large amounts print a little smaller so the columns stay; it falls
+    back to the list only when they still can't fit), with optional item numbers
+    and a header row
   - **Print only when** — a block can wait for a condition: a paid bill, a due
     bill, a discount, a refund, a customer name or a voided bill. For example, a
     "please pay soon" note that prints on due bills only. In the editor a block
