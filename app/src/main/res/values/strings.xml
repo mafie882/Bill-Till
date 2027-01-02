@@ -1254,9 +1254,9 @@
     <string name="split_rest">Leave empty to take the rest: %1$s</string>
     <string name="split_change_needs_cash">Too much money. Change can only be given from cash.</string>
     <string name="already_in_cart">Already in cart: %1$s. This adds to it.</string>
-    <string name="selling">Selling</string>
-    <string name="ask_quantity">Ask quantity for weighed products</string>
-    <string name="ask_quantity_hint">Tapping a product sold by kg, ft, litre and so on opens a box for the quantity. Off: each tap adds 1.</string>
+    <string name="selling">Sell Screen</string>
+    <string name="ask_quantity">Quick pop-up to enter quantity</string>
+    <string name="ask_quantity_hint">Turn it off if you want to add all the items in cart at once</string>
     <string name="payment_charges">Payment charges</string>
     <string name="payment_charges_explain">What the customer pays extra for paying this way. It is added on top of the amount paid that way, never on cash. Tap one to set it. \"Bank transfer\" and \"Mobile payment\" cover banks and services with no charge of their own.</string>
     <string name="no_charge">No charge</string>

@@ -31,7 +31,7 @@ reach a receipt printer you paired yourself).
 - **Sold by weight or length** — tapping (or scanning) a product whose unit is
   kg, ft, m, litre or the like asks how much, in an empty box, and adds that.
   Pieces, boxes, packs, dozens and sheets still add one per tap. Turn it off
-  with *Settings → Selling → Ask quantity for weighed products*
+  with *Settings → Sell Screen → Quick pop-up to enter quantity*
 - **Cart** — type the exact quantity in the box on each item (it empties when
   tapped; left empty, the quantity stays as it was), and remove an item with its
   bin button; tap an item's price to change its rate for this bill only (the
