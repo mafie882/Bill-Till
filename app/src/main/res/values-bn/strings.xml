@@ -1241,9 +1241,9 @@
     <string name="split_rest">খালি রাখলে বাকিটা ধরা হবে: %1$s</string>
     <string name="split_change_needs_cash">টাকা বেশি হয়ে গেছে। ফেরত শুধু নগদ থেকে দেওয়া যায়।</string>
     <string name="already_in_cart">কার্টে আছে: %1$s। এর সাথে যোগ হবে।</string>
-    <string name="selling">বিক্রি</string>
-    <string name="ask_quantity">ওজনের পণ্যে পরিমাণ জিজ্ঞাসা করুন</string>
-    <string name="ask_quantity_hint">কেজি, ফুট, লিটার ইত্যাদিতে বিক্রি হওয়া পণ্যে চাপ দিলে পরিমাণ লেখার বাক্স খোলে। বন্ধ থাকলে প্রতি চাপে 1 যোগ হয়।</string>
+    <string name="selling">বিক্রির স্ক্রিন</string>
+    <string name="ask_quantity">পরিমাণ লেখার দ্রুত পপ-আপ</string>
+    <string name="ask_quantity_hint">সব পণ্য একসাথে কার্টে যোগ করতে চাইলে এটি বন্ধ করুন</string>
     <string name="payment_charges">পেমেন্ট চার্জ</string>
     <string name="payment_charges_explain">এই মাধ্যমে টাকা দিলে ক্রেতা যত বেশি দেবেন। শুধু ওই মাধ্যমে দেওয়া টাকার উপর যোগ হয়, নগদের উপর নয়। ঠিক করতে একটিতে চাপুন। যে ব্যাংক বা সার্ভিসের আলাদা চার্জ নেই, তাতে “ব্যাংক ট্রান্সফার” বা “মোবাইল পেমেন্ট”-এর চার্জ ধরা হয়।</string>
     <string name="no_charge">চার্জ নেই</string>
