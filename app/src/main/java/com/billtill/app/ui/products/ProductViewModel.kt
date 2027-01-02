@@ -1,6 +1,6 @@
 package com.billtill.app.ui.products
 
-import com.billtill.app.util.latinDigits
+import com.billtill.app.data.ProductSearch
 import com.billtill.app.R
 import com.billtill.app.i18n.str
 import androidx.compose.runtime.getValue
@@ -34,19 +34,18 @@ class ProductViewModel(private val repository: PosRepository) : ViewModel() {
     var selectedCategoryId by mutableStateOf<Long?>(null)
 
     fun filtered(products: List<Product>): List<Product> {
-        val query = searchQuery.latinDigits()
         return products.filter { p ->
             p.isActive &&
                 (selectedCategoryId == null || p.categoryId == selectedCategoryId) &&
-                (query.isBlank() ||
-                    p.name.latinDigits().contains(query, ignoreCase = true) ||
-                    (p.sku?.latinDigits()?.contains(query, ignoreCase = true) == true) ||
-                    (p.barcode?.latinDigits()?.contains(query, ignoreCase = true) == true))
+                ProductSearch.matches(searchQuery, p.name, p.nickname, p.sku, p.barcode)
         }
     }
 
     suspend fun getProduct(id: Long): Product? = repository.getProduct(id)
     suspend fun getProductByBarcode(barcode: String): Product? = repository.getProductByBarcode(barcode)
+
+    suspend fun suggestedSku(): String = repository.suggestedSku()
+    suspend fun suggestedBarcode(): String = repository.unusedBarcode()
 
     /**
      * Saves [product], or tells [onProblem] why it wasn't saved. [checkBarcode]

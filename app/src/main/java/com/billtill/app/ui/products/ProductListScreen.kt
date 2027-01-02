@@ -1,5 +1,6 @@
 package com.billtill.app.ui.products
 
+import com.billtill.app.data.ProductSearch
 import com.billtill.app.util.qtyText
 import com.billtill.app.util.toAmountOrNull
 import com.billtill.app.data.isSoldByMeasure
@@ -196,7 +197,9 @@ fun ProductListScreen(
             } else {
                 // Starred products first, under their own heading. With none
                 // starred the grid looks exactly as it did before.
-                val (favourites, others) = visible.partition { it.isFavorite == true }
+                // A product whose nickname is exactly what was typed comes before them all.
+                val (exact, rest) = visible.partition { ProductSearch.isExactNickname(vm.searchQuery, it.nickname) }
+                val (favourites, others) = rest.partition { it.isFavorite == true }
                 val addToCart: (Product) -> Unit = {
                     if (asksHowMuch(it)) measuringId = it.id else cartViewModel.addProduct(it)
                 }
@@ -212,6 +215,7 @@ fun ProductListScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    productTiles(exact, addToCart, edit)
                     if (favourites.isNotEmpty()) {
                         item(key = "header_favourites", span = { GridItemSpan(maxLineSpan) }) {
                             SectionHeader(str(R.string.favourites))
@@ -393,11 +397,22 @@ private fun ProductTile(
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            Text(
-                product.name,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2
-            )
+            val nickname = product.nickname
+            if (nickname.isNullOrBlank()) {
+                Text(
+                    product.name,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2
+                )
+            } else {
+                Text(
+                    nickname,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                Text(product.name, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+            }
             Spacer(Modifier.height(6.dp))
             Text(
                 "${Money.format(product.sellPrice)} / ${product.unit}",

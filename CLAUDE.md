@@ -114,7 +114,7 @@ on it.
 ## Data safety (the owner's real shop data lives in this DB)
 
 - A schema change means bumping `version` in `AppDatabase.kt` AND adding a
-  `Migration` (see `MIGRATION_13_14`; the version is currently 24). A new
+  `Migration` (see `MIGRATION_13_14`; the version is currently 25). A new
   table's `CREATE TABLE` must match what Room generates for the entity,
   or Room's schema check fails on first open.
   Room writes each version's tables to `app/schemas/…/<version>.json`; commit
@@ -209,6 +209,16 @@ on it.
 
 ## Behaviours decided with the owner
 
+- Don't translate product names (owner, 2 Jan: staff mix Bangla and English and
+  have shorthand, "১A৩" = 1" angle 3mm, "S" = plain sheet). They type it in
+  `Product.nickname` (schema 25; rules in `data/ProductSearch.kt`, tested),
+  which is searched and shown large on the Sell tile, never on the customer's
+  bill. The catalog carries it; a catalog without one leaves the outlet's alone.
+- New numbers have no leading zeros (owner, 2 Jan): `P-1`, `INV-1-482`,
+  `ADV-1`, `PAY-1`, `IN-1`. Saved numbers are never rewritten.
+- Saved products lacking a SKU or barcode are filled in at start-up
+  (`fillMissingCodes`), but not on an outlet: a made-up code there would stop a
+  blank product being matched to the main shop's by name.
 - A blank SKU or barcode is filled in when a product is saved or duplicated
   (owner asked, 24 Dec; `PosRepository.fillCodes`, SKU rules in
   `data/ProductCodes.kt`, tested). A typed or scanned code is never replaced.

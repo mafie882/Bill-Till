@@ -17,7 +17,7 @@ reach a receipt printer you paired yourself).
 ### Selling
 
 - **Sell screen** — product grid with photo, price per unit and stock;
-  category filter chips; search by name / SKU / barcode; scan a barcode with
+  category filter chips; search by name / nickname / SKU / barcode (a product whose nickname is exactly what you typed comes first); scan a barcode with
   the camera (the icon at the top right) to add the item; tap a product to add it, long-press to edit it
 - **Favourites** — long-press a product to open it, then tap the star at the
   top of its edit screen (beside the copy button) to make it a favourite. It
@@ -59,7 +59,7 @@ reach a receipt printer you paired yourself).
   bank chips), mobile payment (bKash, Nagad, …), cheque, other or your own
   methods, and *Paid in full* or *Due / credit*.
   A bill that leaves money due needs the customer's name. Invoice numbers are
-  generated automatically
+  generated automatically, without leading zeros (`INV-123-482`)
 - **Split payment** — switch it on at checkout to take one bill in as many
   payments as needed, say cash, bank, bKash and a cheque from different people,
   on one printed bill. *Add another payment* adds a line. Each shows on the bill
@@ -257,8 +257,13 @@ reach a receipt printer you paired yourself).
 
 - **Add a product** — *Add product* in the Sell screen's ⋮ menu (needs the
   permission to add and edit products)
-- **Products** — name, SKU and barcode (made automatically when left blank, or
-  typed or scanned), sell and cost price,
+- **Nickname** — an optional short name your shop uses, like *1A3* or *S*, in
+  Bangla, English or both. It shows large on the Sell screen with the full name
+  under it, and search finds it. Bills still print the product name. A copy of a
+  product starts without one
+- **Products** — name, SKU and barcode (made automatically when left blank, and
+  shown under the empty box before you save; or typed or scanned. Saved products
+  that had none are given them when the app starts, except on an outlet), sell and cost price,
   tax %, photo from the gallery, category, a unit (pcs, kg, g, l, … or your
   own), and optional stock tracking with a low-stock alert level. A product
   can't take a barcode another product already has. Deleting a product,
@@ -393,7 +398,7 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
 - **Shops** (Settings → Shops, admin only) — set each phone as a *Single
   shop* (the default, nothing changes), the *Main shop* or an *Outlet*, with a
   short code (like `OUT1`) and a name. The code starts that shop's bill
-  numbers (`OUT1-000123-482`), so bills from different shops never clash.
+  numbers (`OUT1-123-482`), so bills from different shops never clash.
   Bills already made keep their numbers
 - **Send day to main shop** (on an outlet) — one file for a chosen day: its
   bills, refunds, due payments received, expenses and new customers, plus what
@@ -410,7 +415,7 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
   newer one, so nothing is counted twice. The outlets' files are kept apart
   from the main shop's own sales and stock, and are part of its backup
 - **Send catalog to outlets** (Settings → Shops, on the main shop, admin only)
-  — one file with whatever you tick: *products and prices*, *stock counts*,
+  — one file with whatever you tick: *products and prices* (nicknames included), *stock counts*,
   *customers*, *staff accounts*. Send it to every outlet by hand. Products are
   recognised by a permanent id every product now has (so a renamed product is
   still the same one), then by barcode, SKU and name; a product that only
@@ -516,7 +521,7 @@ built:
 - A discount typed by hand on one line (only offers discount single lines),
   and mix-and-match offers across different products
 - Languages other than English and Bangla. What you type yourself (product,
-  category and customer names, notes, the footer message) is shown as typed,
+  category and customer names, nicknames, notes, the footer message) is shown as typed,
   and unit names (pcs, kg, …) and bank names are not translated
 
 The architecture (Room database + repository pattern) is set up so any of

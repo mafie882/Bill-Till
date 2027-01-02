@@ -6,6 +6,7 @@ import com.billtill.app.data.AppDatabase
 import com.billtill.app.data.BackupManager
 import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.data.ShopIdentity
+import com.billtill.app.data.ShopMode
 import com.billtill.app.data.repository.PosRepository
 import com.billtill.app.i18n.Lang
 import com.billtill.app.util.Money
@@ -13,6 +14,7 @@ import com.billtill.app.util.ShareCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Simple hand-rolled DI container — no account/session state of any kind.
@@ -33,6 +35,12 @@ class BillTillApp : Application() {
         repository = PosRepository(db)
         repository.invoicePrefix = { ShopIdentity.invoicePrefix(this) }
         backupManager = BackupManager(repository)
+        // Products saved before codes were automatic get theirs. Not on an outlet:
+        // its numbers come with the main shop's catalog, and a code made up here
+        // would stop a blank product being matched to it by name.
+        if (ShopIdentity.mode(this) != ShopMode.OUTLET) {
+            appScope.launch { runCatching { repository.fillMissingCodes() } }
+        }
         // Files shared out of the app earlier hold customers and staff PINs: don't keep them.
         Thread { runCatching { ShareCache.sweep(cacheDir, System.currentTimeMillis()) } }.start()
         // Currency symbol is a persisted setting, not just an in-memory

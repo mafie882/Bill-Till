@@ -3,8 +3,9 @@ package com.billtill.app.data
 import java.util.Locale
 
 /**
- * The running numbers on money receipts: "ADV-0001" for advance orders and
- * "PAY-000001" for due payments. Plain Kotlin (no Android types) so the rules
+ * The running numbers on money receipts: "ADV-1" for advance orders and
+ * "PAY-1" for due payments, without leading zeros (numbers saved with them
+ * still count). Plain Kotlin (no Android types) so the rules
  * can be unit-tested.
  *
  * The next number is the highest one already used plus one, not the number of
@@ -17,16 +18,16 @@ object DocumentNumbers {
     private val ADVANCE = Regex("""ADV-(\d{1,9})""", RegexOption.IGNORE_CASE)
     private val PAYMENT = Regex("""PAY-(\d{1,9})""", RegexOption.IGNORE_CASE)
 
-    /** The next advance-order number after [existing]: "ADV-0001", padded to at least 4 digits. */
+    /** The next advance-order number after [existing]. */
     fun nextAdvanceOrderNo(existing: Iterable<String?>): String =
-        "ADV-" + (highest(existing, ADVANCE) + 1).toString().padStart(4, '0')
+        "ADV-" + (highest(existing, ADVANCE) + 1)
 
-    /** The next due-payment receipt number after [existing]: "PAY-000001", padded to at least 6 digits. */
+    /** The next due-payment receipt number after [existing]. */
     fun nextDuePaymentReceiptNo(existing: Iterable<String?>): String =
-        String.format(Locale.US, "PAY-%06d", highest(existing, PAYMENT) + 1)
+        "PAY-" + (highest(existing, PAYMENT) + 1)
 
     /**
-     * A bill number no bill has yet: "<prefix>-000123-482", counted from the
+     * A bill number no bill has yet: "<prefix>-123-482", counted from the
      * number of bills with three random digits. A restored older backup makes
      * the count repeat, so a number already used is never handed out again.
      */
@@ -39,7 +40,7 @@ object DocumentNumbers {
         var count = billCount + 1
         while (true) {
             repeat(5) {
-                val number = String.format(Locale.US, "%s-%06d-%d", prefix, count, randomSuffix())
+                val number = String.format(Locale.US, "%s-%d-%d", prefix, count, randomSuffix())
                 if (!isTaken(number)) return number
             }
             count++

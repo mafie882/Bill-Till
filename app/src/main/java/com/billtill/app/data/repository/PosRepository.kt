@@ -133,12 +133,23 @@ class PosRepository(private val db: AppDatabase) {
 
     /** [product] with a new SKU and barcode wherever it has none. Call inside a transaction. */
     private suspend fun fillCodes(product: Product): Product = product.copy(
-        sku = product.sku?.takeIf { it.isNotBlank() }
-            ?: ProductCodes.nextSku(db.productDao().allSkus(), ProductCodes.skuPrefix(invoicePrefix())),
+        sku = product.sku?.takeIf { it.isNotBlank() } ?: suggestedSku(),
         barcode = product.barcode?.takeIf { it.isNotBlank() } ?: unusedBarcode()
     )
 
-    private suspend fun unusedBarcode(): String {
+    /** The SKU a product saved now with a blank one would get. */
+    suspend fun suggestedSku(): String =
+        ProductCodes.nextSku(db.productDao().allSkus(), ProductCodes.skuPrefix(invoicePrefix()))
+
+    /** Gives every saved product that lacks a SKU or barcode one. What is there stays. */
+    suspend fun fillMissingCodes() = db.withTransaction {
+        db.productDao().getAll()
+            .filter { it.sku.isNullOrBlank() || it.barcode.isNullOrBlank() }
+            .sortedBy { it.id }
+            .forEach { db.productDao().update(fillCodes(it)) }
+    }
+
+    suspend fun unusedBarcode(): String {
         var code = LabelRules.newCode()
         while (db.productDao().countWithBarcode(code) > 0) code = LabelRules.newCode()
         return code
@@ -177,6 +188,8 @@ class PosRepository(private val db: AppDatabase) {
                     id = 0,
                     name = name,
                     sku = null,
+                    // A copy is usually another size, which is called something else.
+                    nickname = null,
                     barcode = null,
                     stockQty = if (copyStock) source.stockQty else 0.0,
                     imageUri = copyImage(source.imageUri),

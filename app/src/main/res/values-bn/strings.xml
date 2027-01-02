@@ -211,6 +211,8 @@
     <string name="duplicate_product">পণ্যের কপি করুন</string>
     <string name="change_photo">ছবি বদলান</string>
     <string name="product_name">পণ্যের নাম*</string>
+    <string name="nickname">ডাকনাম</string>
+    <string name="nickname_hint">দোকানে যে নামে ডাকেন, যেমন ১A৩ বা S</string>
     <string name="sku">SKU</string>
     <string name="barcode">বারকোড</string>
     <string name="sell_price">বিক্রয় মূল্য*</string>
@@ -628,7 +630,7 @@
     <string name="day_not_yet">সেই দিন এখনো আসেনি।</string>
     <string name="use_this_day">এই দিন নিন</string>
     <string name="shops">দোকান</string>
-    <string name="shops_explain">প্রধান দোকান ও আউটলেট আছে এমন ব্যবসার জন্য। প্রতিটি আউটলেট তার দিনের হিসাব একটি ফাইলে প্রধান দোকানে পাঠায়, যা আপনি নিজে পাঠান (WhatsApp, ব্লুটুথ, কেবল বা ক্লাউড ফোল্ডার); অ্যাপ নিজে কিছু পাঠায় না। দোকানের কোড বিল নম্বরের শুরুতে বসে, যেমন OUT1-000123, তাই দুই দোকানের বিল নম্বর কখনো মেলে না। একটি দোকান হলে “একটি দোকান” রাখুন।</string>
+    <string name="shops_explain">প্রধান দোকান ও আউটলেট আছে এমন ব্যবসার জন্য। প্রতিটি আউটলেট তার দিনের হিসাব একটি ফাইলে প্রধান দোকানে পাঠায়, যা আপনি নিজে পাঠান (WhatsApp, ব্লুটুথ, কেবল বা ক্লাউড ফোল্ডার); অ্যাপ নিজে কিছু পাঠায় না। দোকানের কোড বিল নম্বরের শুরুতে বসে, যেমন OUT1-123, তাই দুই দোকানের বিল নম্বর কখনো মেলে না। একটি দোকান হলে “একটি দোকান” রাখুন।</string>
     <string name="shop_code">দোকানের কোড (২-৬টি অক্ষর বা সংখ্যা)</string>
     <string name="shop_name_field">দোকানের নাম (প্রধান দোকানের স্ক্রিনে দেখায়)</string>
     <string name="shop_code_unique">প্রতিটি দোকানের আলাদা কোড দিন। দুই দোকানের একই কোড হলে প্রধান দোকানে একটির ফাইল অন্যটির ওপর লেখা হবে।</string>
@@ -1190,7 +1192,7 @@
     <string name="label_assign_message">%1$sটি পণ্যের বারকোড নেই। প্রতিটিতে একটি নতুন বারকোড সেভ হবে, যাতে লেবেল স্ক্যান করলে পণ্যটি পাওয়া যায়।</string>
     <string name="label_assign_confirm">সেভ করে প্রিন্ট</string>
     <string name="couldnt_draw_labels">লেবেল তৈরি করা যায়নি</string>
-    <string name="blank_is_automatic">খালি রাখলে স্বয়ংক্রিয়</string>
+    <string name="blank_gets_number">খালি রাখলে %1$s</string>
     <string name="label_select_all">সব বাছুন</string>
     <string name="accent_ocean">সমুদ্র</string>
     <string name="accent_forest">বন</string>

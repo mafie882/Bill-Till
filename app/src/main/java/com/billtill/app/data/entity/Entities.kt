@@ -97,7 +97,12 @@ data class Product(
      * Weight and size details, as JSON (see
      * com.billtill.app.data.ProductSpec). Null when none are filled in.
      */
-    val specJson: String? = null
+    val specJson: String? = null,
+    /**
+     * The short name the shop calls it ("1A3", "S"), in any script. The Sell
+     * screen shows it large and search finds it; bills print [name].
+     */
+    val nickname: String? = null
 )
 
 @Entity(

@@ -117,6 +117,14 @@ fun ProductEditScreen(
     var name by rememberSaveable { mutableStateOf("") }
     var sku by rememberSaveable { mutableStateOf("") }
     var barcode by rememberSaveable { mutableStateOf("") }
+    var nickname by rememberSaveable { mutableStateOf("") }
+    // The numbers a blank SKU or barcode will be given, shown before saving.
+    var autoSku by remember { mutableStateOf("") }
+    var autoBarcode by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        autoSku = vm.suggestedSku()
+        if (autoBarcode.isEmpty()) autoBarcode = vm.suggestedBarcode()
+    }
     var sellPrice by rememberSaveable { mutableStateOf("") }
     var costPrice by rememberSaveable { mutableStateOf("") }
     var taxPercent by rememberSaveable { mutableStateOf("0") }
@@ -187,6 +195,7 @@ fun ProductEditScreen(
                     name = p.name
                     sku = p.sku ?: ""
                     barcode = p.barcode ?: ""
+                    nickname = p.nickname ?: ""
                     sellPrice = p.sellPrice.qtyText()
                     costPrice = p.costPrice.qtyText()
                     taxPercent = p.taxPercent.qtyText()
@@ -287,6 +296,13 @@ fun ProductEditScreen(
 
             OutlinedTextField(name, { name = it }, label = { Text(str(R.string.product_name)) }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                nickname, { nickname = it }, label = { Text(str(R.string.nickname)) },
+                supportingText = { Text(str(R.string.nickname_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(10.dp))
 
             val scanForBarcode = rememberBarcodeScanner { code ->
                 if (code != null) barcode = code
@@ -294,12 +310,12 @@ fun ProductEditScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     sku, { sku = it }, label = { Text(str(R.string.sku)) },
-                    supportingText = { if (sku.isBlank()) Text(str(R.string.blank_is_automatic)) },
+                    supportingText = { if (sku.isBlank()) Text(str(R.string.blank_gets_number, autoSku)) },
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
                     barcode, { barcode = it }, label = { Text(str(R.string.barcode)) },
-                    supportingText = { if (barcode.isBlank()) Text(str(R.string.blank_is_automatic)) },
+                    supportingText = { if (barcode.isBlank()) Text(str(R.string.blank_gets_number, autoBarcode)) },
                     trailingIcon = {
                         IconButton(onClick = scanForBarcode) {
                             Icon(Icons.Default.QrCodeScanner, contentDescription = str(R.string.scan_barcode))
@@ -414,7 +430,7 @@ fun ProductEditScreen(
                         id = productId,
                         name = name.trim(),
                         sku = sku.trim().ifBlank { null },
-                        barcode = barcode.trim().ifBlank { null },
+                        barcode = barcode.trim().ifBlank { autoBarcode.ifBlank { null } },
                         categoryId = categoryId,
                         sellPrice = sellPrice.toAmountOrNull() ?: 0.0,
                         costPrice = costPrice.toAmountOrNull() ?: 0.0,
@@ -425,7 +441,8 @@ fun ProductEditScreen(
                         isActive = true,
                         imageUri = imageUri,
                         unit = unit.trim().ifBlank { "pcs" },
-                        specJson = specForm.toJson()
+                        specJson = specForm.toJson(),
+                        nickname = nickname.trim().ifBlank { null }
                     )
                     val replaced = savedImage
                     savedImage = product.imageUri

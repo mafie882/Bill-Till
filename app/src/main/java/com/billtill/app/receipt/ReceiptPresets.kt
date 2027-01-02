@@ -293,7 +293,7 @@ object ReceiptPresets {
         val first = docStr(R.string.doc_sample_item)
         val second = docStr(R.string.doc_sample_item_other)
         val paid = Sale(
-            invoiceNo = "INV-000123-482", createdAt = System.currentTimeMillis(),
+            invoiceNo = "INV-123-482", createdAt = System.currentTimeMillis(),
             subTotal = 1450.0, discountAmount = 50.0, total = 1400.0, amountPaid = 1400.0, changeDue = 100.0,
             customerName = docStr(R.string.doc_sample_customer), staffName = docStr(R.string.doc_sample_staff)
         )

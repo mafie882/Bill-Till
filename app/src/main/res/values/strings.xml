@@ -214,6 +214,8 @@
     <string name="duplicate_product">Duplicate product</string>
     <string name="change_photo">Change photo</string>
     <string name="product_name">Product name*</string>
+    <string name="nickname">Nickname</string>
+    <string name="nickname_hint">What your shop calls it, like 1A3 or S</string>
     <string name="sku">SKU</string>
     <string name="barcode">Barcode</string>
     <string name="sell_price">Sell price*</string>
@@ -633,7 +635,7 @@
     <string name="day_not_yet">That day hasn\'t happened yet.</string>
     <string name="use_this_day">Use this day</string>
     <string name="shops">Shops</string>
-    <string name="shops_explain">For a business with a main shop and outlets. Each outlet sends its day to the main shop as a file you move yourself (WhatsApp, Bluetooth, a cable or a cloud folder); the app never sends anything. The shop\'s code starts its bill numbers, like OUT1-000123, so bills from different shops never clash. Leave this on \"Single shop\" if you have one shop.</string>
+    <string name="shops_explain">For a business with a main shop and outlets. Each outlet sends its day to the main shop as a file you move yourself (WhatsApp, Bluetooth, a cable or a cloud folder); the app never sends anything. The shop\'s code starts its bill numbers, like OUT1-123, so bills from different shops never clash. Leave this on \"Single shop\" if you have one shop.</string>
     <string name="shop_code">Shop code (2-6 letters or digits)</string>
     <string name="shop_name_field">Shop name (shown on the main shop\'s screen)</string>
     <string name="shop_code_unique">Give each shop its own code. Two shops with the same code would overwrite each other\'s files at the main shop.</string>
@@ -1203,7 +1205,7 @@
     <string name="label_assign_message">Products without a barcode: %1$s. A new barcode will be saved to each, so scanning its label finds it.</string>
     <string name="label_assign_confirm">Save and print</string>
     <string name="couldnt_draw_labels">Couldn\'t prepare the labels</string>
-    <string name="blank_is_automatic">Blank: automatic</string>
+    <string name="blank_gets_number">Blank: %1$s</string>
     <string name="label_select_all">Select all</string>
     <string name="accent_ocean">Ocean</string>
     <string name="accent_forest">Forest</string>

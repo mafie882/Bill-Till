@@ -20,7 +20,6 @@ import com.billtill.app.data.entity.MoneyIn
 import com.billtill.app.data.entity.Sale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.Locale
 
 /**
  * A one-off money receipt: the deposit on an advance order, a payment received later against a due
@@ -115,7 +114,7 @@ object MoneyReceipts {
     /** A receipt for money received without a bill or sale. */
     fun moneyIn(entry: MoneyIn): MoneyReceipt = MoneyReceipt(
         title = docStr(R.string.doc_money_receipt),
-        number = String.format(Locale.US, "IN-%06d", entry.id),
+        number = "IN-${entry.id}",
         createdAt = entry.createdAt,
         // Its own line in the design, so it prints even with customer names switched off.
         customerName = null,

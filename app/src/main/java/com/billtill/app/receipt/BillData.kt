@@ -210,7 +210,7 @@ class BillData(
         fun sample(context: Context, logo: Bitmap? = loadLogo(context)): BillData = of(
             context,
             Sale(
-                invoiceNo = "INV-000123-482", createdAt = System.currentTimeMillis(),
+                invoiceNo = "INV-123-482", createdAt = System.currentTimeMillis(),
                 subTotal = 1250.0, discountAmount = 50.0, total = 1200.0, amountPaid = 1000.0,
                 dueAmount = 200.0, isPaid = false, customerName = docStr(R.string.doc_sample_customer), staffName = docStr(R.string.doc_sample_staff),
                 note = docStr(R.string.additional_info)
