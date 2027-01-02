@@ -258,7 +258,7 @@ reach a receipt printer you paired yourself).
 - **Add a product** — *Add product* in the Sell screen's ⋮ menu (needs the
   permission to add and edit products)
 - **Nickname** — an optional short name your shop uses, like *1A3* or *S*, in
-  Bangla, English or both. It shows large on the Sell screen with the full name
+  Bangla, English or both. It shows on the Sell screen, in the size you pick, with the full name
   under it, and search finds it. Bills still print the product name. A copy of a
   product starts without one
 - **Products** — name, SKU and barcode (made automatically when left blank, and
@@ -474,7 +474,8 @@ yourself (WhatsApp, Bluetooth, a cable, a cloud folder).
   payment method
 - **Appearance** — light, dark or follow-the-system; 12 color themes (including
   one taken from your wallpaper), each shown as a small preview; a pure black
-  dark mode; a high-contrast mode for bright shops; larger text; and rounded or
+  dark mode; a high-contrast mode for bright shops; larger text; the size of
+  product nicknames on the Sell screen (small, medium or large); and rounded or
   square corners. None of it changes what prints on bills
 - **Printer** — thermal paper width, 58 mm or 80 mm
 - **Bill design** — the bill designer (above); its *Fields* button shows or

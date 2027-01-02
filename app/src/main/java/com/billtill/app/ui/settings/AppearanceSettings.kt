@@ -25,6 +25,7 @@ import com.billtill.app.data.SettingsPrefs
 import com.billtill.app.i18n.str
 import com.billtill.app.ui.theme.AccentPreset
 import com.billtill.app.ui.theme.CornerStyle
+import com.billtill.app.ui.theme.NicknameSize
 import com.billtill.app.ui.theme.TextSize
 import com.billtill.app.ui.theme.ThemeMode
 import com.billtill.app.ui.theme.ThemeState
@@ -73,6 +74,12 @@ fun AppearanceSettings() {
         SettingsPrefs.setTextSize(context, it)
         // MainActivity restarts the screen when it sees the new size.
         ThemeState.textSize = it
+    }
+
+    Heading(str(R.string.nickname_size))
+    Chips(NicknameSize.entries, ThemeState.nicknameSize, { it.label }) {
+        ThemeState.nicknameSize = it
+        SettingsPrefs.setNicknameSize(context, it)
     }
 
     Heading(str(R.string.corners))
