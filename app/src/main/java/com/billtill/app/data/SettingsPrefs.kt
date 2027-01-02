@@ -10,6 +10,7 @@ import com.billtill.app.ui.theme.AccentPreset
 import com.billtill.app.ui.theme.ThemeMode
 import com.billtill.app.ui.theme.CornerStyle
 import com.billtill.app.ui.theme.TextSize
+import com.billtill.app.ui.theme.NicknameSize
 import com.billtill.app.ui.theme.ThemeState
 
 /**
@@ -37,6 +38,7 @@ object SettingsPrefs {
     private const val KEY_HIGH_CONTRAST = "theme_high_contrast"
     private const val KEY_TEXT_SIZE = "text_size"
     private const val KEY_CORNER_STYLE = "corner_style"
+    private const val KEY_NICKNAME_SIZE = "nickname_size"
     private const val KEY_BUSINESS_LOGO_PATH = "business_logo_path"
     private const val KEY_FOOTER_MESSAGE = "footer_message"
     private const val KEY_SHOW_STAFF_NAME = "show_staff_name_on_bill"
@@ -289,6 +291,10 @@ object SettingsPrefs {
         prefs(context).edit().putString(KEY_CORNER_STYLE, style.name).apply()
     }
 
+    fun setNicknameSize(context: Context, size: NicknameSize) {
+        prefs(context).edit().putString(KEY_NICKNAME_SIZE, size.name).apply()
+    }
+
     /** Puts every saved look setting into [ThemeState]: at launch and after a restore. */
     fun loadTheme(context: Context) {
         val saved = prefs(context)
@@ -300,6 +306,8 @@ object SettingsPrefs {
             ?: TextSize.NORMAL
         ThemeState.corners = CornerStyle.entries.firstOrNull { it.name == saved.getString(KEY_CORNER_STYLE, null) }
             ?: CornerStyle.ROUNDED
+        ThemeState.nicknameSize = NicknameSize.entries.firstOrNull { it.name == saved.getString(KEY_NICKNAME_SIZE, null) }
+            ?: NicknameSize.MEDIUM
     }
 
     /** Path to a logo image copied into internal storage (see ImageStore.BUSINESS_LOGO_DIR), or null if none set. */

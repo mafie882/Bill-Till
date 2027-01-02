@@ -53,6 +53,13 @@ enum class TextSize(@StringRes private val labelRes: Int, val factor: Float) {
     val label: String get() = str(labelRes)
 }
 
+/** How big a product's nickname is on the Sell screen. */
+enum class NicknameSize(@StringRes private val labelRes: Int) {
+    SMALL(R.string.nickname_small), MEDIUM(R.string.nickname_medium), LARGE(R.string.text_size_large);
+
+    val label: String get() = str(labelRes)
+}
+
 enum class CornerStyle(@StringRes private val labelRes: Int) {
     ROUNDED(R.string.corners_rounded), SQUARE(R.string.corners_square);
 
@@ -73,6 +80,7 @@ object ThemeState {
     var highContrast by mutableStateOf(false)
     var textSize by mutableStateOf(TextSize.NORMAL)
     var corners by mutableStateOf(CornerStyle.ROUNDED)
+    var nicknameSize by mutableStateOf(NicknameSize.MEDIUM)
 }
 
 @Composable

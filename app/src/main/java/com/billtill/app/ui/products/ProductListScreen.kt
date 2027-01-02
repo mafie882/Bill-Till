@@ -1,6 +1,7 @@
 package com.billtill.app.ui.products
 
 import com.billtill.app.data.ProductSearch
+import com.billtill.app.ui.theme.NicknameSize
 import com.billtill.app.util.qtyText
 import com.billtill.app.util.toAmountOrNull
 import com.billtill.app.data.isSoldByMeasure
@@ -407,7 +408,11 @@ private fun ProductTile(
             } else {
                 Text(
                     nickname,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = when (ThemeState.nicknameSize) {
+                        NicknameSize.SMALL -> MaterialTheme.typography.titleSmall
+                        NicknameSize.MEDIUM -> MaterialTheme.typography.titleMedium
+                        NicknameSize.LARGE -> MaterialTheme.typography.headlineSmall
+                    },
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )

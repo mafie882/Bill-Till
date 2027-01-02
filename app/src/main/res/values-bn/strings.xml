@@ -1207,6 +1207,9 @@
     <string name="text_size_normal">সাধারণ</string>
     <string name="text_size_large">বড়</string>
     <string name="text_size_larger">আরও বড়</string>
+    <string name="nickname_size">ডাকনামের আকার</string>
+    <string name="nickname_small">ছোট</string>
+    <string name="nickname_medium">মাঝারি</string>
     <string name="corners">কোণ</string>
     <string name="corners_rounded">গোল</string>
     <string name="corners_square">চৌকো</string>
