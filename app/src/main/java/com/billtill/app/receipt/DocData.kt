@@ -140,7 +140,7 @@ object DocData {
                 context,
                 MoneyReceipts.advanceOrder(
                     AdvanceOrder(
-                        orderNo = "ADV-000045", customerName = customer, itemsDescription = "$item, $other",
+                        orderNo = "ADV-45", customerName = customer, itemsDescription = "$item, $other",
                         totalEstimate = if (short) 0.0 else 3000.0, advanceAmount = 1000.0,
                         note = docStr(R.string.additional_info), createdAt = now,
                         paymentMethod = "Mobile payment", charge = if (short) null else 18.5
@@ -152,11 +152,11 @@ object DocData {
             DocKind.DUE_RECEIPT -> {
                 val dueBefore = 1400.0
                 val sale = Sale(
-                    invoiceNo = "INV-000123-482", createdAt = now - 3 * 86_400_000L, subTotal = 2400.0, total = 2400.0,
+                    invoiceNo = "INV-123-482", createdAt = now - 3 * 86_400_000L, subTotal = 2400.0, total = 2400.0,
                     amountPaid = 1000.0, dueAmount = dueBefore, isPaid = false, customerName = customer
                 )
                 val payment = DuePayment(
-                    saleId = 0, receiptNo = "PAY-000012", amount = if (short) dueBefore else 500.0, dueBefore = dueBefore,
+                    saleId = 0, receiptNo = "PAY-12", amount = if (short) dueBefore else 500.0, dueBefore = dueBefore,
                     paymentMethod = "Mobile payment", note = docStr(R.string.additional_info), staffName = staff, createdAt = now,
                     charge = if (short) null else 9.25
                 )

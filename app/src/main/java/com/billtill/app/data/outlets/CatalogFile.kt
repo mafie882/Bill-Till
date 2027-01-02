@@ -80,6 +80,8 @@ data class CatalogProduct(
     val unit: String? = null,
     /** Weight and size details (Product.specJson); absent in older catalogs. */
     val specJson: String? = null,
+    /** Product.nickname; absent in older catalogs. */
+    val nickname: String? = null,
     /** The main shop's count; only when [CatalogFile.sharesStock]. */
     val stockQty: Double? = null
 )

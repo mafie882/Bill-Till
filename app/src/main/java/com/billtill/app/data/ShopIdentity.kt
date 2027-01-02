@@ -22,7 +22,7 @@ enum class ShopMode(@StringRes private val labelRes: Int) {
 
 /**
  * Which shop this phone is: a mode, a short code and a name. The code starts
- * every invoice number (OUT1-000123-482), so bills from different shops never
+ * every invoice number (OUT1-123-482), so bills from different shops never
  * clash, and it names the shop in the files it sends. Stored in
  * [SettingsPrefs], so it is part of a backup like every other setting.
  */
