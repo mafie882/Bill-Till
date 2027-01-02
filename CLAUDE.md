@@ -22,31 +22,33 @@ on it.
   (`app/src/androidTest`, `SmokeTest`): cash sale, order discount, and an expense
   form across a screen restart. It publishes nothing. The tests write to the
   app's database, so never run them on the shop's phone.
-- Make changes on a branch, push it, watch the run
-  (`gh run list` / `gh run watch <id> --exit-status`), and merge to `master`
-  only when it is green (both jobs). A failed build publishes no APK,
-  but it leaves `master` uncompilable.
+- Make changes on a branch and push it. Check the run's result once, when it
+  has finished; don't stream or poll it (owner, 2 Jan: it wastes time and
+  tokens). One quiet `timeout 580 gh run watch <id> --exit-status >/dev/null`
+  does that (a build takes about 4 to 6 minutes). Merge to `master` only when
+  both jobs are green, and for a database change only when the emulator tests
+  are green too. Never merge a failed build.
 - Every push builds, and a successful build publishes the APK as a GitHub
   pre-release tagged `latest-<branch>` (`/` becomes `-`), replacing that
   branch's previous one. The APK is NOT committed to git any more: committing
   an ~18.8 MB file per build had grown the repo past 1 GB (the old APKs are
   still in history; shrinking it means rewriting history, which needs the
-  owner's agreement). Fetch before merging, merge with
-  `git merge --no-ff <branch>`, then check `git diff --quiet HEAD <branch>` so
-  the merged tree is identical to what CI built. Put `[skip ci]` in the merge
-  message, so the push itself doesn't build. A deleted branch leaves its
-  release behind.
-- After every merge that changes the app, rebuild `master` so that
-  `latest-master` (the link the owner shares with users) is current:
-  `gh api -X POST repos/mafie882/Bill-Till/actions/workflows/build.yml/dispatches -f ref=master`,
-  then watch that run until both jobs are green, and check that the
-  `latest-master` release points at the merge commit.
+  owner's agreement). A deleted branch leaves its release behind.
+- Fetch before merging, merge with `git merge --no-ff <branch>`, then check
+  `git diff --quiet HEAD <branch>` so the merged tree is identical to what CI
+  built. A merge that changes the app has NO `[skip ci]`: pushing it builds
+  `master` and updates `latest-master` by itself. Don't start a rebuild by hand,
+  and don't watch that run (owner, 2 Jan): the same tree already passed on the
+  branch. Check it only if the owner says the release page didn't update.
+- The owner shares this page with users:
+  https://github.com/mafie882/Bill-Till/releases/tag/latest-master (not the
+  Releases list, which also holds untested branch builds).
 - Put `[skip ci]` in the message of docs-only commits to avoid a pointless rebuild.
 - `git merge` has no `-F`; use several `-m` paragraphs. The clone is shallow and
   single-branch, so fetch another branch with an explicit refspec
   (`+refs/heads/X:refs/remotes/origin/X`).
-- To hand the owner the app, download the merged branch's release APK and send
-  it as a file. `gh release` needs GraphQL, which the sandbox blocks; use the
+- Send the owner the APK file only when asked; they have the release page. To
+  get it, download the branch's release APK. `gh release` needs GraphQL, which the sandbox blocks; use the
   REST API: `id=$(gh api repos/mafie882/Bill-Till/releases/tags/latest-<branch> --jq '.assets[0].id')`
   then `gh api -H "Accept: application/octet-stream" repos/mafie882/Bill-Till/releases/assets/$id > BillTill-debug.apk`
   (checked: the full file comes down). Check its size against the asset's
@@ -60,8 +62,6 @@ on it.
   files, and every caller of a function whose signature changed. The big
   bill-designer upgrade built green first time this way. A review sub-agent
   can be refused (usage limit); then do the same read yourself.
-- A build takes about 4 minutes and the tests about 3, so
-  `timeout 580 gh run watch <id> --exit-status` fits in one tool call.
 - The local `master` can be stale. After fetching both refs, sync it with
   `git checkout master && git reset --hard origin/master` before merging (work
   lives on branches, so nothing local is lost).
